@@ -12,21 +12,21 @@ export const NIGHT_RITUAL = [
 
 const SLIDES = [
   
-  // {
-  //   id: 1,
-  //   src: '/images/home/banner1.webp',
-  //   alt: 'Hydra Skincare Formulation Banner 1',
-  //   link: '/shop',
-  // },
+  {
+    id: 1,
+    src: '/images/home/banner1.png',
+    alt: 'Hydra Skincare Formulation Banner 1',
+    link: '/shop',
+  },
   {
     id: 2,
-    src: '/images/home/banner2.webp',
+    src: '/images/home/banner2.png',
     alt: 'Hydra Skincare Formulation Banner 2',
     link: '/shop',
   },
   {
     id: 3,
-    src: '/images/home/banner3.webp',
+    src: '/images/home/banner3.png',
     alt: 'Hydra Skincare Formulation Banner 3',
     link: '/shop',
   },
@@ -36,12 +36,12 @@ const SLIDES = [
   //   alt: 'Hydra Skincare Formulation Banner 4',
   //   link: '/shop',
   // },
-   {
-    id: 5,
-    src: '/images/home/banner5.webp',
-    alt: 'Hydra Skincare Formulation Banner 5',
-    link: '/shop',
-  },
+  //  {
+  //   id: 5,
+  //   src: '/images/home/banner5.webp',
+  //   alt: 'Hydra Skincare Formulation Banner 5',
+  //   link: '/shop',
+  // },
 ];
 
 const TOTAL = SLIDES.length;

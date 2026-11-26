@@ -23,9 +23,9 @@ const LOGO_CONFIG = {
 const COMPANY = {
   name: 'Hydra Luxury Botanical Skincare Private Limited',
   tagline: 'NATURE • SCIENCE • RADIANCE  |  CLINICAL BOTANICAL FORMULATIONS',
-  gstin: '27AABCH1234F1Z8',
-  cin: 'U24246MH2024PTC392811',
-  fssai: '11522000000000',
+  gstin: '21AACCZ3623K1ZF',
+  cin: 'U96020OD2024PTC045226',
+ 
   address: 'Regd Office: BKC Corporate Hub, Bandra East, Mumbai, Maharashtra 400051',
   email: 'concierge@hydraskincare.com',
   phone: '+91 (800) 493-7200',
@@ -500,7 +500,7 @@ const renderInvoicePageCanvas = (
 
   ctx.font = font(400, 11);
   ctx.fillStyle = COLORS.textMuted;
-  ctx.fillText(`GSTIN: ${COMPANY.gstin}   |   FSSAI: ${COMPANY.fssai}`, textX, 152);
+  ctx.fillText(`GSTIN: ${COMPANY.gstin} `, textX, 152);
   ctx.fillText(`CIN: ${COMPANY.cin}`, textX, 170);
   ctx.fillText(COMPANY.address, textX, 188);
 
