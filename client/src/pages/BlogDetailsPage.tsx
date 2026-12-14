@@ -1,51 +1,46 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Calendar,
-  Clock,
-  Share2,
-  CheckCircle2,
-  Bookmark,
-  ShoppingBag,
-  Sparkles,
-  ArrowRight,
-  Check,
-} from 'lucide-react';
+import { useParams, Link } from 'react-router-dom';
+import { Share2, Check } from 'lucide-react';
 import { getStaticBlogBySlug, getRelatedBlogs, BlogItem } from '../data/blogsData';
 import { useAppDispatch } from '../store';
-import { addToCart } from '../store/cartSlice';
+import { addToCart, toggleCartDrawer } from '../store/cartSlice';
+
+const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
+const DETAIL = "font-['Inter',system-ui,-apple-system,'Segoe_UI',sans-serif]";
+const TECH = "font-['Chakra_Petch','Segoe_UI',system-ui,sans-serif]";
+const WRAP = 'mx-auto w-full max-w-[1440px] px-[max(4vw,16px)]';
 
 export const BlogDetailsPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
 
   const [copied, setCopied] = useState(false);
   const [productAdded, setProductAdded] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
-  // Retrieve static blog by slug
   const blog: BlogItem | undefined = slug ? getStaticBlogBySlug(slug) : undefined;
-  const relatedBlogs: BlogItem[] = slug ? getRelatedBlogs(slug, 2) : [];
+  const relatedBlogs: BlogItem[] = slug ? getRelatedBlogs(slug, 3) : [];
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    setAvatarFailed(false);
   }, [slug]);
 
   if (!blog) {
     return (
-      <div className="w-full bg-[#FAF8F5] min-h-[70vh] flex items-center justify-center px-4 py-20 text-center">
-        <div className="max-w-md bg-white rounded-3xl p-8 sm:p-10 border border-[#EDE8E1] shadow-sm">
-          <p className="font-serif text-3xl font-bold text-[#13382B]">Article Not Found</p>
-          <p className="text-sm text-[#6B8075] mt-2">
+      <div
+        className={`${DETAIL} flex min-h-[70vh] w-full items-center justify-center bg-[#FAF8F5] px-4 py-20 text-center text-[#0b0b0b]`}
+      >
+        <div className="max-w-md rounded-[10px] border border-[#e6e6e6] bg-white p-10">
+          <p className={`${HEAD} m-0 text-[30px] font-normal uppercase`}>Article Not Found</p>
+          <p className="mt-3 text-[15px] text-[#6b6b6b]">
             The article you are looking for may have been updated or moved.
           </p>
           <Link
             to="/blog"
-            className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 bg-[#13382B] text-white rounded-full text-xs font-semibold hover:bg-[#1E4D3B] transition-colors shadow-sm"
+            className={`${TECH} mt-7 inline-flex min-h-[52px] items-center justify-center rounded-[10px] border border-[#0b0b0b] bg-[#0b0b0b] px-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-white transition-colors hover:bg-transparent hover:text-[#0b0b0b]`}
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to All Articles</span>
+            All posts
           </Link>
         </div>
       </div>
@@ -54,9 +49,15 @@ export const BlogDetailsPage: React.FC = () => {
 
   const handleShare = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      navigator.clipboard
+        .writeText(window.location.href)
+        .then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        })
+        .catch(() => {
+          // Clipboard permission denied or insecure context
+        });
     }
   };
 
@@ -67,309 +68,253 @@ export const BlogDetailsPage: React.FC = () => {
         productId: blog.recommendedProduct.slug,
         name: blog.recommendedProduct.name,
         price: blog.recommendedProduct.price,
-        originalPrice: blog.recommendedProduct.price + 500,
+        originalPrice: blog.recommendedProduct.price,
         image: blog.recommendedProduct.image,
-        size: '50ml',
+        size: 'Standard',
         quantity: 1,
       })
     );
+    dispatch(toggleCartDrawer(true));
     setProductAdded(true);
-    setTimeout(() => setProductAdded(false), 1500);
+    setTimeout(() => setProductAdded(false), 1600);
   };
 
+  const formattedDate = new Date(blog.publishedAt).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
   return (
-    <div className="w-full bg-[#FAF8F5] min-h-screen text-[#13382B] selection:bg-[#13382B] selection:text-white pb-24">
-      {/* ──────────────────────────────────────────────────────────
-          1. NAVIGATION & ARTICLE HEADER
-         ────────────────────────────────────────────────────────── */}
-      <div className="max-w-[960px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12">
-        {/* Back link */}
-        <Link
-          to="/blog"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-[#13382B] hover:text-[#2E6B48] mb-6 group transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
-          <span>Back to Articles</span>
-        </Link>
-
-        {/* Category & Meta pills */}
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[#6B8075] mb-4">
-          <span className="px-3 py-1 bg-[#EAF1EB] text-[#2E6B48] font-bold rounded-full">
-            {blog.category}
-          </span>
-          <span className="flex items-center gap-1.5 font-medium">
-            <Clock className="w-3.5 h-3.5" />
-            {blog.readTime}
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1.5 font-medium">
-            <Calendar className="w-3.5 h-3.5" />
-            {new Date(blog.publishedAt).toLocaleDateString('en-US', {
-              month: 'long',
-              day: 'numeric',
-              year: 'numeric',
-            })}
-          </span>
-        </div>
-
-        {/* Title */}
-        <h1 className="font-serif text-3xl sm:text-4xl lg:text-[46px] font-medium text-[#13382B] leading-[1.18] tracking-tight mb-4">
-          {blog.title}
-        </h1>
-
-        {blog.subtitle && (
-          <p className="text-base sm:text-lg text-[#556B60] font-sans leading-relaxed mb-6">
-            {blog.subtitle}
+    <div className={`${DETAIL} min-h-screen w-full bg-[#FAF8F5] text-[#0b0b0b]`}>
+      {/* 1. HEADER + COVER PICTURE (.sh) */}
+      <section
+        className={`${WRAP} grid grid-cols-1 items-end gap-[6vw] pb-12 pt-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:pt-16`}
+      >
+        <div>
+          <p className="m-0 text-[12px] font-medium uppercase tracking-[0.09em] text-[#6b6b6b]">
+            <Link to="/blog" className="hover:text-[#0b0b0b] hover:underline">
+              Blog
+            </Link>{' '}
+            /{' '}
+            <Link
+              to={`/blog?category=${encodeURIComponent(blog.category)}`}
+              className="hover:text-[#0b0b0b] hover:underline"
+            >
+              {blog.category}
+            </Link>{' '}
+            / {formattedDate} · {blog.readTime}
           </p>
-        )}
 
-        {/* Author & Share Bar */}
-        <div className="flex items-center justify-between py-4 border-y border-[#EDE8E1] mb-8">
-          <div className="flex items-center gap-3.5">
-            <img loading="lazy" decoding="async"
-              src={blog.author.avatar}
-              alt={blog.author.name}
-              className="w-11 h-11 rounded-full object-cover border-2 border-[#C5A880]"
-            />
-            <div>
-              <p className="text-xs sm:text-sm font-bold text-[#13382B]">
-                {blog.author.name}
-              </p>
-              <p className="text-[11px] text-[#6B8075]">
-                {blog.author.role}
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={handleShare}
-            className="flex items-center gap-2 px-4 py-2 bg-white rounded-full border border-[#EDE8E1] text-xs font-semibold text-[#13382B] hover:border-[#13382B]/40 transition-all shadow-sm"
+          <h1
+            className={`${HEAD} mb-4 mt-3 text-[clamp(34px,4.2vw,60px)] font-normal uppercase leading-[1.04] tracking-[0.01em] [text-wrap:balance]`}
           >
-            <Share2 className="w-3.5 h-3.5 text-[#3F6352]" />
-            <span>{copied ? 'Link Copied!' : 'Share Article'}</span>
-          </button>
+            {blog.title}
+          </h1>
+
+          <p className="m-0 max-w-[32em] text-[clamp(17px,1.5vw,21px)] leading-[1.5] text-[#6b6b6b]">
+            {blog.subtitle || blog.excerpt}
+          </p>
+
+          {/* Author & Share bar */}
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#e6e6e6] pt-4">
+            <div className="flex items-center gap-3">
+              {blog.author.avatar && !avatarFailed ? (
+                <img
+                  src={blog.author.avatar}
+                  alt={blog.author.name}
+                  onError={() => setAvatarFailed(true)}
+                  className="h-10 w-10 rounded-full border border-[#e6e6e6] bg-[#f3f3f1] object-cover"
+                />
+              ) : (
+                <span
+                  className={`${TECH} flex h-10 w-10 items-center justify-center rounded-full border border-[#0b0b0b] bg-white text-[13px] font-semibold`}
+                >
+                  H24
+                </span>
+              )}
+              <div>
+                <b className={`${TECH} block text-[14px] font-semibold`}>{blog.author.name}</b>
+                <span className="text-[12px] uppercase tracking-[0.06em] text-[#6b6b6b]">
+                  {blog.author.role}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleShare}
+              className={`${TECH} inline-flex min-h-[40px] items-center gap-2 rounded-[10px] border border-[#e6e6e6] bg-white px-4 text-[12px] font-semibold uppercase tracking-[0.07em] transition-colors hover:border-[#0b0b0b]`}
+            >
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
+              <span>{copied ? 'Link copied' : 'Share'}</span>
+            </button>
+          </div>
         </div>
 
-        {/* ──────────────────────────────────────────────────────────
-            2. FEATURED COVER IMAGE BANNER
-           ────────────────────────────────────────────────────────── */}
-        <div className="rounded-2xl sm:rounded-3xl overflow-hidden aspect-[16/10] sm:aspect-[16/9] bg-[#E8EFE9] border border-[#EDE8E1] shadow-lg mb-10">
-          <img loading="lazy" decoding="async"
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[4px] bg-[#f3f3f1]">
+          <img
             src={blog.coverImage}
+            style={{ objectPosition: blog.coverPosition }}
             alt={blog.title}
-            className="w-full h-full object-cover"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover"
             onError={(e) => {
-              (e.target as HTMLImageElement).src =
-                'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=1200&q=80';
+              (e.target as HTMLImageElement).src = '/images/home/banner1.webp';
             }}
           />
         </div>
+      </section>
 
-        {/* ──────────────────────────────────────────────────────────
-            3. KEY TAKEAWAYS BOX (Dermatologist Summary)
-           ────────────────────────────────────────────────────────── */}
-        {blog.keyTakeaways && blog.keyTakeaways.length > 0 && (
-          <div className="bg-[#FAF7F2] rounded-3xl p-6 sm:p-8 border border-[#E8DFCFC] shadow-sm mb-10">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2E6B48] mb-3">
-              <Sparkles className="w-4 h-4 text-[#C5A880]" />
-              <span>Dermatologist Key Takeaways</span>
+      {/* 2. EDITORIAL PROSE BODY (.prose) */}
+      <section className={`${WRAP} border-t border-[#e6e6e6] pb-16 pt-12`}>
+        <div className="max-w-[70ch] space-y-10">
+          {/* Key Takeaways */}
+          {blog.keyTakeaways && blog.keyTakeaways.length > 0 && (
+            <div className="border-t border-[#0b0b0b] pt-5">
+              <h2
+                className={`${HEAD} mb-3 mt-0 text-[20px] font-normal uppercase tracking-[0.02em]`}
+              >
+                Key takeaways
+              </h2>
+              <ul className="m-0 list-none border-b border-[#e6e6e6] p-0">
+                {blog.keyTakeaways.map((item, idx) => (
+                  <li
+                    key={idx}
+                    className="grid grid-cols-[26px_1fr] border-t border-[#e6e6e6] py-2.5 text-[15px] leading-[1.55]"
+                  >
+                    <span className={`${TECH} text-[13px] text-[#6b6b6b]`}>
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="space-y-2.5">
-              {blog.keyTakeaways.map((takeaway, idx) => (
-                <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#13382B]">
-                  <CheckCircle2 className="w-4 h-4 text-[#2E6B48] flex-shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{takeaway}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+          )}
 
-        {/* ──────────────────────────────────────────────────────────
-            4. ARTICLE BODY SECTIONS
-           ────────────────────────────────────────────────────────── */}
-        <div className="space-y-8 text-sm sm:text-base text-[#3A4E44] leading-relaxed font-sans">
-          {/* Excerpt intro */}
-          <p className="text-base sm:text-lg text-[#13382B] font-serif italic border-l-4 border-[#C5A880] pl-4 sm:pl-6 py-1 leading-relaxed">
-            {blog.excerpt}
-          </p>
-
-          {/* Render structured sections */}
+          {/* Sections */}
           {blog.sections.map((section, sIdx) => (
-            <div key={sIdx} className="space-y-4 pt-2">
-              <h2 className="font-serif text-2xl sm:text-[28px] font-semibold text-[#13382B] leading-snug">
+            <div key={sIdx} className="space-y-4">
+              <h2
+                className={`${HEAD} m-0 text-[26px] font-normal uppercase leading-[1.15] tracking-[0.01em]`}
+              >
                 {section.heading}
               </h2>
 
               {section.body.map((p, pIdx) => (
-                <p key={pIdx} className="text-[#3A4E44] leading-relaxed">
+                <p key={pIdx} className="m-0 text-[16px] leading-[1.7] text-[#0b0b0b]">
                   {p}
                 </p>
               ))}
 
-              {/* Subpoints breakdown */}
-              {section.subpoints && (
-                <ul className="space-y-2 pl-4 sm:pl-6 border-l-2 border-[#D9E5DC] my-4">
+              {section.subpoints && section.subpoints.length > 0 && (
+                <ul className="m-0 list-disc space-y-2 pl-5 text-[15px] leading-[1.6] text-[#6b6b6b]">
                   {section.subpoints.map((sub, subIdx) => (
-                    <li key={subIdx} className="text-xs sm:text-sm text-[#243B30] leading-relaxed">
-                      • {sub}
-                    </li>
+                    <li key={subIdx}>{sub}</li>
                   ))}
                 </ul>
               )}
 
-              {/* Highlight Quote */}
               {section.quote && (
-                <div className="my-6 bg-gradient-to-r from-[#EAF1EB]/70 to-[#F2EFE9]/50 rounded-2xl p-5 sm:p-6 border-l-4 border-[#13382B]">
-                  <p className="font-serif text-base sm:text-lg text-[#13382B] italic">
-                    “{section.quote}”
-                  </p>
-                </div>
+                <blockquote className="my-5 border-l-2 border-[#0b0b0b] pl-5">
+                  <p className={`${HEAD} m-0 text-[21px] leading-[1.4]`}>“{section.quote}”</p>
+                </blockquote>
               )}
 
-              {/* Takeaway bullet */}
               {section.takeaway && (
-                <div className="bg-[#FAF7F2] border border-[#EDE8E1] rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold text-[#2D634C] flex items-center gap-2">
-                  <Check className="w-4 h-4 text-[#2D634C] flex-shrink-0" />
-                  <span>{section.takeaway}</span>
-                </div>
+                <p
+                  className={`${TECH} m-0 rounded-[6px] border border-[#e6e6e6] bg-[#f3f3f1] px-4 py-3 text-[14px] font-medium`}
+                >
+                  {section.takeaway}
+                </p>
               )}
             </div>
           ))}
-        </div>
 
-        {/* ──────────────────────────────────────────────────────────
-            5. RECOMMENDED FORMULA PRODUCT CARD
-           ────────────────────────────────────────────────────────── */}
-        {blog.recommendedProduct && (
-          <div className="mt-12 bg-white rounded-3xl p-6 sm:p-8 border border-[#EDE8E1] shadow-md flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-5">
-              <div className="w-20 h-20 rounded-2xl bg-[#FAF8F5] p-2 border border-[#EDE8E1] flex-shrink-0">
-                <img loading="lazy" decoding="async"
-                  src={blog.recommendedProduct.image}
-                  alt={blog.recommendedProduct.name}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-[#2E6B48] tracking-widest">
-                  Featured Formula
-                </span>
-                <h3 className="font-serif text-lg font-bold text-[#13382B]">
-                  {blog.recommendedProduct.name}
-                </h3>
-                <p className="text-sm font-serif font-bold text-[#13382B] mt-0.5">
-                  ₹{blog.recommendedProduct.price.toLocaleString('en-IN')}
-                </p>
-              </div>
-            </div>
+          
 
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <Link
-                to={`/shop/${blog.recommendedProduct.slug}`}
-                className="flex-1 sm:flex-none text-center px-6 py-2.5 border border-[#13382B] text-[#13382B] rounded-full text-xs font-semibold hover:bg-[#FAF8F5] transition-colors"
-              >
-                View Product
-              </Link>
-              <button
-                onClick={handleAddRecommended}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#13382B] text-white rounded-full text-xs font-semibold hover:bg-[#1E4D3B] transition-colors shadow-sm"
-              >
-                {productAdded ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-white" />
-                    <span>Added!</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>Add to Bag</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ──────────────────────────────────────────────────────────
-            6. TAGS CLOUD
-           ────────────────────────────────────────────────────────── */}
-        <div className="pt-8 pb-12 border-b border-[#EDE8E1] flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-[#6B8075] mr-1">Tags:</span>
-          {blog.tags.map((tag, idx) => (
-            <span
-              key={idx}
-              className="px-3 py-1 bg-white border border-[#EDE8E1] rounded-full text-xs text-[#4A5D53] font-medium"
-            >
-              #{tag}
-            </span>
-          ))}
-        </div>
-
-        {/* ──────────────────────────────────────────────────────────
-            7. RELATED ARTICLES SECTION (2 Cards matching design)
-           ────────────────────────────────────────────────────────── */}
-        {relatedBlogs.length > 0 && (
-          <div className="pt-12">
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#13382B]">
-                Related Articles
-              </h2>
-              <Link
-                to="/blog"
-                className="text-xs font-semibold text-[#13382B] hover:text-[#2E6B48] flex items-center gap-1 group"
-              >
-                <span>View All Articles</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
-              {relatedBlogs.map((rel) => (
-                <article
-                  key={rel._id}
-                  className="group flex flex-col justify-between space-y-3 bg-white rounded-2xl p-4 sm:p-5 border border-[#EDE8E1] shadow-sm hover:shadow-md transition-all"
+          {/* Tags */}
+          {blog.tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <span className="mr-1 text-[12px] font-medium uppercase tracking-[0.09em] text-[#6b6b6b]">
+                Tags
+              </span>
+              {blog.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className={`${TECH} rounded-full border border-[#e6e6e6] bg-white px-3 py-1 text-[12px] font-medium`}
                 >
-                  <Link
-                    to={`/blog/${rel.slug}`}
-                    className="block aspect-[16/10] rounded-xl overflow-hidden bg-[#FAF8F5]"
-                  >
-                    <img loading="lazy" decoding="async"
-                      src={rel.coverImage}
-                      alt={rel.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </Link>
-
-                  <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold text-[#2E6B48] uppercase tracking-wider">
-                      {rel.category}
-                    </span>
-                    <Link to={`/blog/${rel.slug}`} className="block">
-                      <h3 className="font-serif text-base font-semibold text-[#13382B] group-hover:text-[#2E6B48] transition-colors line-clamp-2 leading-snug">
-                        {rel.title}
-                      </h3>
-                    </Link>
-                    <p className="text-xs text-[#6B8075] line-clamp-2 leading-relaxed">
-                      {rel.excerpt}
-                    </p>
-                  </div>
-
-                  <div className="pt-2">
-                    <Link
-                      to={`/blog/${rel.slug}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#13382B] group-hover:text-[#2D634C]"
-                    >
-                      <span>Read more</span>
-                      <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
-                    </Link>
-                  </div>
-                </article>
+                  {tag}
+                </span>
               ))}
             </div>
+          )}
+
+          <div className="pt-2">
+            <Link
+              to="/blog"
+              className={`${TECH} inline-flex min-h-[52px] items-center justify-center rounded-[10px] border border-[#0b0b0b] px-6 text-[13px] font-semibold uppercase tracking-[0.08em] transition-colors hover:bg-[#0b0b0b] hover:text-white`}
+            >
+              All posts
+            </Link>
           </div>
-        )}
-      </div>
+        </div>
+      </section>
+
+      {/* 3. RELATED ARTICLES (.bgrid) */}
+      {relatedBlogs.length > 0 && (
+        <section className={`${WRAP} border-t border-[#e6e6e6] pb-24 pt-14`}>
+          <h2
+            className={`${HEAD} mb-9 mt-0 text-[22px] font-normal uppercase leading-[1.1] tracking-[0.02em]`}
+          >
+            More from the blog
+          </h2>
+          <div
+            className={`grid grid-cols-1 gap-x-[clamp(18px,2.6vw,40px)] gap-y-12 ${
+              relatedBlogs.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'
+            }`}
+          >
+            {relatedBlogs.map((rel) => (
+              <Link
+                key={rel._id}
+                to={`/blog/${rel.slug}`}
+                className="group block text-inherit no-underline"
+              >
+                <div className="relative aspect-[4/3] overflow-hidden rounded-[4px] bg-[#f3f3f1]">
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={rel.coverImage}
+                    style={{ objectPosition: rel.coverPosition }}
+                    alt={rel.title}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = '/images/home/banner1.webp';
+                    }}
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <p className="mb-0 mt-3 text-[12px] font-medium uppercase tracking-[0.09em] text-[#6b6b6b]">
+                  {new Date(rel.publishedAt).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}{' '}
+                  · {rel.category} · {rel.readTime}
+                </p>
+                <h3
+                  className={`${TECH} mb-1.5 mt-2 text-[19px] font-medium leading-[1.3] group-hover:underline`}
+                >
+                  {rel.title}
+                </h3>
+                <p className="m-0 line-clamp-2 text-[15px] text-[#6b6b6b]">{rel.excerpt}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };
+
+export default BlogDetailsPage;

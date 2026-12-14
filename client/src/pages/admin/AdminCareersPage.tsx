@@ -295,7 +295,7 @@ export const AdminCareersPage: React.FC = () => {
         {tab === 'jobs' && (
           <button
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#13382B] text-white rounded-xl text-xs font-semibold hover:bg-[#1E4D3B] transition-all shadow-sm"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#85CED1] text-[#0C241B] rounded-xl text-xs font-semibold hover:bg-[#6FBEC2] transition-all shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Post New Opening</span>
@@ -309,7 +309,7 @@ export const AdminCareersPage: React.FC = () => {
           onClick={() => setTab('jobs')}
           className={`flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold transition-all ${
             tab === 'jobs'
-              ? 'bg-[#13382B] text-white shadow-sm'
+              ? 'bg-[#85CED1] text-[#0C241B] shadow-sm'
               : 'text-gray-600 hover:text-[#13382B]'
           }`}
         >
@@ -321,7 +321,7 @@ export const AdminCareersPage: React.FC = () => {
           onClick={() => setTab('applications')}
           className={`flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold transition-all ${
             tab === 'applications'
-              ? 'bg-[#13382B] text-white shadow-sm'
+              ? 'bg-[#85CED1] text-[#0C241B] shadow-sm'
               : 'text-gray-600 hover:text-[#13382B]'
           }`}
         >
@@ -348,7 +348,7 @@ export const AdminCareersPage: React.FC = () => {
               </p>
               <button
                 onClick={openCreate}
-                className="mt-2 inline-flex items-center gap-2 px-5 py-2 bg-[#13382B] text-white rounded-xl text-xs font-semibold"
+                className="mt-2 inline-flex items-center gap-2 px-5 py-2 bg-[#85CED1] text-[#0C241B] rounded-xl text-xs font-semibold"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create First Job</span>
@@ -778,7 +778,7 @@ export const AdminCareersPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 bg-[#13382B] hover:bg-[#1E4D3B] text-white rounded-xl py-2.5 text-xs font-semibold transition-colors disabled:opacity-50 shadow-md"
+                  className="flex-1 bg-[#85CED1] hover:bg-[#6FBEC2] text-[#0C241B] rounded-xl py-2.5 text-xs font-semibold transition-colors disabled:opacity-50 shadow-md"
                 >
                   {submitting ? 'Saving...' : editingCareer ? 'Update Opening' : 'Publish Opening'}
                 </button>
@@ -853,7 +853,7 @@ export const AdminCareersPage: React.FC = () => {
                   href={getImageUrl(viewingApp.resumeUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#13382B] text-white font-semibold hover:bg-[#1E4D3B] transition-colors shadow-sm"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#85CED1] text-[#0C241B] font-semibold hover:bg-[#6FBEC2] transition-colors shadow-sm"
                 >
                   <FileText className="w-4 h-4" />
                   <span>Open &amp; Review Resume Document</span>
@@ -881,7 +881,7 @@ export const AdminCareersPage: React.FC = () => {
                       onClick={() => handleAppStatus(viewingApp._id, st)}
                       className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all ${
                         viewingApp.status === st
-                          ? 'bg-[#13382B] text-white border-[#13382B]'
+                          ? 'bg-[#85CED1] text-[#0C241B] border-[#85CED1]'
                           : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'
                       }`}
                     >

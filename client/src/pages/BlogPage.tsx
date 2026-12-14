@@ -1,21 +1,27 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, ArrowRight, Sparkles } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { PREDEFINED_BLOGS, BlogItem } from '../data/blogsData';
 
-// Deep-ocean teal water, shared with the footer
-const HERO_WATER =
-  'radial-gradient(ellipse 70% 45% at 50% -5%, #1E9AA3 0%, rgba(30,154,163,0) 70%),' +
-  'radial-gradient(ellipse 45% 40% at 85% 10%, rgba(64,190,198,0.55) 0%, rgba(64,190,198,0) 70%),' +
-  'radial-gradient(ellipse 50% 50% at 10% 40%, rgba(11,85,96,0.9) 0%, rgba(11,85,96,0) 70%),' +
-  'linear-gradient(180deg, #0B5560 0%, #06373F 45%, #031F26 100%)';
+const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
+const DETAIL = "font-['Inter',system-ui,-apple-system,'Segoe_UI',sans-serif]";
+const TECH = "font-['Chakra_Petch','Segoe_UI',system-ui,sans-serif]";
+const WRAP = 'mx-auto w-full max-w-[1440px] px-[max(4vw,16px)]';
 
 export const BlogPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentCategory = searchParams.get('category') || 'All';
   const [searchQuery, setSearchQuery] = useState('');
 
-  const categories = ['All', 'Skincare Tips', 'Ingredients', 'Beauty Trends', 'Wellness'];
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // Derive categories dynamically from blogsData.ts
+  const categories = useMemo(
+    () => ['All', ...Array.from(new Set(PREDEFINED_BLOGS.map((b) => b.category)))],
+    []
+  );
 
   const handleCategoryClick = (cat: string) => {
     const next = new URLSearchParams(searchParams);
@@ -31,156 +37,160 @@ export const BlogPage: React.FC = () => {
       const matchesSearch =
         !q ||
         b.title.toLowerCase().includes(q) ||
+        (b.subtitle && b.subtitle.toLowerCase().includes(q)) ||
         b.excerpt.toLowerCase().includes(q) ||
+        b.category.toLowerCase().includes(q) ||
         b.tags.some((t) => t.toLowerCase().includes(q));
       return matchesCat && matchesSearch;
     });
   }, [currentCategory, searchQuery]);
 
   return (
-    <div className="w-full bg-[#FAF8F5] min-h-screen text-[#13382B] selection:bg-[#13382B] selection:text-white pb-24">
-      {/* ──────────────────────────────────────────────────────────
-          1. HEADER / ARTICLES TITLE BAR
-         ────────────────────────────────────────────────────────── */}
-      <section className="relative isolate overflow-hidden bg-[#06373F] py-12 sm:py-16">
-        <div className="absolute inset-0 -z-10" style={{ background: HERO_WATER }} aria-hidden="true" />
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.2em] uppercase text-[#6FE4E8] mb-2">
-              <Sparkles className="w-3.5 h-3.5 text-[#6FE4E8]" />
-              <span>Hydra Derma Journal</span>
-            </div>
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-medium text-white tracking-tight">
-              Articles
-            </h1>
-            <p className="text-sm text-[#D3EEEE] mt-2 max-w-xl font-sans">
-              Dermatologist-backed skincare education, active ingredient breakdowns, and tropical sun defense strategies.
-            </p>
+    <div className={`${DETAIL} min-h-screen w-full bg-[#FAF8F5] text-[#0b0b0b]`}>
+      {/* 1. BLOG HERO (.ihero) */}
+      <section
+        className={`${WRAP} grid grid-cols-1 items-end gap-[4vw] pb-10 pt-16 md:grid-cols-2`}
+      >
+        <h1
+          className={`${HEAD} m-0 my-2.5 text-[clamp(40px,5vw,72px)] font-normal uppercase leading-none tracking-[0.01em] [text-wrap:balance]`}
+        >
+          Blog
+        </h1>
+        <p className="m-0 max-w-[32em] text-[clamp(18px,1.6vw,22px)] leading-[1.5] md:justify-self-end">
+          Stories from the lab, the salon chair and the launch — Hydra 24n routines, ingredients and
+          brand updates.
+        </p>
+      </section>
+
+      {/* 2. FILTER BAR (dynamic categories from blogsData left, search right) */}
+      <section className={WRAP}>
+        <div className="flex flex-col gap-4 border-y border-[#e6e6e6] py-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {categories.map((cat) => {
+              const active = currentCategory === cat;
+              const count =
+                cat === 'All'
+                  ? PREDEFINED_BLOGS.length
+                  : PREDEFINED_BLOGS.filter((b) => b.category === cat).length;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => handleCategoryClick(cat)}
+                  aria-pressed={active}
+                  className={`${TECH} inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[12px] font-semibold uppercase tracking-[0.07em] transition-colors ${
+                    active
+                      ? 'border-[#0b0b0b] bg-[#0b0b0b] text-white'
+                      : 'border-[#e6e6e6] bg-white text-[#0b0b0b] hover:border-[#0b0b0b]'
+                  }`}
+                >
+                  <span>{cat}</span>
+                  <span className="opacity-65">({count})</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Search Bar */}
-          <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-[#8E9E95] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative w-full md:w-72">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b6b6b]" />
+            <label htmlFor="blog-search" className="sr-only">
+              Search articles
+            </label>
             <input
-              type="text"
-              placeholder="Search articles or ingredients..."
+              id="blog-search"
+              type="search"
+              placeholder="Search articles or topics"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white pl-10 pr-4 py-2.5 rounded-full text-xs sm:text-sm border border-white/40 text-[#13382B] placeholder-[#9CAAA1] focus:outline-none focus:ring-2 focus:ring-[#6FE4E8] shadow-[0_12px_30px_-16px_rgba(2,20,25,0.8)] transition-all"
+              className="h-11 w-full rounded-[10px] border border-[#e6e6e6] bg-white pl-10 pr-4 text-[15px] text-[#0b0b0b] placeholder:text-[#8a8a8a] focus:border-[#0b0b0b] focus:outline-none"
             />
           </div>
         </div>
       </section>
 
-      <section className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pb-8">
-        {/* 2. CATEGORY PILLS FILTER */}
-        <div className="pt-6 flex items-center gap-2 overflow-x-auto scrollbar-none pb-2">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => handleCategoryClick(cat)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shadow-sm ${
-                currentCategory === cat
-                  ? 'bg-[#13382B] text-white shadow-md'
-                  : 'bg-white text-[#556B60] hover:text-[#13382B] border border-[#EDE8E1] hover:border-[#13382B]/30'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* ──────────────────────────────────────────────────────────
-          3. ARTICLES GRID (Pixel-matched 2-column card layout)
-         ────────────────────────────────────────────────────────── */}
-      <section className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      {/* 3. 3-COLUMN EDITORIAL POSTS GRID (.bgrid) */}
+      <section className={`${WRAP} pb-24 pt-10`}>
         {filteredBlogs.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 text-center border border-[#EDE8E1] shadow-sm max-w-md mx-auto my-12">
-            <p className="font-serif text-2xl text-[#13382B]">No articles found</p>
-            <p className="text-xs text-[#6B8075] mt-2">
-              Try adjusting your search query or selecting "All" categories.
+          <div className="mx-auto my-12 max-w-md rounded-[10px] border border-[#e6e6e6] bg-white p-12 text-center">
+            <p className={`${HEAD} m-0 text-[26px] font-normal uppercase`}>No articles found</p>
+            <p className="mt-2.5 text-[15px] text-[#6b6b6b]">
+              Try adjusting your search or selecting All categories.
             </p>
             <button
+              type="button"
               onClick={() => {
                 setSearchQuery('');
                 handleCategoryClick('All');
               }}
-              className="mt-5 px-6 py-2 bg-[#13382B] text-white rounded-full text-xs font-semibold hover:bg-[#1E4D3B] transition-colors"
+              className={`${TECH} mt-6 inline-flex min-h-[48px] items-center justify-center rounded-[10px] border border-[#0b0b0b] bg-[#0b0b0b] px-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-white transition-colors hover:bg-transparent hover:text-[#0b0b0b]`}
             >
-              Reset Filters
+              Reset filters
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-10">
+          <div className="grid grid-cols-1 gap-x-[clamp(18px,2.6vw,40px)] gap-y-12 md:grid-cols-3">
             {filteredBlogs.map((article: BlogItem) => (
-              <article
+              <Link
                 key={article._id}
-                className="group flex flex-col justify-between space-y-4"
+                to={`/blog/${article.slug}`}
+                className="group flex flex-col text-inherit no-underline"
               >
-                {/* 1. Large Rounded Graphic Card Banner */}
-                <Link
-                  to={`/blog/${article.slug}`}
-                  className="block relative rounded-2xl sm:rounded-3xl overflow-hidden aspect-[16/10] bg-[#E8EFE9] border border-[#E5EBE6] shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_rgba(19,56,43,0.08)] transition-all duration-500"
-                >
-                  <img loading="lazy" decoding="async"
+                <div className="relative aspect-[4/3] overflow-hidden rounded-[4px] bg-[#f3f3f1]">
+                  <img
+                    loading="lazy"
+                    decoding="async"
                     src={article.coverImage}
+                    style={{ objectPosition: article.coverPosition }}
                     alt={article.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                     onError={(e) => {
-                      // Fallback to high quality medical skincare image
-                      (e.target as HTMLImageElement).src =
-                        'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80';
+                      (e.target as HTMLImageElement).src = '/images/home/banner1.webp';
                     }}
                   />
-                </Link>
-
-                {/* 2. Text Content */}
-                <div className="space-y-2 pt-1">
-                  {/* Article Title */}
-                  <Link to={`/blog/${article.slug}`} className="block">
-                    <h2 className="font-serif text-xl sm:text-2xl lg:text-[26px] font-semibold text-[#13382B] group-hover:text-[#2D634C] transition-colors leading-[1.25]">
-                      {article.title}
-                    </h2>
-                  </Link>
-
-                  {/* Meta: DATE • BRAND / AUTHOR in clean uppercase */}
-                  <div className="flex items-center gap-2 text-[11px] sm:text-xs font-medium text-[#7A8C82] uppercase tracking-[0.15em] pt-0.5">
-                    <span>
-                      {new Date(article.publishedAt).toLocaleDateString('en-US', {
-                        month: 'long',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </span>
-                    <span>•</span>
-                    <span className="font-semibold text-[#3F6352]">
-                      HYDRA DERMA LABS
-                    </span>
-                  </div>
-
-                  {/* Excerpt Paragraph */}
-                  <p className="text-xs sm:text-sm text-[#556B60] leading-relaxed line-clamp-3 font-sans pt-1">
-                    {article.excerpt}
-                  </p>
-
-                  {/* Read More Link with Dash */}
-                  <div className="pt-2">
-                    <Link
-                      to={`/blog/${article.slug}`}
-                      className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#13382B] group-hover:text-[#2D634C] transition-colors"
-                    >
-                      <span className="w-5 h-px bg-[#13382B] group-hover:w-7 transition-all" />
-                      <span>Read more</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-                    </Link>
-                  </div>
                 </div>
-              </article>
+
+                <p className="mb-0 mt-3.5 text-[12px] font-medium uppercase tracking-[0.09em] text-[#6b6b6b]">
+                  {new Date(article.publishedAt).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}{' '}
+                  · {article.category} · {article.readTime}
+                </p>
+
+                <h2
+                  className={`${TECH} mb-1.5 mt-2 text-[19px] font-medium leading-[1.3] group-hover:underline`}
+                >
+                  {article.title}
+                </h2>
+
+                <p className="m-0 line-clamp-3 text-[15px] leading-[1.55] text-[#6b6b6b]">
+                  {article.excerpt}
+                </p>
+
+                {article.tags.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {article.tags.slice(0, 3).map((tag) => (
+                      <span
+                        key={tag}
+                        className={`${TECH} rounded-full border border-[#e6e6e6] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#6b6b6b]`}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </Link>
             ))}
           </div>
         )}
+
+        <p className="m-0 pt-14 text-[13px] text-[#6b6b6b]">
+          Hydra 24n Journal — Zulynz Beauty Global Pvt Ltd.
+        </p>
       </section>
     </div>
   );
 };
+
+export default BlogPage;

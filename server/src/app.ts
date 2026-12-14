@@ -10,6 +10,7 @@ import { disableConsoleInProduction } from './utils/disableConsole';
 import { connectDB } from './config/db';
 import { ensureAdminUser } from './utils/adminInit';
 import { errorHandler, notFoundHandler } from './middleware/error';
+import { jsonCompression } from './middleware/compression';
 import { migrateLegacyOrderStatuses, startPaymentExpiryJob } from './services/orderLifecycleService';
 
 // Override verbose console methods in production mode (preserves console.error for critical crash reports)
@@ -27,6 +28,7 @@ import careerRoutes from './routes/careerRoutes';
 import contactRoutes from './routes/contactRoutes';
 import couponRoutes from './routes/couponRoutes';
 import adminRoutes from './routes/adminRoutes';
+import salesPortalRoutes from './routes/salesPortalRoutes';
 
 const app: Application = express();
 
@@ -82,6 +84,23 @@ const limiter = rateLimit({
   legacyHeaders: false,
 });
 app.use('/api', limiter);
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: env.NODE_ENV === 'production' ? 30 : 200,
+  message: {
+    success: false,
+    message: 'Too many authentication attempts. Please try again after 15 minutes.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
+app.use('/api/auth/reset-password', authLimiter);
+
+// Gzip compression for JSON API responses > 1KB
+app.use('/api', jsonCompression);
 
 // Parsers (preserve rawBody buffer for Razorpay webhook HMAC signature verification)
 app.use(
@@ -142,6 +161,7 @@ app.use('/api/careers', careerRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/sales-portal', salesPortalRoutes);
 
 // Error Handlers
 app.use(notFoundHandler);
@@ -153,11 +173,6 @@ const PORT = parseInt(env.PORT, 10) || 5000;
 export const startServer = async () => {
   try {
     await connectDB();
-    // Verify default admin exists without running mock seeds in production
-    await ensureAdminUser();
-    // Migrate legacy order statuses and start periodic payment expiry cleanup
-    await migrateLegacyOrderStatuses();
-    startPaymentExpiryJob();
 
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`===============================================`);
@@ -166,6 +181,31 @@ export const startServer = async () => {
       console.log(`  🌿 Client URL: ${env.CLIENT_URL}`);
       console.log(`===============================================`);
     });
+
+    // Run startup maintenance tasks in the background so cold-start health checks succeed immediately
+    void (async () => {
+      try {
+        await ensureAdminUser();
+        await migrateLegacyOrderStatuses();
+      } catch (bgErr) {
+        console.error('Background startup maintenance error:', bgErr);
+      }
+    })();
+
+    // Delay the first payment expiry sweep so startup isn't slowed down by external Razorpay calls
+    const expiryStartTimer = setTimeout(() => {
+      startPaymentExpiryJob();
+    }, 30_000);
+    expiryStartTimer.unref?.();
+
+    const shutdown = (signal: string) => {
+      console.log(`Received ${signal}, shutting down gracefully...`);
+      server.close(() => {
+        process.exit(0);
+      });
+    };
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
+    process.once('SIGINT', () => shutdown('SIGINT'));
 
     return server;
   } catch (error) {

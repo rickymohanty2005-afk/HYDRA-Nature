@@ -59,6 +59,7 @@ let css=[...out.filter(r=>!isSt(r)),...out.filter(isSt)].join('\n');
 for(const bp of Object.keys(BP)) if(byBp[bp]) css+=`\n@media (min-width:${BP[bp]}px){\n${byBp[bp].join('\n')}\n}`;
 
 const extra=`
+.dark .bg-\\[\\#85CED1\\].text-\\[\\#0C241B\\],.dark .bg-\\[\\#85CED1\\] .text-\\[\\#0C241B\\]{color:#0c241b}
 .dark .bg-\\[\\#C5A880\\].text-\\[\\#13382B\\],.dark .bg-\\[\\#C5A880\\] .text-\\[\\#13382B\\]{color:#0c241b}
 .dark .bg-\\[\\#F3E4C8\\] .text-\\[\\#13382B\\]{color:#f3e4c8}
 .dark input,.dark textarea,.dark select{color:#edf2ef;color-scheme:dark}

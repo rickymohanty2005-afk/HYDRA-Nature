@@ -82,25 +82,11 @@ export const CartDrawer: React.FC = () => {
             </button>
           </div>
 
-          {/* Free Shipping Meter */}
+          {/* Free Shipping Banner */}
           <div className="bg-[#EAF1EB] px-5 py-3 border-b border-[#DDE7DF]">
-            {subtotal >= 999 ? (
-              <p className="text-xs text-[#2E6B48] font-medium flex items-center gap-1.5">
-                <span>🎉</span> You unlocked <strong>FREE Express Shipping</strong>!
-              </p>
-            ) : (
-              <div>
-                <p className="text-xs text-[#3F6352]">
-                  Add <strong>₹{999 - subtotal}</strong> more for free delivery
-                </p>
-                <div className="w-full bg-[#CCDED2] h-1.5 rounded-full mt-1.5 overflow-hidden">
-                  <div
-                    className="bg-[#2E6B48] h-full rounded-full transition-all duration-300"
-                    style={{ width: `${Math.min(100, (subtotal / 999) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            )}
+            <p className="text-xs text-[#2E6B48] font-medium flex items-center gap-1.5">
+              <span>🎉</span> You unlocked <strong>FREE Express Shipping</strong> on all orders!
+            </p>
           </div>
 
           {/* Cart Items List */}
@@ -121,7 +107,7 @@ export const CartDrawer: React.FC = () => {
                     dispatch(toggleCartDrawer(false));
                     navigate('/shop');
                   }}
-                  className="mt-5 px-6 py-2.5 bg-[#13382B] text-white text-xs font-semibold rounded-full hover:bg-[#1E4D3B] transition-colors"
+                  className="mt-5 px-6 py-2.5 bg-[#85CED1] text-[#0C241B] text-xs font-semibold rounded-full hover:bg-[#6FBEC2] transition-colors"
                 >
                   Explore Skincare Collection
                 </button>
@@ -140,7 +126,7 @@ export const CartDrawer: React.FC = () => {
                       const el = e.currentTarget;
                       if (!el.src.endsWith('/images/placeholder.svg')) el.src = '/images/placeholder.svg';
                     }}
-                    className="w-18 h-20 object-contain rounded-lg bg-[#FAF8F5] p-1 flex-shrink-0"
+                    className="w-[4.5rem] h-20 object-contain rounded-lg bg-[#FAF8F5] p-1 flex-shrink-0"
                   />
                   <div className="flex-1 flex flex-col justify-between">
                     <div>
@@ -239,7 +225,7 @@ export const CartDrawer: React.FC = () => {
                   <button
                     type="submit"
                     disabled={couponLoading}
-                    className="px-4 py-2 bg-[#13382B] text-white text-xs font-medium rounded-lg hover:bg-[#1E4D3B] disabled:opacity-50"
+                    className="px-4 py-2 bg-[#85CED1] text-[#0C241B] text-xs font-medium rounded-lg hover:bg-[#6FBEC2] disabled:opacity-50"
                   >
                     {couponLoading ? '...' : 'Apply'}
                   </button>
@@ -284,7 +270,7 @@ export const CartDrawer: React.FC = () => {
                 </button>
                 <button
                   onClick={handleCheckout}
-                  className="w-full py-2.5 bg-[#13382B] text-white rounded-full text-xs font-semibold hover:bg-[#1E4D3B] transition-colors flex items-center justify-center gap-1.5 shadow-md"
+                  className="w-full py-2.5 bg-[#85CED1] text-[#0C241B] rounded-full text-xs font-semibold hover:bg-[#6FBEC2] transition-colors flex items-center justify-center gap-1.5 shadow-md"
                 >
                   <span>Checkout</span>
                   <ArrowRight className="w-3.5 h-3.5" />

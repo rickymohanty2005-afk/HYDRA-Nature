@@ -1,12 +1,13 @@
 import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 
-import { RootState, AppDispatch } from './store';
+import { AppDispatch } from './store';
 import { checkAuth } from './store/authSlice';
 
 import { RootLayout } from './layouts/RootLayout';
-import { AdminLayout } from './layouts/AdminLayout';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+const AdminLayout = lazy(() => import('./layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })));
 
 // Policy Pages
 const PrivacyPolicy = lazy(() => import('./components/PrivacyPolicy').then((m) => ({ default: m.PrivacyPolicy })));
@@ -19,6 +20,7 @@ import { HomePage } from './pages/HomePage';
 const ShopPage = lazy(() => import('./pages/ShopPage'));
 const ProductDetailsPage = lazy(() => import('./pages/ProductDetailsPage').then((m) => ({ default: m.ProductDetailsPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const InnovationPage = lazy(() => import('./pages/Innovation'));
 const BlogPage = lazy(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPage })));
 const BlogDetailsPage = lazy(() => import('./pages/BlogDetailsPage').then((m) => ({ default: m.BlogDetailsPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
@@ -36,6 +38,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ defa
 // Admin Pages
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
 const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage })));
+const ComboAddPage = lazy(() => import('./pages/admin/ComboAddPage').then((m) => ({ default: m.ComboAddPage })));
 const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
 const AdminCustomersPage = lazy(() => import('./pages/admin/AdminCustomersPage'));
 const AdminCareersPage = lazy(() => import('./pages/admin/AdminCareersPage'));
@@ -43,17 +46,18 @@ const AdminCouponsPage = lazy(() => import('./pages/admin/AdminCouponsPage'));
 
 const AdminReviewsPage = lazy(() => import('./pages/admin/AdminReviewsPage'));
 const Adminvisitinvoice = lazy(() => import('./pages/admin/Adminvisitinvoice'));
+const Stockmanagment = lazy(() => import('./pages/admin/Stockmanagment'));
+const SalesManagerPortal = lazy(() => import('./pages/admin/SalesManagerPortal'));
 
 // Route Guards
 import ProtectedRoute from './components/common/ProtectedRoute';
 import AdminRoute from './components/common/AdminRoute';
-import { WhatsAppButton } from './components/common/whatsappbuttom';
 
 const NotFound: React.FC = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-hydra-cream">
-    <h1 className="text-8xl font-playfair font-bold text-hydra-dark mb-4">404</h1>
+    <h1 className="text-8xl font-serif font-bold text-hydra-dark mb-4">404</h1>
     <p className="text-xl text-hydra-muted mb-8">Page not found</p>
-    <a href="/" className="bg-hydra-dark text-white px-6 py-3 rounded-full hover:bg-opacity-90 transition-colors">
+    <a href="/" className="bg-[#85CED1] text-[#0C241B] hover:bg-[#6FBEC2] px-6 py-3 rounded-full hover:bg-opacity-90 transition-colors">
       Go Home
     </a>
   </div>
@@ -67,24 +71,13 @@ const PageLoader: React.FC = () => (
 
 const App: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
-  const { isInitialized } = useSelector((s: RootState) => s.auth);
 
   useEffect(() => {
     dispatch(checkAuth());
   }, [dispatch]);
 
-  if (!isInitialized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-hydra-cream">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-hydra-dark border-t-transparent rounded-full animate-spin" />
-          <p className="text-hydra-muted font-sans">Loading Hydra…</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
+    <ErrorBoundary>
     <BrowserRouter>
       <Suspense fallback={<PageLoader />}>
       <Routes>
@@ -94,6 +87,7 @@ const App: React.FC = () => {
           <Route path="/shop" element={<ShopPage />} />
           <Route path="/shop/:slug" element={<ProductDetailsPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/innovation" element={<InnovationPage />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:slug" element={<BlogDetailsPage />} />
           <Route path="/contact" element={<ContactPage />} />
@@ -120,6 +114,9 @@ const App: React.FC = () => {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboardPage />} />
             <Route path="products" element={<AdminProductsPage />} />
+            <Route path="comboadd" element={<ComboAddPage />} />
+            <Route path="stock" element={<Stockmanagment />} />
+            <Route path="sales-portal" element={<SalesManagerPortal />} />
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="visit-invoices" element={<Adminvisitinvoice />} />
             <Route path="customers" element={<AdminCustomersPage />} />
@@ -133,8 +130,8 @@ const App: React.FC = () => {
         <Route path="*" element={<NotFound />} />
       </Routes>
       </Suspense>
-      <WhatsAppButton />
     </BrowserRouter>
+    </ErrorBoundary>
   );
 };
 

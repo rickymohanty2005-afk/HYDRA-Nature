@@ -30,16 +30,18 @@ export const resumeUpload = multer({
     fileSize: 15 * 1024 * 1024, // 15MB limit for resumes
   },
   fileFilter: (_req, file, cb) => {
-    const allowedExtensions = ['.pdf', '.doc', '.docx', '.png', '.jpg', '.jpeg'];
+    const allowedExtensions = new Set(['.pdf', '.doc', '.docx', '.png', '.jpg', '.jpeg']);
+    const allowedMimes = new Set([
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'image/png',
+      'image/jpeg',
+      'image/jpg',
+    ]);
     const ext = path.extname(file.originalname).toLowerCase();
 
-    if (
-      allowedExtensions.includes(ext) ||
-      file.mimetype === 'application/pdf' ||
-      file.mimetype === 'application/msword' ||
-      file.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
-      file.mimetype.startsWith('image/')
-    ) {
+    if (allowedExtensions.has(ext) && allowedMimes.has(file.mimetype)) {
       cb(null, true);
     } else {
       cb(new Error('Only document files (PDF, DOC, DOCX, JPG, PNG) are allowed for resumes.'));

@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { Product } from '../types';
 import { wishlistService } from '../services/wishlistService';
+import { logoutUser } from './authSlice';
 
 interface WishlistState {
   items: Product[];
@@ -62,6 +63,11 @@ const wishlistSlice = createSlice({
       } else if (action.payload.action === 'added' && action.payload.product) {
         state.items.push(action.payload.product);
       }
+    });
+    builder.addCase(logoutUser.fulfilled, (state) => {
+      state.items = [];
+      state.loading = false;
+      state.error = null;
     });
   },
 });

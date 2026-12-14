@@ -4,6 +4,7 @@ import { AuthRequest } from '../middleware/auth';
 import { Order, IOrder } from '../models/Order';
 import { User } from '../models/User';
 import { ApiError } from '../utils/apiError';
+import { escapeHtml } from '../utils/sanitize';
 import { razorpayInstance } from '../config/razorpay';
 import { env } from '../config/env';
 import { shiprocketService } from '../services/shiprocketService';
@@ -392,7 +393,7 @@ export const createCODOrder = async (req: AuthRequest, res: Response, next: Next
 export const getMyOrders = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     await expireStalePendingPayments({ user: req.user?._id });
-    const orders = await Order.find({ user: req.user?._id }).sort({ createdAt: -1 });
+    const orders = await Order.find({ user: req.user?._id }).sort({ createdAt: -1 }).lean();
 
     res.status(200).json({
       success: true,
@@ -476,7 +477,7 @@ export const getAllOrders = async (req: AuthRequest, res: Response, next: NextFu
     const search = String(q || '').trim();
     if (search) {
       const rx = new RegExp(escapeRegex(search), 'i');
-      const users = await User.find({ $or: [{ name: rx }, { email: rx }] }).select('_id').limit(50);
+      const users = await User.find({ $or: [{ name: rx }, { email: rx }] }).select('_id').limit(50).lean();
       query.$or = [
         { orderNumber: rx },
         { 'shippingAddress.fullName': rx },
@@ -494,7 +495,7 @@ export const getAllOrders = async (req: AuthRequest, res: Response, next: NextFu
 
     const [total, orders, statusAgg, awaitingPayment] = await Promise.all([
       Order.countDocuments(query),
-      Order.find(query).populate('user', 'name email phone').sort({ createdAt: -1 }).skip(skip).limit(limitNum),
+      Order.find(query).populate('user', 'name email phone').sort({ createdAt: -1 }).skip(skip).limit(limitNum).lean(),
       Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
       Order.countDocuments({ paymentMethod: { $ne: 'cod' }, paymentStatus: { $in: ['pending', 'failed'] }, status: 'placed' }),
     ]);
@@ -808,8 +809,9 @@ export const razorpayWebhook = async (req: Request, res: Response): Promise<void
     const signature = String(req.headers['x-razorpay-signature'] || '');
     const raw: Buffer = (req as any).rawBody || Buffer.from(JSON.stringify(req.body || {}));
     const expected = crypto.createHmac('sha256', env.RAZORPAY_WEBHOOK_SECRET).update(raw).digest('hex');
-    const valid =
-      signature.length === expected.length && crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+    const sigBuf = Buffer.from(signature, 'utf8');
+    const expBuf = Buffer.from(expected, 'utf8');
+    const valid = sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
     if (!valid) {
       res.status(401).json({ success: false, message: 'Invalid signature' });
       return;
@@ -1109,11 +1111,11 @@ export const getOrderInvoice = async (
     <div class="meta-grid">
       <div class="meta-box">
         <h4>Billed & Shipped To</h4>
-        <p><strong>${order.shippingAddress.fullName}</strong></p>
-        <p>${order.shippingAddress.street}${order.shippingAddress.apartment ? ', ' + order.shippingAddress.apartment : ''}</p>
-        <p>${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.postalCode}</p>
-        <p>${order.shippingAddress.country || 'India'}</p>
-        <p><strong>Phone:</strong> ${order.shippingAddress.phone}</p>
+        <p><strong>${escapeHtml(order.shippingAddress.fullName)}</strong></p>
+        <p>${escapeHtml(order.shippingAddress.street)}${order.shippingAddress.apartment ? ', ' + escapeHtml(order.shippingAddress.apartment) : ''}</p>
+        <p>${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.state)} - ${escapeHtml(order.shippingAddress.postalCode)}</p>
+        <p>${escapeHtml(order.shippingAddress.country || 'India')}</p>
+        <p><strong>Phone:</strong> ${escapeHtml(order.shippingAddress.phone)}</p>
       </div>
 
       <div class="meta-box">
@@ -1121,12 +1123,20 @@ export const getOrderInvoice = async (
         <p><strong>Payment Method:</strong> ${
           order.paymentMethod === 'cod'
             ? 'Cash on Delivery'
-            : `Razorpay${order.paymentDetails?.method ? ' · ' + String(order.paymentDetails.method).toUpperCase() : ''}`
+            : `Razorpay${order.paymentDetails?.method ? ' · ' + escapeHtml(String(order.paymentDetails.method).toUpperCase()) : ''}`
         }</p>
-        <p><strong>Payment ID:</strong> ${order.paymentDetails?.razorpayPaymentId || 'Verified Online Payment'}</p>
-        <p><strong>Courier Partner:</strong> ${order.shiprocket?.courierName || 'Priority Skincare Air Courier'}</p>
-        <p><strong>Shiprocket AWB:</strong> ${order.shiprocket?.awbCode || order.trackingNumber || 'SR-PRIORITY-DISPATCH'}</p>
-        <p><strong>Status:</strong> ${order.status}</p>
+        <p><strong>Payment ID:</strong> ${
+          order.paymentDetails?.razorpayPaymentId
+            ? escapeHtml(order.paymentDetails.razorpayPaymentId)
+            : order.paymentMethod === 'cod'
+              ? 'Pay on Delivery (COD)'
+              : order.paymentStatus === 'paid'
+                ? 'Verified Online Payment'
+                : 'Pending Payment'
+        }</p>
+        <p><strong>Courier Partner:</strong> ${escapeHtml(order.shiprocket?.courierName || 'Priority Skincare Air Courier')}</p>
+        <p><strong>Shiprocket AWB:</strong> ${escapeHtml(order.shiprocket?.awbCode || order.trackingNumber || 'SR-PRIORITY-DISPATCH')}</p>
+        <p><strong>Status:</strong> ${escapeHtml(order.status)}</p>
       </div>
     </div>
 
@@ -1147,8 +1157,8 @@ export const getOrderInvoice = async (
             (item, index) => `
           <tr>
             <td>${index + 1}</td>
-            <td><strong>${item.name}</strong></td>
-            <td>${item.size || '50ml'}</td>
+            <td><strong>${escapeHtml(item.name)}</strong></td>
+            <td>${escapeHtml(item.size || '50ml')}</td>
             <td>${item.quantity}</td>
             <td style="text-align: right;">₹${item.price.toLocaleString('en-IN')}</td>
             <td style="text-align: right; font-weight: 600;">₹${(item.price * item.quantity).toLocaleString('en-IN')}</td>
@@ -1168,7 +1178,7 @@ export const getOrderInvoice = async (
         ${
           order.discount > 0
             ? `<div class="summary-row" style="color: #2E6B48;">
-          <span>Voucher Discount (${order.couponCode || 'PROMO'}):</span>
+          <span>Voucher Discount (${escapeHtml(order.couponCode || 'PROMO')}):</span>
           <span>-₹${order.discount.toLocaleString('en-IN')}</span>
         </div>`
             : ''
@@ -1284,11 +1294,16 @@ export const shiprocketWebhook = async (req: Request, res: Response): Promise<vo
   try {
     const webhookSecret = env.SHIPROCKET_WEBHOOK_SECRET;
     if (webhookSecret) {
-      const receivedSecret = req.headers['x-api-key'] as string;
-      if (!receivedSecret || receivedSecret !== webhookSecret) {
+      const receivedSecret = String(req.headers['x-api-key'] || '');
+      const recvBuf = Buffer.from(receivedSecret, 'utf8');
+      const expBuf = Buffer.from(webhookSecret, 'utf8');
+      if (recvBuf.length !== expBuf.length || !crypto.timingSafeEqual(recvBuf, expBuf)) {
         res.status(401).json({ error: 'Unauthorized webhook request' });
         return;
       }
+    } else if (env.NODE_ENV === 'production') {
+      res.status(503).json({ error: 'Shiprocket webhook secret is not configured' });
+      return;
     }
 
     const { awb, current_status, shipment_status, etd, location } = req.body || {};

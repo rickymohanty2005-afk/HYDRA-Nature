@@ -1,5 +1,13 @@
 ﻿import mongoose, { Document, Schema } from 'mongoose';
 
+export interface IKeyActive {
+  name: string;
+  image: string;
+  subtitle?: string;
+}
+
+export const MAX_KEY_ACTIVES = 4;
+
 export interface IProduct extends Document {
   name: string;
   slug: string;
@@ -16,12 +24,15 @@ export interface IProduct extends Document {
   rating: number;
   reviewCount: number;
   ingredients: string[];
+  keyActives: IKeyActive[];
   keyBenefits: string[];
   howToUse: string[];
   size?: string;
   skinType: string[];
   isBestSeller: boolean;
   isFeatured: boolean;
+  isCombo: boolean;
+  comboItems?: string[];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -103,6 +114,18 @@ const ProductSchema = new Schema<IProduct>(
       type: [String],
       default: [],
     },
+    keyActives: {
+      type: [
+        {
+          _id: false,
+          name: { type: String, required: true, trim: true, maxlength: 60 },
+          image: { type: String, default: '', trim: true },
+          subtitle: { type: String, default: '', trim: true, maxlength: 80 },
+        },
+      ],
+      default: [],
+      validate: [(val: IKeyActive[]) => val.length <= MAX_KEY_ACTIVES, `A product can have at most ${MAX_KEY_ACTIVES} key actives`],
+    },
     keyBenefits: {
       type: [String],
       default: [],
@@ -126,6 +149,14 @@ const ProductSchema = new Schema<IProduct>(
     isFeatured: {
       type: Boolean,
       default: false,
+    },
+    isCombo: {
+      type: Boolean,
+      default: false,
+    },
+    comboItems: {
+      type: [String],
+      default: [],
     },
     isActive: {
       type: Boolean,
@@ -159,5 +190,11 @@ ProductSchema.pre('validate', function (next) {
 // Indexes for fast searching and filtering
 ProductSchema.index({ name: 'text', description: 'text', subtitle: 'text' });
 ProductSchema.index({ category: 1, subcategory: 1, price: 1, rating: -1 });
+ProductSchema.index({ isActive: 1, createdAt: -1 });
+ProductSchema.index({ isActive: 1, isFeatured: 1 });
+ProductSchema.index({ isActive: 1, isBestSeller: 1 });
+ProductSchema.index({ isActive: 1, isCombo: 1 });
+ProductSchema.index({ isActive: 1, category: 1, rating: -1 });
+ProductSchema.index({ stock: 1 });
 
 export const Product = mongoose.model<IProduct>('Product', ProductSchema);

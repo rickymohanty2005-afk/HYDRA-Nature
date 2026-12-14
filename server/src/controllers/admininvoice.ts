@@ -1,8 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
+import mongoose from 'mongoose';
 import { AuthRequest } from '../middleware/auth';
 import { StoreVisitInvoice, IStoreVisitItem } from '../models/StoreVisitInvoice';
 import { Product } from '../models/Product';
 import { ApiError } from '../utils/apiError';
+import { escapeRegex } from '../utils/sanitize';
 
 /**
  * Generate a unique POS / Store Visit Invoice Number
@@ -42,7 +44,9 @@ export const createStoreVisitInvoice = async (
       taxRate = 0,
       paymentMethod = 'cash',
       paymentStatus = 'paid',
+      stockSource,
       notes = '',
+      deductOnlineStock = true,
     } = req.body;
 
     if (!customerName || !customerName.trim()) {
@@ -57,7 +61,7 @@ export const createStoreVisitInvoice = async (
       return next(new ApiError('Please add at least one product item to the invoice', 400));
     }
 
-    // Process & sanitize each line item
+    // Process & sanitize each line item first before mutating stock
     const sanitizedItems: IStoreVisitItem[] = [];
     for (const rawItem of items) {
       const name = rawItem.name?.trim();
@@ -70,8 +74,13 @@ export const createStoreVisitInvoice = async (
 
       const total = Math.round(quantity * unitPrice * 100) / 100;
 
+      const validProductId =
+        rawItem.product && mongoose.Types.ObjectId.isValid(String(rawItem.product))
+          ? rawItem.product
+          : undefined;
+
       sanitizedItems.push({
-        product: rawItem.product || undefined,
+        product: validProductId,
         name,
         sku: rawItem.sku?.trim() || '',
         size: rawItem.size?.trim() || 'Standard',
@@ -79,15 +88,28 @@ export const createStoreVisitInvoice = async (
         unitPrice,
         total,
       });
+    }
 
-      // Optional: If product is linked to catalog, safely decrement inventory
-      if (rawItem.product) {
-        try {
-          await Product.findByIdAndUpdate(rawItem.product, {
-            $inc: { stock: -quantity },
-          });
-        } catch (stockErr) {
-          console.warn('Could not update catalog stock for item:', rawItem.product, stockErr);
+    // Safely decrement online catalog stock Qty-wise ONLY when deductOnlineStock is enabled
+    if (deductOnlineStock !== false) {
+      for (const item of sanitizedItems) {
+        if (item.product) {
+          try {
+            const updated = await Product.findOneAndUpdate(
+              { _id: item.product, stock: { $gte: item.quantity } },
+              { $inc: { stock: -item.quantity } },
+              { new: true }
+            );
+            if (!updated) {
+              // If current stock is positive but lower than qty, clamp cleanly to 0
+              await Product.findOneAndUpdate(
+                { _id: item.product, stock: { $gt: 0 } },
+                { $set: { stock: 0 } }
+              );
+            }
+          } catch (stockErr) {
+            console.warn('Could not update catalog stock for item:', item.product, stockErr);
+          }
         }
       }
     }
@@ -122,6 +144,7 @@ export const createStoreVisitInvoice = async (
       totalAmount,
       paymentMethod,
       paymentStatus,
+      stockSource: stockSource || (deductOnlineStock === false ? 'OFFLINE' : 'ONLINE'),
       notes: notes?.trim() || '',
       servedBy: req.user?._id,
       servedByName: req.user?.name || 'Administrator',
@@ -152,7 +175,7 @@ export const getAllStoreVisitInvoices = async (
     const filter: any = {};
 
     if (search && typeof search === 'string') {
-      const q = search.trim();
+      const q = escapeRegex(search.trim());
       filter.$or = [
         { customerName: { $regex: q, $options: 'i' } },
         { customerPhone: { $regex: q, $options: 'i' } },
@@ -180,7 +203,8 @@ export const getAllStoreVisitInvoices = async (
 
     const invoices = await StoreVisitInvoice.find(filter)
       .sort({ createdAt: -1 })
-      .populate('items.product', 'name images price');
+      .populate('items.product', 'name images price')
+      .lean();
 
     // Calculate aggregated POS stats
     const totalRevenue = invoices.reduce((sum, inv) => sum + (inv.totalAmount || 0), 0);
@@ -231,12 +255,13 @@ export const getStoreVisitInvoiceById = async (
   try {
     const { id } = req.params;
 
-    let invoice = await StoreVisitInvoice.findById(id).populate('items.product', 'name images price');
+    let invoice = mongoose.Types.ObjectId.isValid(id)
+      ? await StoreVisitInvoice.findById(id).populate('items.product', 'name images price').lean()
+      : null;
     if (!invoice) {
-      invoice = await StoreVisitInvoice.findOne({ invoiceNumber: id.toUpperCase() }).populate(
-        'items.product',
-        'name images price'
-      );
+      invoice = await StoreVisitInvoice.findOne({ invoiceNumber: id.toUpperCase() })
+        .populate('items.product', 'name images price')
+        .lean();
     }
 
     if (!invoice) {
@@ -269,9 +294,24 @@ export const deleteStoreVisitInvoice = async (
       return next(new ApiError('Store visit invoice not found', 404));
     }
 
+    // Restore linked catalog product stock quantities only when online stock was deducted
+    if (invoice.stockSource !== 'OFFLINE') {
+      for (const item of invoice.items || []) {
+        if (item.product && item.quantity > 0) {
+          try {
+            await Product.findByIdAndUpdate(item.product, {
+              $inc: { stock: item.quantity },
+            });
+          } catch (restoreErr) {
+            console.warn('Could not restore catalog stock for deleted invoice item:', item.product, restoreErr);
+          }
+        }
+      }
+    }
+
     res.status(200).json({
       success: true,
-      message: 'Store visit invoice deleted successfully',
+      message: 'Store visit invoice deleted and stock restored successfully',
     });
   } catch (error) {
     next(error);

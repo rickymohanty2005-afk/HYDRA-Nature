@@ -11,8 +11,9 @@ export interface BlogItem {
   slug: string;
   title: string;
   subtitle?: string;
-  category: 'Skincare Tips' | 'Beauty Trends' | 'Wellness' | 'Ingredients';
+  category: 'Skincare Tips' | 'Beauty Trends' | 'Wellness' | 'Ingredients' | 'Brand News';
   coverImage: string;
+  coverPosition?: string; // CSS object-position, for photos that crop badly
   publishedAt: string;
   readTime: string;
   author: {
@@ -33,317 +34,213 @@ export interface BlogItem {
   };
 }
 
+// Blog posts from the Hydra 24n website prototype (Blog page).
+// Images: copy the "images/blogs" folder from the zip into your /public folder.
+// Products and prices match the Hydra 24n range; slugs match the prototype product ids.
 export const PREDEFINED_BLOGS: BlogItem[] = [
   {
-    _id: 'blog-acids-guide-01',
-    slug: 'the-complete-guide-to-skincare-acids',
-    title: 'The Complete Guide to Skincare Acids: Which Acid Solves Which Problem',
-    subtitle: 'Everything you need to know about AHAs, BHAs, PHAs and Hyaluronic Acid',
-    category: 'Ingredients',
-    coverImage: '/images/blogs/guide_to_acids.webp',
-    publishedAt: '2026-06-19',
-    readTime: '6 min read',
-    author: {
-      name: 'Dr. Evelyn Vance',
-      role: 'Head of Skincare Formulation & Dermatologist',
-      avatar: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTicl0T1zAWsAnztxyWJBLMJIsyodafip2T7kmFwyrJqwyye5CrfSnZuY6E&s=10',
-    },
-    tags: ['Acids', 'Chemical Exfoliation', 'AHA', 'BHA', 'Skin Barrier'],
-    excerpt:
-      'There are 15+ acids in skincare. You probably need two. This guide tells you which two. The word "acid" sounds like it should burn your face off. It shouldn\'t, and when used correctly, acids are the most transformative step in your regimen.',
-    keyTakeaways: [
-      'AHAs (Glycolic, Lactic) exfoliate the surface and boost moisture retention.',
-      'BHAs (Salicylic Acid) penetrate oil-filled pores to dissolve blackheads and acne plugs.',
-      'PHAs are ultra-gentle second-generation exfoliants ideal for reactive, rosacea-prone skin.',
-      'Hyaluronic Acid is a humectant (water-binder), not an exfoliating acid, and can be used twice daily.',
-      'Always follow chemical exfoliation with SPF 50 sunscreen the following morning.',
-    ],
-    recommendedProduct: {
-      name: 'Hydra Glow Serum',
-      slug: 'hydra-glow-serum',
-      price: 1499,
-      image: '/images/home/RadianceFaceWash.webp',
-      tag: 'Best Seller',
-    },
-    sections: [
-      {
-        heading: '1. Demystifying the Word "Acid"',
-        body: [
-          'The cosmetic industry borrowed the term "acid" from laboratory chemistry, which causes unnecessary fear among beginners. In dermatological science, active acids are naturally occurring organic compounds—often isolated from milk sugars, sugar cane, bitter almonds, or willow tree bark.',
-          'Rather than abrasively scrubbing away living tissue like granular physical scrubs, skin acids dissolve the biological "glue" (desmosomes) binding expired, dull dead keratinocytes to your epidermal surface.',
-        ],
-        quote: 'Properly formulated skincare acids do not thin your skin; they signal basal cellular repair and stimulate fresh dermal collagen.',
-      },
-      {
-        heading: '2. Alpha Hydroxy Acids (AHAs): The Surface Smoothers',
-        body: [
-          'AHAs are water-soluble molecules that work on the outer stratum corneum. If your primary concerns are dullness, uneven texture, sun damage, or superficial dry flaking, AHAs are your primary answer.',
-        ],
-        subpoints: [
-          'Glycolic Acid (Smallest molecule): Penetrates deepest and fastest; ideal for resilient, non-sensitive skin seeking dramatic glow.',
-          'Lactic Acid (Medium molecule): Derived from fermented carbohydrates; hydrates while exfoliating; suitable for normal to dry skin.',
-          'Mandelic Acid (Largest molecule): Derived from bitter almonds; gentle and anti-bacterial; the gold standard for sensitive skin and post-inflammatory pigmentation on deeper skin tones.',
-        ],
-      },
-      {
-        heading: '3. Beta Hydroxy Acid (BHA): The Pore Plumber',
-        body: [
-          'There is predominantly one BHA that matters in topical dermatology: Salicylic Acid. Unlike water-loving AHAs, Salicylic Acid is lipophilic (oil-soluble).',
-          'This unique property enables it to bypass sebum, enter pore linings, and liquefy hardened sebum, oxidized keratin (blackheads), and acne-causing micro-comedones before they inflame.',
-        ],
-        takeaway: 'Rule of thumb: AHAs for rough texture & dry sun spots; BHA for blackheads, whiteheads, and oily congested pores.',
-      },
-      {
-        heading: '4. How to Layer Acids Without Compromising Your Acid Mantle',
-        body: [
-          'A common mistake is layering multiple acids in a single night routine. This overwhelms your skin barrier, triggering rebound oiliness, erythema, and sensitivity.',
-          'Start slowly: introduce your chosen acid just 2 nights per week. Cleanse with a non-foaming botanical cleanser, pat completely dry, apply your acid treatment, wait 3 minutes, then seal with a lipid-rich ceramide cream like Hydra Nourish Cream.',
-        ],
-      },
-    ],
-  },
-  {
-    _id: 'blog-sunscreen-guide-02',
-    slug: 'why-spf-50-is-non-negotiable-in-india',
-    title: 'Why SPF 50 Is Non-Negotiable in India: The Complete Sunscreen Guide for Indian Skin',
-    subtitle: 'The science of high UV index, tropical humidity, and shielding Indian melanin',
+    _id: 'blog-day-night-routine-03',
+    slug: 'a-simple-day-and-night-routine',
+    title: 'A Simple Day and Night Routine',
+    subtitle: 'Three steps in the morning, two at night: the Ultra Radiance routine',
     category: 'Skincare Tips',
-    coverImage: '/images/blogs/spf_50_guide.webp',
-    publishedAt: '2026-06-18',
-    readTime: '5 min read',
+    coverImage: '/images/home/blog-day.webp',
+    publishedAt: '2026-12-11',
+    readTime: '2 min read',
     author: {
-      name: 'Dr. Ananya Sharma',
-      role: 'Clinical Photodermatologist',
-      avatar: 'https://images.unsplash.com/photo-1594824813504-7a36cb074c7c?auto=format&fit=crop&w=200&q=80',
+      name: 'Hydra 24n Team',
+      role: 'Zulynz Beauty Global Pvt Ltd',
+      avatar: '/images/home/Logo.png',
     },
-    tags: ['Sunscreen', 'SPF 50', 'Indian Skin', 'Hyperpigmentation', 'UV Defense'],
-    excerpt:
-      'Your brightening cream works all night. The sun undoes it all morning. Unless you do this one thing. Here is a number that should change how you think about sunscreen in sub-tropical UV indexes...',
+    tags: ['Routine', 'Ultra Radiance', 'Day Cream', 'Night Cream', 'Sunscreen'],
+    excerpt: 'Three steps in the morning, two at night: the Ultra Radiance routine.',
     keyTakeaways: [
-      'UV Index across Indian cities consistently exceeds 8 to 11+ between 10 AM and 3 PM.',
-      'Melanin protects against burning (UVB) but is highly reactive to UVA, resulting in persistent melasma and PIH.',
-      'SPF measures UVB protection; PA ratings (PA++++) indicate UVA protection that prevents tanning and premature ageing.',
-      'The two-finger rule guarantees the laboratory-tested 2mg/cm² application density.',
-      'A gel-based sunscreen with botanical humectants prevents sticky sweating in humid weather.',
+      'Morning: Ultra Radiance Face Wash, then Ultra Radiance Day Cream, then Milky Sunscreen SPF 50 PA+++.',
+      'Night: Ultra Radiance Face Wash, then Ultra Radiance Night Cream.',
+      'Sunscreen is the last step every morning, about 15 minutes before you go out.',
+      'The Night Cream contains retinol, so always wear sunscreen the next morning.',
+      'The Face Wash + Day + Night Combo brings the whole routine together at 30% off MRP.',
     ],
     recommendedProduct: {
-      name: 'Hydra Sunscreen Gel',
-      slug: 'hydra-sunscreen-gel',
-      price: 999,
-      image: '/images/home/RadianceFaceWash2.webp',
+      name: 'Face Wash + Day + Night Combo',
+      slug: 'radiance-combo',
+      price: 1494,
+      image: '/images/home/banner2.jpeg',
+      tag: '30% off',
     },
     sections: [
       {
-        heading: '1. The UV Reality of the Indian Subcontinent',
+        heading: '1. Morning: Cleanse, Moisturise, Protect',
         body: [
-          'Many believe sunscreen is only necessary for European or Fitzpatrick Type I skin types that burn visibly red. This is one of the most persistent myths in Indian dermatological care.',
-          'While deeper melanin-rich skin has built-in natural protection against sunburn (erythema), our melanocytes are biologically wired to over-produce pigment when triggered by UVA rays and visible light.',
-        ],
-        quote: 'Melanin prevents sunburn, but without broad-spectrum SPF 50 PA++++, it converts every solar ray into stubborn dark spots.',
-      },
-      {
-        heading: '2. The Difference Between SPF 30 and SPF 50 Under Tropical Heat',
-        body: [
-          'In controlled climate-controlled labs, SPF 30 blocks 97% of UVB rays while SPF 50 blocks 98%. On paper, a 1% difference seems negligible.',
-          'However, in real-world Indian conditions—heat, sweat, humidity, and accidental face wiping—most people apply less than half the recommended dosage. Starting with SPF 50 PA++++ provides a crucial safety margin that maintains real protection throughout the day.',
-        ],
-      },
-      {
-        heading: '3. What to Look for in a Modern Indian Sunscreen Formulation',
-        body: [
-          'Traditional sunscreens relied on heavy zinc oxide or chalky titanium dioxide that left a ghostly lavender-white cast and felt suffocating in 35°C humidity.',
-          'Modern photostable filters combined with botanical hydration—such as bio-fermented hyaluronic acid and calming green tea extract—allow formulations like Hydra Sunscreen Gel to sink into the skin like water, leaving zero residue and zero shine.',
+          'Morning: cleanse with Ultra Radiance Face Wash, moisturise with Day Cream and finish with Milky Sunscreen SPF 50 PA+++.',
         ],
         subpoints: [
-          'Broad Spectrum: Look for both "SPF 50" (UVB) and "PA++++" (maximum UVA defense).',
-          'Non-Comedogenic: Free from heavy pore-clogging waxes.',
-          'Blue Light Shielding: Formulations with polyphenol antioxidants protect against indoor screens and HEV radiation.',
+          'Ultra Radiance Face Wash: wet your face with lukewarm water, work a small amount into a lather, massage over face and neck for 30 to 60 seconds, then rinse and pat dry.',
+          'Ultra Radiance Day Cream: dot a pea-sized amount on forehead, cheeks and chin, then spread with upward strokes until absorbed.',
+          'Milky Sunscreen SPF 50 PA+++: use about two finger-lengths for face and neck, and reapply every two hours outdoors and after sweating or swimming.',
+        ],
+      },
+      {
+        heading: '2. Night: Cleanse and Renew',
+        body: [
+          'Night: cleanse again and apply Ultra Radiance Night Cream.',
+          'Warm a pea-sized amount of Night Cream between your fingertips and massage it in with upward strokes, avoiding the eye area. It works overnight with retinol, peptides and ceramide.',
+        ],
+        takeaway: 'The Night Cream contains retinol, so wear sunscreen the next morning.',
+      },
+      {
+        heading: '3. Want to Add More?',
+        body: [
+          'After cleansing, mist Matcha Face Toner two or three times and pat it in. Then press two or three drops of Brightening Face Serum into face and neck before your cream, morning or night.',
         ],
       },
     ],
   },
   {
-    _id: 'blog-vitamin-c-03',
-    slug: 'vitamin-c-secret-to-glowing-youthful-skin',
-    title: 'Vitamin C: The Secret to Glowing and Youthful Skin?',
-    subtitle: 'Unlocking the power of bio-available botanical L-Ascorbic Acid & Ethyl Ascorbate',
+    _id: 'blog-korean-formula-02',
+    slug: 'korean-formula-made-for-indian-skin',
+    title: 'Korean Formula, Made for Indian Skin',
+    subtitle: 'Why we pair Korean skincare thinking with ingredients chosen for Indian weather',
     category: 'Ingredients',
-    coverImage: '/images/blogs/vitamin_c_banner.webp',
-    publishedAt: '2026-06-15',
-    readTime: '5 min read',
+    coverImage: '/images/home/blog-ko.webp',
+    publishedAt: '2026-12-10',
+    readTime: '2 min read',
     author: {
-      name: 'Rohan Mehra',
-      role: 'Cosmetic Formulation Chemist',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+      name: 'Hydra 24n Team',
+      role: 'Zulynz Beauty Global Pvt Ltd',
+      avatar: '/images/home/Logo.png',
     },
-    tags: ['Vitamin C', 'Radiance', 'Antioxidants', 'Collagen', 'Kakadu Plum'],
-    excerpt:
-      'Not all Vitamin C serums are created equal. Discover why stabilized bio-ferments and ethyl ascorbic acid deliver superior collagen synthesis without oxidative yellowing or stinging.',
+    tags: ['Korean Formula', 'Indian Skin', 'Hydration', 'Rice Water', 'Niacinamide'],
+    excerpt: 'Why we pair Korean skincare thinking with ingredients chosen for Indian weather.',
     keyTakeaways: [
-      'Vitamin C neutralizes free radical oxidative damage caused by pollution and UV light.',
-      'It directly inhibits tyrosinase, the enzyme responsible for dark spots and uneven tone.',
-      'Pairing Vitamin C with botanical Vitamin E and Ferulic Acid boosts stability by up to 8x.',
-      'Apply every morning onto cleansed, damp skin right before your sunscreen.',
+      'Indian skin lives with heat, humidity and pollution.',
+      'Hydra 24n takes the Korean approach to layering and hydration, and builds it for those conditions.',
+      'Key ingredients across the range include rice water, matcha, niacinamide, hyaluronic acid and ceramide.',
+      'Every product starts with hydration, then works toward a radiant look.',
     ],
     recommendedProduct: {
-      name: 'Hydra Glow Serum',
-      slug: 'hydra-glow-serum',
-      price: 1499,
-      image: '/images/home/RadianceFaceWash.webp',
-      tag: 'Best Seller',
+      name: 'Brightening Face Serum',
+      slug: 'face-serum',
+      price: 695,
+      image: '/images/innovation/serum.webp',
     },
     sections: [
       {
-        heading: '1. Why Vitamin C Is the Holy Grail of Morning Skincare',
+        heading: '1. Built for Heat, Humidity and Pollution',
         body: [
-          'If sunscreen is your defensive shield, Vitamin C is your active antioxidant interceptor. When UV light penetrates the ozone, it generates free radicals—unstable oxygen molecules that steal electrons from your skin cell membranes and degrade collagen.',
-          'Vitamin C donates electrons to neutralize these free radicals before they can trigger cellular inflammation, making it the most potent anti-ageing molecule in clinical dermatology.',
+          'Indian skin lives with heat, humidity and pollution. Hydra 24n takes the Korean approach to layering and hydration, and builds it for those conditions.',
+          'Hydra 24n Professional Beauty is fusion skincare, specially designed for Indian climate, weather and lifestyle.',
         ],
       },
       {
-        heading: '2. Solving the Stability Problem: The Pure Kakadu Plum Breakthrough',
+        heading: '2. The Korean Way: Hydration First, in Layers',
         body: [
-          'Pure L-Ascorbic Acid is notoriously volatile: expose it to air, water, or ambient light, and it rapidly oxidizes into dehydroascorbic acid, turning brown and losing potency.',
-          'At Hydra, our laboratories utilize Australian Kakadu Plum—containing up to 100 times the Vitamin C concentration of an orange—stabilized within a lipid-soluble bio-fermented matrix that remains crystal clear from the first drop to the last.',
+          'Korean skincare builds a routine in light layers rather than one heavy cream: cleanse, tone, treat, moisturise and protect.',
         ],
-        quote: 'A fresh, unoxidized Vitamin C serum should be clear or pale champagne—never dark yellow or amber.',
+        subpoints: [
+          'Cleanse: Ultra Radiance Face Wash or Brightening Face Wash.',
+          'Tone: Matcha Face Toner.',
+          'Treat: Brightening Face Serum.',
+          'Moisturise: Ultra Radiance Day Cream in the morning, Ultra Radiance Night Cream at night.',
+          'Protect: Milky Sunscreen SPF 50 PA+++.',
+        ],
+        quote: 'Every product starts with hydration, then works toward a radiant look.',
+      },
+      {
+        heading: '3. The Ingredients We Chose',
+        body: [
+          'Each ingredient was chosen for what it does for skin in Indian weather.',
+        ],
+        subpoints: [
+          'Rice water: a traditional brightener that softens and soothes.',
+          'Matcha and green tea: antioxidant-rich leaves that refresh tired-looking skin.',
+          'Niacinamide: vitamin B3 that helps skin look more even and refined.',
+          'Hyaluronic acid: holds water in the skin for lasting hydration.',
+          'Ceramide: a skin-identical lipid that supports the barrier.',
+        ],
+        takeaway: 'Where Hydration Meets Radiance.',
       },
     ],
   },
   {
-    _id: 'blog-glutathione-04',
-    slug: 'glutathione-key-to-radiant-youthful-skin',
-    title: 'Glutathione: The Master Antioxidant for Radiant and Youthful Skin',
-    subtitle: 'How cellular detoxification transforms stubborn hyperpigmentation from within',
-    category: 'Beauty Trends',
-    coverImage: '/images/blogs/glutathione_banner.webp',
-    publishedAt: '2026-06-12',
-    readTime: '6 min read',
+    _id: 'blog-grand-launch-01',
+    slug: 'hydra24n-launches-in-bhubaneswar',
+    title: 'Hydra 24n Launches in Bhubaneswar',
+    subtitle: 'The full range arrives together: home care, salon care and the six-step Brightening Facial Kit',
+    category: 'Brand News',
+    coverImage: '/images/home/blog-lunch.jpeg',
+    coverPosition: '50% 30%',
+    publishedAt: '2026-11-27',
+    readTime: '2 min read',
     author: {
-      name: 'Dr. Evelyn Vance',
-      role: 'Head of Skincare Formulation & Dermatologist',
-      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80',
+      name: 'Hydra 24n Team',
+      role: 'Zulynz Beauty Global Pvt Ltd',
+      avatar: '/images/home/Logo.png',
     },
-    tags: ['Glutathione', 'Antioxidants', 'Even Tone', 'Cellular Health'],
-    excerpt:
-      'Known as the body\'s master cellular detoxifier, glutathione plays a critical role in tyrosinase inhibition and mitochondrial protection. Here is how it brightens from within.',
+    tags: ['Launch', 'Hydra 24n', 'Brightening Facial Kit', 'Bhubaneswar'],
+    excerpt: 'The full range came out together: ten products and the Brightening Facial Kit.',
     keyTakeaways: [
-      'Glutathione is a tripeptide composed of glutamine, cysteine, and glycine produced naturally in the liver.',
-      'It shifts melanin pathway synthesis from brown/black eumelanin to lighter, reddish-yellow pheomelanin.',
-      'Topical glutathione must be encapsulated in liposomes to penetrate the stratum corneum.',
-      'Pair with Vitamin C for reciprocal antioxidant regeneration.',
+      'Hydra 24n Professional Beauty is the first brand of Zulynz Beauty Global Pvt Ltd.',
+      'The launch introduced ten products and the six-step Brightening Facial Kit.',
+      'Home-care products start at ₹495; the Brightening Facial Kit is ₹2,999.',
+      'Shop on hydra24n.com or at partner salons.',
     ],
     recommendedProduct: {
-      name: 'Hydra Nourish Cream',
-      slug: 'hydra-nourish-cream',
-      price: 1299,
-      image: '/images/home/Hydra Day Cream Natural Glow.webp',
+      name: 'Brightening Facial Kit',
+      slug: 'facial-kit',
+      price: 2999,
+      image: '/images/home/banner1.webp',
       tag: 'New',
     },
     sections: [
       {
-        heading: '1. What Makes Glutathione the "Master Antioxidant"?',
+        heading: '1. A Brand Made for Indian Skin',
         body: [
-          'Every cell in human tissue produces glutathione. It recycles other exhausted antioxidants—including Vitamin C, Vitamin E, and CoQ10—restoring their defensive capacity.',
-          'As we age, or when our skin is exposed to heavy urban air pollution and chronic stress, cellular glutathione levels drop dramatically, leading to dullness, loss of elasticity, and uneven skin tone.',
+          'Our grand launch in Bhubaneswar introduced the complete Hydra 24n range for the first time: the Ultra Radiance home-care line, the Brightening salon line and the six-step Brightening Facial Kit.',
+          'Hydra 24n is a female-founded brand from Odisha, part of Startup India and Startup Odisha, made by a team of experienced professional-beauty people.',
+        ],
+        quote: 'Where Hydration Meets Radiance.',
+      },
+      {
+        heading: '2. The Home-Care Range',
+        body: ['Six products for every day, at home.'],
+        subpoints: [
+          'Ultra Radiance Face Wash, 100 ml: ₹495',
+          'Milky Sunscreen SPF 50 PA+++, 50 gm: ₹795',
+          'Matcha Face Toner, 100 ml: ₹595',
+          'Ultra Radiance Day Cream, 50 gm: ₹745',
+          'Brightening Face Serum, 30 ml: ₹695',
+          'Ultra Radiance Night Cream, 50 gm: ₹895',
         ],
       },
       {
-        heading: '2. The Melanin Switching Mechanism',
-        body: [
-          'Human melanocytes produce two types of pigment: eumelanin (dark brown/black) and pheomelanin (light golden/red).',
-          'Clinical studies demonstrate that high intracellular levels of reduced glutathione (GSH) bind with dopaquinone, diverting the melanogenesis pathway away from eumelanin and toward pheomelanin, producing a naturally illuminated, clearer complexion.',
-        ],
-      },
-    ],
-  },
-  {
-    _id: 'blog-natural-science-05',
-    slug: 'the-power-of-natural-ingredients-in-skincare',
-    title: 'The Power of Natural Ingredients in Skincare: Backed by Science',
-    subtitle: 'Where age-old botanical wisdom merges with cellular bio-fermentation',
-    category: 'Wellness',
-    coverImage: '/images/blogs/Natural.webp',
-    publishedAt: '2026-06-05',
-    readTime: '4 min read',
-    author: {
-      name: 'Hydra Botanical Lab',
-      role: 'Research & Innovation Team',
-      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
-    },
-    tags: ['Natural Care', 'Plant Actives', 'Clean Beauty', 'Skin Science'],
-    excerpt:
-      'Discover how bio-active botanical compounds and plant stem cells can out-perform harsh synthetic alternatives in collagen regeneration and barrier protection.',
-    keyTakeaways: [
-      'Plant squalane derived from renewable sugarcane mirrors human sebum 1:1 without clogging pores.',
-      'Gotu Kola (Centella Asiatica) accelerates barrier healing by up to 300%.',
-      'Cold-pressed botanical oils preserve delicate polyphenols and essential fatty acids.',
-    ],
-    recommendedProduct: {
-      name: 'Hydra Glow Serum',
-      slug: 'hydra-glow-serum',
-      price: 1499,
-      image: '/images/home/RadianceFaceWash.webp',
-      tag: 'Best Seller',
-    },
-    sections: [
-      {
-        heading: '1. The New Era of Botanical Biotechnology',
-        body: [
-          'For decades, consumers had to choose between "natural" products that felt good but lacked clinical potency, or "scientific" products that delivered results at the cost of barrier irritation.',
-          'Bio-fermentation has shattered this false dichotomy. By fermenting plant botanicals with micro-organisms, we break down large plant molecules into bio-compatible micro-droplets that penetrate deep into the dermal matrix.',
+        heading: '3. The Brightening Salon Range',
+        body: ['Made for salon facials, with rice, milk and alpha arbutin across every step.'],
+        subpoints: [
+          'Brightening Face Wash, 100 ml: ₹845',
+          'Brightening Face Gel, 50 gm: ₹585',
+          'Brightening Massage Cream, 50 gm: ₹595',
+          'Brightening Face Mask, 50 gm: ₹595',
         ],
       },
       {
-        heading: '2. Phytochemical Synergies That Work',
-        body: [
-          'Our lab pairs botanical centella asiatica with triple-weight hyaluronic acid. While hyaluronic acid draws moisture into intercellular spaces, centella acts on fibroblast receptors to synthesize structural ceramides, permanently sealing that moisture.',
+        heading: '4. The Six-Step Brightening Facial Kit',
+        body: ['One red and gold box with everything for a complete brightening facial, for salons and home rituals.'],
+        subpoints: [
+          'Step 1, Face Wash: cleanse and pat dry.',
+          'Step 2, Face Toner: mist and pat in.',
+          'Step 3, Face Serum: press in two or three drops.',
+          'Step 4, Face Gel: smooth a thin layer.',
+          'Step 5, Massage Cream: massage for 8 to 10 minutes, then wipe off.',
+          'Step 6, Face Mask: leave on for 10 to 15 minutes, then rinse.',
         ],
-      },
-    ],
-  },
-  {
-    _id: 'blog-glowing-habits-06',
-    slug: '5-skincare-habits-for-healthy-glowing-skin',
-    title: '5 Skincare Habits for Healthy, Glowing Skin',
-    subtitle: 'Simple everyday rituals to transform dull, fatigued skin into radiance',
-    category: 'Skincare Tips',
-    coverImage: '/images/blogs/Glowing.webp',
-    publishedAt: '2026-05-28',
-    readTime: '4 min read',
-    author: {
-      name: 'Sneha Patel',
-      role: 'Wellness & Skincare Contributor',
-      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
-    },
-    tags: ['Daily Habits', 'Skin Barrier', 'Hydration', 'Glow Guide'],
-    excerpt:
-      'Simple everyday rituals and scientifically backed habits to transform dull, fatigued skin into a naturally radiant, hydrated complexion.',
-    keyTakeaways: [
-      'The 60-Second Rule: Seal in moisture with a humectant within 60 seconds of patting dry.',
-      'Never sleep with sunscreen or daily urban particulate pollution on your face.',
-      'Maintain an optimal epidermal pH between 4.7 and 5.5.',
-      'Allow your skin barrier at least 28 days—one full renewal cycle—to demonstrate true change.',
-    ],
-    recommendedProduct: {
-      name: 'Hydra Nourish Cream',
-      slug: 'hydra-nourish-cream',
-      price: 1299,
-      image: '/images/home/Hydra Day Cream Natural Glow.webp',
-      tag: 'New',
-    },
-    sections: [
-      {
-        heading: '1. The Sixty-Second Hydration Seal',
-        body: [
-          'When you wash your face, water evaporates rapidly through transepidermal water loss (TEWL), taking your skin\'s own natural moisturizing factors (NMF) with it.',
-          'Never let your skin dry out completely. While your skin is still cool and slightly damp, apply your Hydra Glow Serum immediately. This locks in surface moisture and doubles absorption.',
-        ],
+        takeaway: 'Six products, one ritual: wash, tone, serum, gel, massage, mask.',
       },
       {
-        heading: '2. Consistent Nighttime Lipid Renewal',
+        heading: '5. Where to Buy',
         body: [
-          'While you sleep, cutaneous blood flow increases and cellular mitosis peaks. Applying a ceramide-rich barrier cream before bed gives your skin the essential fatty acids it needs to repair daily UV and oxidative micro-tears.',
+          'Shop on hydra24n.com with cash on delivery or online payment through Razorpay, or visit a partner salon. Every order has a 3-day return window from delivery.',
+          'Thank you to everyone who joined us.',
         ],
       },
     ],

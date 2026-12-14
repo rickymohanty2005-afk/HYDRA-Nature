@@ -20,17 +20,23 @@ const LOGO_CONFIG = {
   plain: { maxWidth: 240, maxHeight: 84 },
 };
 
+/** Authorized signatory's scanned signature (transparent PNG), sized in invoice units. */
+const SIGNATURE_CONFIG = {
+  src: '/images/home/ceo-signature.png',
+  maxWidth: 260,
+  maxHeight: 115,
+};
+
 const COMPANY = {
-  name: 'Hydra Luxury Botanical Skincare Private Limited',
-  tagline: 'NATURE • SCIENCE • RADIANCE  |  CLINICAL BOTANICAL FORMULATIONS',
+  name: 'Zulynz Beauty Global Private Limited',
+  tagline: 'HYDRA24n PROFESSIONAL BEAUTY  |  WHERE HYDRATION MEETS RADIANCE',
   gstin: '21AACCZ3623K1ZF',
   cin: 'U96020OD2024PTC045226',
- 
-  address: 'Regd Office: BKC Corporate Hub, Bandra East, Mumbai, Maharashtra 400051',
-  email: 'concierge@hydraskincare.com',
-  phone: '+91 (800) 493-7200',
+  address: 'Regd Office: Ghatikia, Kalinga Nagar, Bhubaneswar, Odisha 751029',
+  email: 'care@hydra24n.com',
+  phone: '+91-8117969889',
   hours: 'Mon - Sat (9:00 AM - 8:00 PM IST)',
-  website: 'www.hydraskincare.com',
+  website: 'www.hydra24n.com',
 };
 
 const COLORS = {
@@ -135,9 +141,9 @@ const ensureFonts = async (): Promise<void> => {
 };
 
 /**
- * Loads the brand logo.
+ * Loads an image for drawing on the canvas; resolves null if it fails.
  */
-const loadLogoImage = (): Promise<HTMLImageElement | null> => {
+const loadImage = (src: string): Promise<HTMLImageElement | null> => {
   return new Promise((resolve) => {
     if (typeof window === 'undefined') {
       resolve(null);
@@ -147,7 +153,7 @@ const loadLogoImage = (): Promise<HTMLImageElement | null> => {
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = LOGO_CONFIG.src;
+    img.src = src;
   });
 };
 
@@ -454,7 +460,8 @@ const renderInvoicePageCanvas = (
   pageItems: Order['items'],
   pageIndex: number,
   totalPages: number,
-  logoImg: HTMLImageElement | null
+  logoImg: HTMLImageElement | null,
+  signatureImg: HTMLImageElement | null
 ): HTMLCanvasElement => {
   const canvas = document.createElement('canvas');
   canvas.width = PAGE_W * SCALE;
@@ -904,22 +911,32 @@ const renderInvoicePageCanvas = (
     ctx.textAlign = 'right';
     ctx.font = font('bold', 13, true);
     ctx.fillStyle = COLORS.green;
-    ctx.fillText('For Hydra Luxury Botanical Skincare Pvt. Ltd.', 1315, stampY + 30);
+    ctx.fillText('For Zulynz Beauty Global Private Limited.', 1315, stampY + 30);
+
+    // Signature, centred above the signing line (fitted, never stretched)
+    const signLineY = stampY + 158;
+    if (signatureImg && signatureImg.width > 0 && signatureImg.height > 0) {
+      const { maxWidth, maxHeight } = SIGNATURE_CONFIG;
+      const ratio = Math.min(maxWidth / signatureImg.width, maxHeight / signatureImg.height);
+      const signW = signatureImg.width * ratio;
+      const signH = signatureImg.height * ratio;
+      ctx.drawImage(signatureImg, 1165 - signW / 2, signLineY - signH - 4, signW, signH);
+    }
 
     ctx.beginPath();
     ctx.strokeStyle = COLORS.border;
     ctx.lineWidth = 1;
-    ctx.moveTo(1015, stampY + 62);
-    ctx.lineTo(1315, stampY + 62);
+    ctx.moveTo(1015, signLineY);
+    ctx.lineTo(1315, signLineY);
     ctx.stroke();
 
     ctx.font = font(400, 12, true, true);
     ctx.fillStyle = COLORS.greenMid;
-    ctx.fillText('Authorized Signatory', 1315, stampY + 80);
+    ctx.fillText('Authorized Signatory', 1315, signLineY + 18);
 
     ctx.font = font(400, 10);
     ctx.fillStyle = COLORS.textFaint;
-    ctx.fillText('Digitally generated & authenticated electronic invoice', 1315, stampY + 96);
+    ctx.fillText('Digitally generated & authenticated electronic invoice', 1315, signLineY + 34);
   }
 
   // 7. Footer
@@ -957,7 +974,11 @@ const renderInvoicePageCanvas = (
  */
 export const downloadOrderInvoicePdf = async (order: Order): Promise<void> => {
   try {
-    const [logoImg] = await Promise.all([loadLogoImage(), ensureFonts()]);
+    const [logoImg, signatureImg] = await Promise.all([
+      loadImage(LOGO_CONFIG.src),
+      loadImage(SIGNATURE_CONFIG.src),
+      ensureFonts(),
+    ]);
 
     const items = order.items && order.items.length > 0 ? order.items : [];
     const totalPages = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE));
@@ -965,7 +986,7 @@ export const downloadOrderInvoicePdf = async (order: Order): Promise<void> => {
     const jpegPages: { jpegBytes: Uint8Array; width: number; height: number }[] = [];
     for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
       const pageItems = items.slice(pageIdx * ITEMS_PER_PAGE, (pageIdx + 1) * ITEMS_PER_PAGE);
-      const canvas = renderInvoicePageCanvas(order, pageItems, pageIdx, totalPages, logoImg);
+      const canvas = renderInvoicePageCanvas(order, pageItems, pageIdx, totalPages, logoImg, signatureImg);
       const jpegBytes = await canvasToJpegBytes(canvas);
       jpegPages.push({ jpegBytes, width: canvas.width, height: canvas.height });
     }

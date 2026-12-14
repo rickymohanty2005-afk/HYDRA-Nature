@@ -170,7 +170,7 @@ const AdminCouponsPage: React.FC = () => {
             setForm(emptyForm);
             setShowForm(true);
           }}
-          className="btn-primary flex items-center gap-2 text-sm self-start sm:self-auto shadow-sm"
+          className="px-4 py-2.5 rounded-xl bg-[#85CED1] text-[#0C241B] hover:bg-[#6FBEC2] font-semibold transition-colors flex items-center gap-2 text-sm self-start sm:self-auto shadow-sm"
         >
           <Plus className="w-4 h-4" />
           Create Coupon
@@ -387,7 +387,7 @@ const AdminCouponsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 btn-primary text-sm flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-[#85CED1] text-[#0C241B] hover:bg-[#6FBEC2] font-semibold transition-colors text-sm flex items-center justify-center gap-2"
                 >
                   {submitting ? (
                     <>
@@ -419,7 +419,7 @@ const AdminCouponsPage: React.FC = () => {
           <p className="text-sm text-hydra-muted mb-4 max-w-sm">
             Set up coupon codes with usage caps and minimum spend requirements to drive sales.
           </p>
-          <button onClick={() => setShowForm(true)} className="btn-primary text-sm">
+          <button onClick={() => setShowForm(true)} className="px-5 py-2.5 rounded-xl bg-[#85CED1] text-[#0C241B] hover:bg-[#6FBEC2] font-semibold transition-colors text-sm">
             Create First Coupon
           </button>
         </div>

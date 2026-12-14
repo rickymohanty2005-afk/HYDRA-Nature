@@ -72,12 +72,19 @@ export const priceCart = async (items: CartLine[], couponCode?: string): Promise
   let subtotal = 0;
   const orderItems: IOrderItem[] = [];
 
+  // Batch-load all requested products in a single query instead of N+1 findById calls
+  const requestedIds = items
+    .map((i) => i.productId)
+    .filter((id): id is string => Boolean(id));
+  const productDocs = await Product.find({ _id: { $in: requestedIds } }).lean();
+  const productMap = new Map(productDocs.map((p) => [String(p._id), p]));
+
   for (const item of items) {
     const quantity = Math.floor(Number(item.quantity));
     if (!item.productId || !Number.isFinite(quantity) || quantity < 1) {
       throw new ApiError('Invalid cart line item.', 400);
     }
-    const product = await Product.findById(item.productId);
+    const product = productMap.get(String(item.productId));
     if (!product || product.isActive === false) {
       throw new ApiError(`Product is no longer available (${item.productId}).`, 404);
     }
@@ -154,7 +161,19 @@ export const releaseStock = async (items: IOrderItem[]): Promise<void> => {
 };
 
 export const consumeCoupon = async (couponId?: string): Promise<void> => {
-  if (couponId) await Coupon.updateOne({ _id: couponId }, { $inc: { usageCount: 1 } });
+  if (!couponId) return;
+  await Coupon.findOneAndUpdate(
+    {
+      _id: couponId,
+      $or: [
+        { maxUses: { $exists: false } },
+        { maxUses: null },
+        { maxUses: 0 },
+        { $expr: { $lt: ['$usageCount', '$maxUses'] } },
+      ],
+    },
+    { $inc: { usageCount: 1 } }
+  );
 };
 
 // ─── Razorpay ─────────────────────────────────────────────────────────────────

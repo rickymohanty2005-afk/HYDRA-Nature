@@ -11,46 +11,64 @@ export const getDashboardAnalytics = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const totalOrders = await Order.countDocuments();
-    const totalCustomers = await User.countDocuments({ role: 'customer' });
-    const totalProducts = await Product.countDocuments();
-    const lowStockCount = await Product.countDocuments({ stock: { $lte: 10 } });
-    const lowStockProducts = await Product.find({ stock: { $lte: 10 } })
-      .select('name stock price category')
-      .limit(6);
+    const now = new Date();
+    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
-    // Revenue calculation
-    const revenueAgg = await Order.aggregate([
-      { $match: { paymentStatus: 'completed' } },
-      { $group: { _id: null, totalRevenue: { $sum: '$total' } } },
-    ]);
-    const totalRevenue = revenueAgg.length ? revenueAgg[0].totalRevenue : 0;
-
-    // Recent 5 orders
-    const recentOrders = await Order.find()
-      .populate('user', 'name email')
-      .sort({ createdAt: -1 })
-      .limit(5);
-
-    // Monthly sales aggregation for chart
-    const monthlySales = await Order.aggregate([
-      {
-        $match: {
-          paymentStatus: 'completed',
-          createdAt: {
-            $gte: new Date(new Date().setMonth(new Date().getMonth() - 5)),
+    const [
+      totalOrders,
+      totalCustomers,
+      totalProducts,
+      lowStockCount,
+      lowStockProducts,
+      revenueAgg,
+      recentOrders,
+      monthlySales,
+      pendingApplications,
+      newInquiries,
+    ] = await Promise.all([
+      Order.countDocuments(),
+      User.countDocuments({ role: 'customer' }),
+      Product.countDocuments(),
+      Product.countDocuments({ stock: { $lte: 10 } }),
+      Product.find({ stock: { $lte: 10 } })
+        .select('name stock price category')
+        .limit(6)
+        .lean(),
+      Order.aggregate([
+        { $match: { paymentStatus: 'paid' } },
+        { $group: { _id: null, totalRevenue: { $sum: '$total' } } },
+      ]),
+      Order.find()
+        .populate('user', 'name email')
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+      Order.aggregate([
+        {
+          $match: {
+            paymentStatus: 'paid',
+            createdAt: { $gte: sixMonthsAgo },
           },
         },
-      },
-      {
-        $group: {
-          _id: { $month: '$createdAt' },
-          revenue: { $sum: '$total' },
-          orders: { $sum: 1 },
+        {
+          $group: {
+            _id: {
+              year: { $year: '$createdAt' },
+              month: { $month: '$createdAt' },
+            },
+            revenue: { $sum: '$total' },
+            orders: { $sum: 1 },
+          },
         },
-      },
-      { $sort: { '_id': 1 } },
+        { $sort: { '_id.year': 1, '_id.month': 1 } },
+      ]),
+      JobApplication.countDocuments({
+        status: { $in: ['Received', 'Under Review'] },
+      }),
+      Contact.countDocuments({ status: 'New' }),
     ]);
+
+    const totalRevenue = revenueAgg.length ? revenueAgg[0].totalRevenue : 0;
 
     // Format months
     const monthNames = [
@@ -58,16 +76,10 @@ export const getDashboardAnalytics = async (
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
     const formattedSales = monthlySales.map((m) => ({
-      month: monthNames[m._id - 1] || `M${m._id}`,
+      month: `${monthNames[(m._id.month || 1) - 1] || `M${m._id.month}`}`,
       revenue: m.revenue,
       orders: m.orders,
     }));
-
-    // Inquiries and Applications count
-    const pendingApplications = await JobApplication.countDocuments({
-      status: { $in: ['Received', 'Under Review'] },
-    });
-    const newInquiries = await Contact.countDocuments({ status: 'New' });
 
     res.status(200).json({
       success: true,
@@ -83,16 +95,7 @@ export const getDashboardAnalytics = async (
         },
         lowStockProducts,
         recentOrders,
-        monthlySales: formattedSales.length
-          ? formattedSales
-          : [
-              { month: 'Jun', revenue: 42500, orders: 28 },
-              { month: 'Jul', revenue: 58200, orders: 36 },
-              { month: 'Aug', revenue: 74900, orders: 49 },
-              { month: 'Sep', revenue: 89300, orders: 62 },
-              { month: 'Oct', revenue: 104500, orders: 74 },
-              { month: 'Nov', revenue: totalRevenue || 128900, orders: totalOrders || 88 },
-            ],
+        monthlySales: formattedSales,
       },
     });
   } catch (error) {
@@ -109,7 +112,8 @@ export const getAllCustomers = async (
   try {
     const customers = await User.find({ role: 'customer' })
       .select('name email phone')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.status(200).json({
       success: true,

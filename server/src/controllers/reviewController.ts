@@ -65,12 +65,14 @@ export const getProductReviews = async (
       filter = { product: targetProductId, isApproved: true };
     }
 
-    const reviews = await Review.find(filter)
-      .populate('user', 'name avatar email')
-      .sort({ createdAt: -1 });
-
-    // Total count of all reviews on this product (for 10 max limit check)
-    const totalCount = await Review.countDocuments({ product: targetProductId });
+    const userFields = req.user?.role === 'admin' ? 'name avatar email' : 'name avatar';
+    const [reviews, totalCount] = await Promise.all([
+      Review.find(filter)
+        .populate('user', userFields)
+        .sort({ createdAt: -1 })
+        .lean(),
+      Review.countDocuments({ product: targetProductId }),
+    ]);
 
     res.status(200).json({
       success: true,
@@ -128,9 +130,11 @@ export const createReview = async (
     // Combine any new files with existing/body image URLs
     const finalImages = [...fileUrls, ...bodyImages].filter(Boolean);
 
-    // Resolve product
-    let product = await Product.findById(productId);
-    if (!product && !mongoose.Types.ObjectId.isValid(productId)) {
+    // Resolve product safely without triggering CastError on slug
+    let product = mongoose.Types.ObjectId.isValid(productId)
+      ? await Product.findById(productId)
+      : null;
+    if (!product) {
       product = await Product.findOne({ slug: productId });
     }
 

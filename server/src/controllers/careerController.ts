@@ -36,7 +36,11 @@ export const getCareers = async (
       query.department = department;
     }
 
-    const careers = await Career.find(query).sort({ createdAt: -1 });
+    const careers = await Career.find(query).sort({ createdAt: -1 }).lean();
+
+    if (String(all) !== 'true') {
+      res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
+    }
 
     res.status(200).json({
       success: true,

@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -15,10 +15,22 @@ import {
   UploadCloud,
   Star,
   Loader2,
+  Layers,
+  Warehouse,
+  Lock,
+  Boxes,
 } from 'lucide-react';
 import { productService } from '../../services/productService';
-import { Product } from '../../types';
+import { Product, KeyActive } from '../../types';
 import { getImageUrl, isVideoUrl } from '../../utils/imageUrl';
+import {
+  getMergedWarehouseCatalog,
+  getOfflineStockByProductMap,
+  hydrateStockFromDatabase,
+  linkWarehouseProductToOnline,
+  MergedWarehouseItem,
+  STOCK_SYNC_EVENT,
+} from '../../utils/stockSync';
 
 const COMMON_SKIN_TYPES = ['All Skin Types', 'Dry', 'Oily', 'Sensitive', 'Combination', 'Normal'];
 const COMMON_CATEGORIES = ['Face Care', 'Body Care', 'Hair Care', 'Skincare Sets', 'Natural Care', 'Organic Range'];
@@ -26,6 +38,16 @@ const COMMON_SUBCATEGORIES = ['Serums', 'Moisturizers', 'Cleansers', 'Sunscreens
 const COMMON_TAGS = ['Best Seller', 'New', 'Trending', 'Organic', 'Limited'];
 const MAX_FEATURED_PRODUCTS = 4;
 const MAX_PRODUCT_IMAGES = 6;
+const MAX_KEY_ACTIVES = 4;
+const emptyKeyActives = (): KeyActive[] =>
+  Array.from({ length: MAX_KEY_ACTIVES }, () => ({ name: '', image: '', subtitle: '' }));
+const toKeyActiveSlots = (list?: KeyActive[]): KeyActive[] => {
+  const slots = emptyKeyActives();
+  (list || []).slice(0, MAX_KEY_ACTIVES).forEach((a, i) => {
+    slots[i] = { name: a?.name || '', image: a?.image || '', subtitle: a?.subtitle || '' };
+  });
+  return slots;
+};
 
 type ProductFlag = 'isBestSeller' | 'isFeatured';
 
@@ -39,11 +61,16 @@ const sectionTitleCls = 'font-serif text-[17px] font-semibold text-[#13382B]';
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13382B]/40 focus-visible:ring-offset-1';
 
 export const AdminProductsPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Inactive'>('All');
+
+  // Warehouse Stock Sync State
+  const [stockSyncVersion, setStockSyncVersion] = useState(0);
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -78,7 +105,10 @@ export const AdminProductsPage: React.FC = () => {
   const [size, setSize] = useState('50ml');
   const [selectedSkinTypes, setSelectedSkinTypes] = useState<string[]>(['All Skin Types']);
   const [ingredients, setIngredients] = useState('Botanical Squalane, Hyaluronic Acid, Vitamin C');
-  const [keyBenefits, setKeyBenefits] = useState('72-Hour Hydration, Illuminating Glow, Barrier Repair');
+  const [keyActives, setKeyActives] = useState<KeyActive[]>(emptyKeyActives);
+  const [uploadingActiveIdx, setUploadingActiveIdx] = useState<number | null>(null);
+  const keyActiveInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const [keyBenefits, setKeyBenefits] = useState('72-Hour Hydration\nIlluminating Glow\nBarrier Repair');
   const [howToUse, setHowToUse] = useState('Apply 2-3 drops to cleansed skin morning and evening.');
   const [isBestSeller, setIsBestSeller] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
@@ -92,8 +122,12 @@ export const AdminProductsPage: React.FC = () => {
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      const res = await productService.getAll({ limit: 100, all: true });
+      const [res] = await Promise.all([
+        productService.getAll({ limit: 100, all: true }),
+        hydrateStockFromDatabase(),
+      ]);
       setProducts(res.data || []);
+      setStockSyncVersion((v) => v + 1);
     } catch (err: any) {
       console.error('Failed to load admin products:', err);
     } finally {
@@ -163,25 +197,105 @@ export const AdminProductsPage: React.FC = () => {
     setIsFeatured(checked);
   };
 
+  const mergedWarehouseItems = useMemo<MergedWarehouseItem[]>(() => {
+    return getMergedWarehouseCatalog(products);
+  }, [products, stockSyncVersion]);
+
+  const offlineStockMap = useMemo<Record<string, number>>(() => {
+    return getOfflineStockByProductMap();
+  }, [stockSyncVersion, products]);
+
+  // Warehouse products not yet listed online (available to pick when creating a new online product)
+  const unlistedWarehouseItems = useMemo(
+    () => mergedWarehouseItems.filter((item) => !item.isListedOnline),
+    [mergedWarehouseItems]
+  );
+
+  const selectedWarehouseItem = useMemo(
+    () => mergedWarehouseItems.find((item) => item.warehouseId === selectedWarehouseId) || null,
+    [mergedWarehouseItems, selectedWarehouseId]
+  );
+
   useEffect(() => {
     fetchProducts();
+    const handleStockSync = () => {
+      setStockSyncVersion((v) => v + 1);
+      fetchProducts();
+    };
+    window.addEventListener(STOCK_SYNC_EVENT, handleStockSync);
+    window.addEventListener('storage', handleStockSync);
+    return () => {
+      window.removeEventListener(STOCK_SYNC_EVENT, handleStockSync);
+      window.removeEventListener('storage', handleStockSync);
+    };
   }, []);
+
+  // Auto-open Add Product modal when navigated from Stock Management with ?warehouseProductId=...
+  useEffect(() => {
+    const whId = searchParams.get('warehouseProductId');
+    if (!whId || loading) return;
+    const found = mergedWarehouseItems.find((item) => item.warehouseId === whId);
+    if (found && !found.isListedOnline) {
+      openCreateModal(found);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, loading, mergedWarehouseItems]);
+
+  const handleSelectWarehouseForListing = (warehouseId: string) => {
+    setSelectedWarehouseId(warehouseId);
+    const chosen = mergedWarehouseItems.find((item) => item.warehouseId === warehouseId);
+    if (!chosen) return;
+    setName(chosen.name);
+    if (COMMON_CATEGORIES.includes(chosen.category)) {
+      setCategory(chosen.category);
+      setCustomCategory('');
+    } else if (chosen.category) {
+      setCategory('Custom');
+      setCustomCategory(chosen.category);
+    }
+    if (chosen.size) setSize(chosen.size);
+    if (chosen.unitPrice > 0) {
+      setPrice(chosen.unitPrice);
+      setOriginalPrice(chosen.unitPrice);
+    }
+    setStock(Math.max(0, chosen.offlineStock));
+  };
 
   const showNotification = (msg: string) => {
     setSuccessToast(msg);
     setTimeout(() => setSuccessToast(''), 3000);
   };
 
-  // Open modal for a NEW product — no predefined photo attached
-  const openCreateModal = () => {
+  // Open modal for a NEW product — optionally pre-attached to a Warehouse Product
+  const openCreateModal = (preselectedWarehouse?: MergedWarehouseItem) => {
     setEditingProduct(null);
-    setName('');
+    const defaultWh = preselectedWarehouse || unlistedWarehouseItems[0] || null;
+    if (defaultWh) {
+      setSelectedWarehouseId(defaultWh.warehouseId);
+      setName(defaultWh.name);
+      setPrice(defaultWh.unitPrice > 0 ? defaultWh.unitPrice : 999);
+      setOriginalPrice(defaultWh.unitPrice > 0 ? defaultWh.unitPrice : 1299);
+      if (COMMON_CATEGORIES.includes(defaultWh.category)) {
+        setCategory(defaultWh.category);
+        setCustomCategory('');
+      } else {
+        setCategory('Custom');
+        setCustomCategory(defaultWh.category || 'Face Care');
+      }
+      setStock(Math.max(0, defaultWh.offlineStock));
+      setSize(defaultWh.size || '50ml');
+    } else {
+      setSelectedWarehouseId('');
+      setName('');
+      setPrice(999);
+      setOriginalPrice(1299);
+      setCategory('Face Care');
+      setCustomCategory('');
+      setStock(0);
+      setSize('50ml');
+    }
     setSubtitle('');
     setDescription('');
-    setPrice(999);
-    setOriginalPrice(1299);
-    setCategory('Face Care');
-    setCustomCategory('');
     setSubcategory('Serums');
     setCustomSubcategory('');
     setTag('New');
@@ -192,11 +306,10 @@ export const AdminProductsPage: React.FC = () => {
     setImageUrlInput('');
     setImageUrlError('');
 
-    setStock(50);
-    setSize('50ml');
     setSelectedSkinTypes(['All Skin Types']);
     setIngredients('Botanical Squalane, Hyaluronic Acid, Vitamin C');
-    setKeyBenefits('72-Hour Hydration, Illuminating Glow, Barrier Repair');
+    setKeyActives(emptyKeyActives());
+    setKeyBenefits('72-Hour Hydration\nIlluminating Glow\nBarrier Repair');
     setHowToUse('Warm 2-3 drops between clean palms and press gently into face and neck.');
     setIsBestSeller(false);
     setIsFeatured(false);
@@ -205,9 +318,13 @@ export const AdminProductsPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  // Open modal for EDITING an existing product
+  // Open modal for EDITING an existing product (Name & Stock are locked to Warehouse Stock)
   const openEditModal = (p: Product) => {
     setEditingProduct(p);
+    const linkedWh = mergedWarehouseItems.find(
+      (item) => item.onlineProductId === p._id || item.warehouseId === p._id
+    );
+    setSelectedWarehouseId(linkedWh?.warehouseId || p._id);
     setName(p.name);
     setSubtitle(p.subtitle || '');
     setDescription(p.description);
@@ -252,7 +369,9 @@ export const AdminProductsPage: React.FC = () => {
     setSize(p.size || '50ml');
     setSelectedSkinTypes(p.skinType && p.skinType.length > 0 ? p.skinType : ['All Skin Types']);
     setIngredients(p.ingredients?.join(', ') || '');
-    setKeyBenefits(p.keyBenefits?.join(', ') || '');
+    setKeyActives(toKeyActiveSlots(p.keyActives));
+    setUploadingActiveIdx(null);
+    setKeyBenefits(p.keyBenefits?.join('\n') || '');
     setHowToUse(p.howToUse?.join('\n') || '');
     setIsBestSeller(Boolean(p.isBestSeller));
     setIsFeatured(p.isFeatured !== undefined ? Boolean(p.isFeatured) : true);
@@ -260,6 +379,38 @@ export const AdminProductsPage: React.FC = () => {
     setFormError('');
     setIsModalOpen(true);
   };
+
+  // ── Key actives (max 4: name + image + optional subtitle) ──
+  const updateKeyActive = (idx: number, patch: Partial<KeyActive>) => {
+    setKeyActives((prev) => prev.map((a, i) => (i === idx ? { ...a, ...patch } : a)));
+  };
+
+  const handleKeyActiveImageUpload = async (idx: number, file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      alert('Please choose an image file (JPG, PNG, WEBP or AVIF).');
+      return;
+    }
+    const preview = URL.createObjectURL(file);
+    updateKeyActive(idx, { image: preview });
+    setUploadingActiveIdx(idx);
+    try {
+      const res = await productService.uploadImage(file);
+      if (!res?.imageUrl) throw new Error('Upload finished without an image URL. Please try again.');
+      updateKeyActive(idx, { image: res.imageUrl });
+      showNotification('Key active image uploaded');
+    } catch (err: any) {
+      updateKeyActive(idx, { image: '' });
+      alert(err.message || 'Image upload failed. Please make sure the backend server is running.');
+    } finally {
+      URL.revokeObjectURL(preview);
+      setUploadingActiveIdx(null);
+      const input = keyActiveInputRefs.current[idx];
+      if (input) input.value = '';
+    }
+  };
+
+  const clearKeyActive = (idx: number) => updateKeyActive(idx, { name: '', image: '', subtitle: '' });
 
   // Handle Multer + Cloudinary file upload for single or multiple images/videos
   const processFilesUpload = async (files: FileList | File[]) => {
@@ -524,9 +675,21 @@ export const AdminProductsPage: React.FC = () => {
         if (!finalImages.includes(added)) finalImages = [...finalImages, added];
       }
 
-      if (uploadingImage) {
+      if (uploadingImage || uploadingActiveIdx !== null) {
         throw new Error('Please wait for image uploads to finish before saving.');
       }
+
+      const activeWithoutName = keyActives.findIndex((a) => !a.name.trim() && (a.image || a.subtitle?.trim()));
+      if (activeWithoutName !== -1) {
+        throw new Error(`Key active ${activeWithoutName + 1} has an image or subtitle but no name. Add a name or clear it.`);
+      }
+      const finalKeyActives: KeyActive[] = keyActives
+        .filter((a) => a.name.trim())
+        .map((a) => ({
+          name: a.name.trim(),
+          image: a.image.startsWith('blob:') ? '' : a.image.trim(),
+          subtitle: (a.subtitle || '').trim(),
+        }));
 
       // Validation: ensure at least one real product photo is uploaded
       if (finalImages.length === 0) {
@@ -555,8 +718,16 @@ export const AdminProductsPage: React.FC = () => {
         finalTag = tag;
       }
 
+      if (!editingProduct && selectedWarehouseItem) {
+        if (Number(stock) > selectedWarehouseItem.offlineStock) {
+          throw new Error(
+            `Online stock allocation (${stock}) cannot exceed available Warehouse stock (${selectedWarehouseItem.offlineStock} pcs).`
+          );
+        }
+      }
+
       const payload: Partial<Product> = {
-        name: name.trim(),
+        name: editingProduct ? editingProduct.name : name.trim(),
         subtitle: subtitle.trim(),
         description: description.trim(),
         price: Number(price),
@@ -565,11 +736,12 @@ export const AdminProductsPage: React.FC = () => {
         subcategory: finalSubcategory || undefined,
         tag: finalTag || '',
         images: finalImages,
-        stock: Number(stock),
+        stock: editingProduct ? editingProduct.stock : Number(stock),
         size: size.trim() || '50ml',
         skinType: selectedSkinTypes,
         ingredients: ingredients.split(',').map((s) => s.trim()).filter(Boolean),
-        keyBenefits: keyBenefits.split(',').map((s) => s.trim()).filter(Boolean),
+        keyActives: finalKeyActives,
+        keyBenefits: keyBenefits.split('\n').map((s) => s.trim()).filter(Boolean),
         howToUse: howToUse.split('\n').map((s) => s.trim()).filter(Boolean),
         isBestSeller,
         isFeatured,
@@ -578,10 +750,15 @@ export const AdminProductsPage: React.FC = () => {
 
       if (editingProduct) {
         await productService.update(editingProduct._id, payload);
-        showNotification('Changes saved');
+        showNotification('Changes saved (Name & Stock preserved from Warehouse)');
       } else {
-        await productService.create(payload);
-        showNotification('Product created and published');
+        const createdRes = await productService.create(payload);
+        const createdProduct: Product | undefined =
+          createdRes?.data?.product || createdRes?.data || createdRes?.product;
+        if (createdProduct && selectedWarehouseId) {
+          linkWarehouseProductToOnline(selectedWarehouseId, createdProduct, Number(stock));
+        }
+        showNotification('Product listed online & synced with Warehouse Stock');
       }
 
       await fetchProducts();
@@ -627,7 +804,7 @@ export const AdminProductsPage: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-[60] flex max-w-sm items-center gap-3 rounded-2xl bg-[#13382B] py-3 pl-4 pr-5 text-[13px] font-medium text-white shadow-[0_18px_40px_-12px_rgba(19,56,43,0.55)] animate-fade-in"
+          className="fixed bottom-6 right-6 z-[60] flex max-w-sm items-center gap-3 rounded-2xl bg-[#85CED1] py-3 pl-4 pr-5 text-[13px] font-medium text-[#0C241B] shadow-[0_18px_40px_-12px_rgba(19,56,43,0.55)] animate-fade-in"
         >
           <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-[#A2B997]" />
           <span>{successToast}</span>
@@ -643,14 +820,32 @@ export const AdminProductsPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className={`inline-flex items-center gap-2 self-start rounded-full bg-[#13382B] py-2.5 pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(19,56,43,0.7)] transition-colors hover:bg-[#1E4D3B] sm:self-auto ${focusRing}`}
-        >
-          <Plus className="h-4 w-4" />
-          Add product
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <Link
+            to="/admin/stock"
+            className={`inline-flex items-center gap-2 rounded-full border border-[#CFE2D4] bg-[#EAF1EB] py-2.5 pl-4 pr-5 text-[13px] font-semibold text-[#13382B] shadow-xs transition-colors hover:bg-[#dce9de] ${focusRing}`}
+          >
+            <Boxes className="h-4 w-4 text-[#2E6B48]" />
+            Stock Management
+          </Link>
+
+          <Link
+            to="/admin/comboadd"
+            className={`inline-flex items-center gap-2 rounded-full border border-[#13382B]/20 bg-white py-2.5 pl-4 pr-5 text-[13px] font-semibold text-[#13382B] shadow-xs transition-colors hover:border-[#13382B]/40 hover:bg-[#FAF8F5] ${focusRing}`}
+          >
+            <Layers className="h-4 w-4 text-[#1E9AA3]" />
+            Combo Listing
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => openCreateModal()}
+            className={`inline-flex items-center gap-2 rounded-full bg-[#85CED1] py-2.5 pl-4 pr-5 text-[13px] font-semibold text-[#0C241B] shadow-[0_8px_20px_-10px_rgba(19,56,43,0.7)] transition-colors hover:bg-[#6FBEC2] ${focusRing}`}
+          >
+            <Plus className="h-4 w-4" />
+            Add product
+          </button>
+        </div>
       </header>
 
       {/* ── Summary strip ── */}
@@ -717,7 +912,7 @@ export const AdminProductsPage: React.FC = () => {
                   onClick={() => setStatusFilter(s)}
                   aria-pressed={statusFilter === s}
                   className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${focusRing} ${
-                    statusFilter === s ? 'bg-[#13382B] text-white shadow-sm' : 'text-stone-600 hover:text-[#13382B]'
+                    statusFilter === s ? 'bg-[#85CED1] text-[#0C241B] shadow-sm' : 'text-stone-600 hover:text-[#13382B]'
                   }`}
                 >
                   {s === 'Inactive' ? 'Drafts' : s}
@@ -783,7 +978,14 @@ export const AdminProductsPage: React.FC = () => {
                           <div className="min-w-0">
                             <p className="line-clamp-1 font-serif text-[15px] font-semibold text-stone-900">{p.name}</p>
                             <p className="line-clamp-1 text-[12px] text-stone-500">{p.subtitle || p.size}</p>
-                            <p className="mt-0.5 line-clamp-1 text-[11px] text-stone-400">/{p.slug}</p>
+                            <p className="mt-0.5 line-clamp-1 text-[11px] text-stone-400">
+                              /{p.slug}
+                              {p.keyActives && p.keyActives.length > 0 && (
+                                <span className="ml-2 font-medium text-[#2E6B48]">
+                                  · {p.keyActives.length} key active{p.keyActives.length > 1 ? 's' : ''}
+                                </span>
+                              )}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -809,24 +1011,30 @@ export const AdminProductsPage: React.FC = () => {
                         )}
                       </td>
 
-                      {/* Stock */}
+                      {/* Stock (Online + Warehouse Offline) */}
                       <td className="px-4 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium tabular-nums ${
-                            p.stock <= 0
-                              ? 'bg-red-50 text-red-700'
-                              : p.stock <= 10
-                              ? 'bg-amber-50 text-amber-800'
-                              : 'bg-[#EAF1EB] text-[#2E6B48]'
-                          }`}
-                        >
+                        <div className="flex flex-col items-start gap-1.5">
                           <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              p.stock <= 0 ? 'bg-red-500' : p.stock <= 10 ? 'bg-amber-500' : 'bg-[#2E6B48]'
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums ${
+                              p.stock <= 0
+                                ? 'bg-red-50 text-red-700'
+                                : p.stock <= 10
+                                ? 'bg-amber-50 text-amber-800'
+                                : 'bg-[#EAF1EB] text-[#2E6B48]'
                             }`}
-                          />
-                          {p.stock <= 0 ? 'Out of stock' : `${p.stock} units`}
-                        </span>
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                p.stock <= 0 ? 'bg-red-500' : p.stock <= 10 ? 'bg-amber-500' : 'bg-[#2E6B48]'
+                              }`}
+                            />
+                            Online: {p.stock <= 0 ? 'Out' : `${p.stock} pcs`}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#85CED1]/60 bg-[#85CED1]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#0C241B] tabular-nums">
+                            <Warehouse className="h-3 w-3 text-[#1E9AA3]" />
+                            WH Offline: {offlineStockMap[p._id] ?? 0} pcs
+                          </span>
+                        </div>
                       </td>
 
                       {/* Badges */}
@@ -1027,18 +1235,79 @@ export const AdminProductsPage: React.FC = () => {
                 <fieldset className="space-y-4">
                   <legend className={`${sectionTitleCls} mb-3`}>Details</legend>
 
+                  {/* Warehouse Product Picker (Create Mode) */}
+                  {!editingProduct && (
+                    <div className="rounded-2xl border border-[#85CED1] bg-[#85CED1]/10 p-4 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label htmlFor="pf-warehouse-pick" className="text-[13px] font-semibold text-[#13382B] flex items-center gap-1.5">
+                          <Warehouse className="h-4 w-4 text-[#1E9AA3]" />
+                          <span>Choose Warehouse Product (Name &amp; Stock) *</span>
+                        </label>
+                        <Link
+                          to="/admin/stock"
+                          className="text-[11px] font-semibold text-[#1E9AA3] hover:underline"
+                        >
+                          + Add new in Warehouse Stock →
+                        </Link>
+                      </div>
+                      <select
+                        id="pf-warehouse-pick"
+                        value={selectedWarehouseId}
+                        onChange={(e) => handleSelectWarehouseForListing(e.target.value)}
+                        className={selectCls}
+                      >
+                        <option value="">
+                          {unlistedWarehouseItems.length > 0
+                            ? 'Select a Warehouse Product to list online...'
+                            : 'No unlisted warehouse products — add in Stock Management first or enter custom'}
+                        </option>
+                        {unlistedWarehouseItems.map((item) => (
+                          <option key={item.warehouseId} value={item.warehouseId}>
+                            {item.name} — Warehouse Stock: {item.offlineStock} pcs (HSN {item.hsn} · ₹{item.unitPrice})
+                          </option>
+                        ))}
+                      </select>
+                      {selectedWarehouseItem && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-[12px] border border-[#85CED1]/50">
+                          <span className="font-semibold text-[#13382B]">
+                            Attached: {selectedWarehouseItem.name}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF1EB] px-2.5 py-0.5 text-[11px] font-bold text-[#2E6B48]">
+                            <Warehouse className="h-3 w-3" />
+                            Warehouse Offline Stock: {selectedWarehouseItem.offlineStock} pcs
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div>
-                    <label htmlFor="pf-name" className={labelCls}>
-                      Product name *
-                    </label>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <label htmlFor="pf-name" className="block text-[13px] font-medium text-[#13382B]">
+                        Product name *
+                      </label>
+                      {(editingProduct || selectedWarehouseItem) && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
+                          <Lock className="h-3 w-3" />
+                          Attached to Warehouse (Read-only)
+                        </span>
+                      )}
+                    </div>
                     <input
                       id="pf-name"
                       type="text"
                       required
+                      readOnly={Boolean(editingProduct || selectedWarehouseItem)}
                       placeholder="e.g. Hydra Celestial Barrier Glaze"
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className={inputCls}
+                      onChange={(e) => {
+                        if (!editingProduct && !selectedWarehouseItem) setName(e.target.value);
+                      }}
+                      className={`${inputCls} ${
+                        editingProduct || selectedWarehouseItem
+                          ? 'cursor-not-allowed bg-[#FAF8F5] text-stone-600'
+                          : ''
+                      }`}
                     />
                   </div>
 
@@ -1186,18 +1455,56 @@ export const AdminProductsPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label htmlFor="pf-stock" className={labelCls}>
-                        Stock units *
-                      </label>
-                      <input
-                        id="pf-stock"
-                        type="number"
-                        required
-                        min={0}
-                        value={stock}
-                        onChange={(e) => setStock(Number(e.target.value))}
-                        className={`${inputCls} tabular-nums`}
-                      />
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label htmlFor="pf-stock" className="block text-[13px] font-medium text-[#13382B]">
+                          {editingProduct ? 'Online & Warehouse Stock (Locked)' : 'Allocate Online Stock (Qty) *'}
+                        </label>
+                        {editingProduct && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-600">
+                            <Lock className="h-3 w-3" />
+                            Locked
+                          </span>
+                        )}
+                      </div>
+                      {editingProduct ? (
+                        <div className="rounded-[10px] border border-[#E2DBD1] bg-[#FAF8F5] px-3.5 py-2.5 text-[12px] space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-stone-500">Online Store Stock:</span>
+                            <span className="font-bold text-[#13382B] tabular-nums">{editingProduct.stock} pcs</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-stone-500">Warehouse Offline Stock:</span>
+                            <span className="font-bold text-[#1E9AA3] tabular-nums">
+                              {offlineStockMap[editingProduct._id] ?? 0} pcs
+                            </span>
+                          </div>
+                          <p className="pt-1 text-[11px] text-stone-500">
+                            Stock cannot be edited here.{' '}
+                            <Link to="/admin/stock" className="font-semibold text-[#2E6B48] hover:underline">
+                              Manage in Stock Management →
+                            </Link>
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          <input
+                            id="pf-stock"
+                            type="number"
+                            required
+                            min={0}
+                            max={selectedWarehouseItem ? selectedWarehouseItem.offlineStock : undefined}
+                            value={stock}
+                            onChange={(e) => setStock(Number(e.target.value))}
+                            className={`${inputCls} tabular-nums`}
+                          />
+                          {selectedWarehouseItem && (
+                            <p className="mt-1 text-[11px] text-[#2E6B48] font-medium">
+                              Max {selectedWarehouseItem.offlineStock} pcs from Warehouse (Remaining WH:{' '}
+                              {Math.max(0, selectedWarehouseItem.offlineStock - (Number(stock) || 0))} pcs)
+                            </p>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
                 </fieldset>
@@ -1263,7 +1570,7 @@ export const AdminProductsPage: React.FC = () => {
                       <p className="mt-1 text-[12px] text-stone-500">You can select several images at once.</p>
                       <button
                         type="button"
-                        className={`mt-4 rounded-full bg-[#13382B] px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#1E4D3B] ${focusRing}`}
+                        className={`mt-4 rounded-full bg-[#85CED1] px-4 py-2 text-[12px] font-semibold text-[#0C241B] transition-colors hover:bg-[#6FBEC2] ${focusRing}`}
                       >
                         Choose images
                       </button>
@@ -1313,7 +1620,7 @@ export const AdminProductsPage: React.FC = () => {
                           </div>
 
                           {idx === 0 ? (
-                            <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#13382B] px-2 py-0.5 text-[11px] font-medium text-white shadow">
+                            <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#85CED1] px-2 py-0.5 text-[11px] font-medium text-[#0C241B] shadow">
                               <Star className="h-3 w-3 fill-[#C5A880] text-[#C5A880]" />
                               Cover
                             </span>
@@ -1322,7 +1629,7 @@ export const AdminProductsPage: React.FC = () => {
                               type="button"
                               onClick={() => handleSetPrimaryImage(idx)}
                               title="Set as cover photo"
-                              className={`absolute left-3 top-3 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-700 shadow transition-opacity hover:bg-[#13382B] hover:text-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 ${focusRing}`}
+                              className={`absolute left-3 top-3 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-700 shadow transition-opacity hover:bg-[#85CED1] hover:text-[#0C241B] sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 ${focusRing}`}
                             >
                               Make cover
                             </button>
@@ -1430,7 +1737,7 @@ export const AdminProductsPage: React.FC = () => {
                             aria-pressed={isSelected}
                             className={`rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${focusRing} ${
                               isSelected
-                                ? 'border-[#13382B] bg-[#13382B] text-white'
+                                ? 'border-[#85CED1] bg-[#85CED1] text-[#0C241B]'
                                 : 'border-[#E2DBD1] bg-white text-stone-600 hover:border-[#13382B]/50'
                             }`}
                           >
@@ -1457,18 +1764,122 @@ export const AdminProductsPage: React.FC = () => {
                   </div>
 
                   <div>
+                    <p className={labelCls}>Key actives (shown on the product page)</p>
+                    <p className={`${hintCls} mb-3 mt-0`}>
+                      {`Up to ${MAX_KEY_ACTIVES}. Only key actives added here are shown on the product page. Use 1:1 square images with the ingredient centred — they're shown in a circle.`}
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {keyActives.map((active, idx) => {
+                        const isUploading = uploadingActiveIdx === idx;
+                        const hasContent = Boolean(active.name || active.image || active.subtitle);
+                        return (
+                          <div key={idx} className="flex gap-3 rounded-[12px] border border-[#E2DBD1] bg-[#FBFAF8] p-3">
+                            <div className="shrink-0">
+                              <input
+                                ref={(el) => {
+                                  keyActiveInputRefs.current[idx] = el;
+                                }}
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                aria-label={`Upload image for key active ${idx + 1}`}
+                                onChange={(e) => handleKeyActiveImageUpload(idx, e.target.files?.[0])}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => keyActiveInputRefs.current[idx]?.click()}
+                                disabled={isUploading}
+                                title={active.image ? 'Replace image' : 'Upload image'}
+                                className={`relative flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full border border-dashed border-[#13382B]/30 bg-white text-stone-400 transition-colors hover:border-[#13382B] ${focusRing}`}
+                              >
+                                {active.image ? (
+                                  <img
+                                    src={getImageUrl(active.image)}
+                                    alt={active.name || `Active ${idx + 1}`}
+                                    referrerPolicy="no-referrer"
+                                    className="h-full w-full object-cover object-center"
+                                  />
+                                ) : (
+                                  <UploadCloud className="h-5 w-5" aria-hidden="true" />
+                                )}
+                                {isUploading && (
+                                  <span className="absolute inset-0 flex items-center justify-center bg-white/70">
+                                    <Loader2 className="h-5 w-5 animate-spin text-[#13382B]" aria-hidden="true" />
+                                  </span>
+                                )}
+                              </button>
+                              {active.image && !isUploading && (
+                                <button
+                                  type="button"
+                                  onClick={() => updateKeyActive(idx, { image: '' })}
+                                  className="mt-1 block w-[76px] text-center text-[11px] text-stone-500 hover:text-red-600"
+                                >
+                                  Remove image
+                                </button>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                                  Active {idx + 1}
+                                </span>
+                                {hasContent && (
+                                  <button
+                                    type="button"
+                                    onClick={() => clearKeyActive(idx)}
+                                    aria-label={`Clear key active ${idx + 1}`}
+                                    className={`rounded p-0.5 text-stone-400 hover:text-red-600 ${focusRing}`}
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                              <input
+                                type="text"
+                                placeholder="Name, e.g. Niacinamide"
+                                maxLength={60}
+                                value={active.name}
+                                onChange={(e) => updateKeyActive(idx, { name: e.target.value })}
+                                aria-label={`Key active ${idx + 1} name`}
+                                className={inputCls}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Subtitle (optional), e.g. Vitamin B3 · 4%"
+                                maxLength={80}
+                                value={active.subtitle || ''}
+                                onChange={(e) => updateKeyActive(idx, { subtitle: e.target.value })}
+                                aria-label={`Key active ${idx + 1} subtitle`}
+                                className={inputCls}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Image URL (optional, or click circle to upload)"
+                                value={active.image.startsWith('blob:') ? '' : active.image}
+                                onChange={(e) => updateKeyActive(idx, { image: normalizeImageUrl(e.target.value) })}
+                                aria-label={`Key active ${idx + 1} image URL`}
+                                className={inputCls}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
                     <label htmlFor="pf-benefits" className={labelCls}>
                       Key benefits
                     </label>
-                    <input
+                    <textarea
                       id="pf-benefits"
-                      type="text"
-                      placeholder="72-Hour Hydration, Glass Skin Glow, Barrier Repair"
+                      rows={3}
+                      placeholder={'Benefit 1: 72-hour hydration.\nBenefit 2: Repairs the skin barrier.'}
                       value={keyBenefits}
                       onChange={(e) => setKeyBenefits(e.target.value)}
-                      className={inputCls}
+                      className={`${inputCls} resize-y leading-relaxed`}
                     />
-                    <p className={hintCls}>Separate each benefit with a comma.</p>
+                    <p className={hintCls}>Write one benefit per line.</p>
                   </div>
 
                   <div>
@@ -1563,7 +1974,7 @@ export const AdminProductsPage: React.FC = () => {
                             {opt.title}
                             <span
                               className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                                opt.checked ? 'bg-[#13382B] text-white' : 'bg-stone-100 text-stone-500'
+                                opt.checked ? 'bg-[#85CED1] text-[#0C241B]' : 'bg-stone-100 text-stone-500'
                               }`}
                             >
                               {opt.checked ? 'On' : 'Off'}
@@ -1598,8 +2009,8 @@ export const AdminProductsPage: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    disabled={formSubmitting || uploadingImage}
-                    className={`inline-flex items-center gap-2 rounded-full bg-[#13382B] px-6 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(19,56,43,0.7)] transition-colors hover:bg-[#1E4D3B] disabled:opacity-50 ${focusRing}`}
+                    disabled={formSubmitting || uploadingImage || uploadingActiveIdx !== null}
+                    className={`inline-flex items-center gap-2 rounded-full bg-[#85CED1] px-6 py-2.5 text-[13px] font-semibold text-[#0C241B] shadow-[0_8px_20px_-10px_rgba(19,56,43,0.7)] transition-colors hover:bg-[#6FBEC2] disabled:opacity-50 ${focusRing}`}
                   >
                     {formSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     {formSubmitting ? 'Saving…' : editingProduct ? 'Save changes' : 'Create & publish'}

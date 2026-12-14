@@ -1,14 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  MapPin,
-  Briefcase,
   CheckCircle2,
   X,
   Upload,
   FileText,
-  Clock,
-  Sparkles,
   Link as LinkIcon,
   Check,
   AlertCircle,
@@ -17,12 +13,11 @@ import {
 import { careerService } from '../services/careerService';
 import { Career } from '../types';
 
-// Deep-ocean teal water, shared with the footer
-const HERO_WATER =
-  'radial-gradient(ellipse 70% 45% at 50% -5%, #1E9AA3 0%, rgba(30,154,163,0) 70%),' +
-  'radial-gradient(ellipse 45% 40% at 85% 10%, rgba(64,190,198,0.55) 0%, rgba(64,190,198,0) 70%),' +
-  'radial-gradient(ellipse 50% 50% at 10% 40%, rgba(11,85,96,0.9) 0%, rgba(11,85,96,0) 70%),' +
-  'linear-gradient(180deg, #0B5560 0%, #06373F 45%, #031F26 100%)';
+const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
+const DETAIL = "font-['Inter',system-ui,-apple-system,'Segoe_UI',sans-serif]";
+const TECH = "font-['Chakra_Petch','Segoe_UI',system-ui,sans-serif]";
+const WRAP = 'mx-auto w-full max-w-[1440px] px-[max(4vw,16px)]';
+const LABEL = `${DETAIL} text-[12px] font-medium uppercase tracking-[0.09em] text-[#6b6b6b]`;
 
 export const CareerPage: React.FC = () => {
   const [careers, setCareers] = useState<Career[]>([]);
@@ -65,11 +60,14 @@ export const CareerPage: React.FC = () => {
   };
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     fetchCareers();
   }, []);
 
-  // Departments list dynamically gathered
-  const departments = ['All', ...Array.from(new Set(careers.map((c) => c.department).filter(Boolean)))];
+  const departments = [
+    'All',
+    ...Array.from(new Set(careers.map((c) => c.department).filter(Boolean))),
+  ];
 
   const filteredCareers =
     selectedDepartment === 'All'
@@ -80,7 +78,6 @@ export const CareerPage: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Check size limit: 15MB
     if (file.size > 15 * 1024 * 1024) {
       setSubmitStatus({
         success: false,
@@ -121,14 +118,13 @@ export const CareerPage: React.FC = () => {
 
     let finalResumeUrl = resumeUrl.trim();
 
-    // If a file is chosen but hasn't uploaded yet
     if (resumeMode === 'upload' && resumeFile && !finalResumeUrl) {
       setUploadingResume(true);
       try {
         const uploadRes = await careerService.uploadResume(resumeFile);
         finalResumeUrl = uploadRes.resumeUrl || uploadRes.relativeUrl;
         setResumeUrl(finalResumeUrl);
-      } catch (err: any) {
+      } catch {
         setUploadingResume(false);
         setSubmitStatus({
           success: false,
@@ -164,10 +160,11 @@ export const CareerPage: React.FC = () => {
 
       setSubmitStatus({
         success: true,
-        message: res.message || 'Application submitted successfully! Our talent team will review your application.',
+        message:
+          res.message ||
+          'Application submitted successfully. Our talent team will review your application.',
       });
 
-      // Clear form after success
       setTimeout(() => {
         setSelectedJob(null);
         setFullName('');
@@ -183,291 +180,298 @@ export const CareerPage: React.FC = () => {
     } catch (err: any) {
       setSubmitStatus({
         success: false,
-        message: err.response?.data?.message || err.message || 'Submission failed. Please check your inputs.',
+        message:
+          err.response?.data?.message ||
+          err.message ||
+          'Submission failed. Please check your inputs.',
       });
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
-    <div className="w-full bg-[#FAF8F5] pb-24 text-[#13382B]">
-      {/* 1. CAREER HERO BANNER */}
-      <section className="relative isolate overflow-hidden bg-[#06373F] py-14 sm:py-20">
-        <div className="absolute inset-0 -z-10" style={{ background: HERO_WATER }} aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-10">
-          <div className="space-y-4 max-w-xl text-center md:text-left">
-            <span className="text-xs font-semibold tracking-widest text-[#6FE4E8] uppercase">
-              Careers at Hydra
-            </span>
-            <h1 className="font-serif text-3xl sm:text-5xl font-medium text-white leading-tight">
-              Join Our Team
-            </h1>
-            <p className="text-sm sm:text-base text-[#D3EEEE] leading-relaxed">
-              Grow with Hydra. Be a part of our innovative journey redefining clean botanical
-              dermatology across India and beyond.
-            </p>
-            <div className="pt-2">
-              <a
-                href="#openings"
-                className="inline-flex items-center gap-2 px-7 py-3 bg-white text-[#031F26] rounded-full text-xs font-semibold hover:bg-[#D3EEEE] hover:shadow-[0_10px_30px_-10px_rgba(111,228,232,0.8)] transition-all shadow-md"
-              >
-                <span>Explore Careers</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          </div>
+  const inputClass =
+    'w-full rounded-[6px] border border-[#e6e6e6] bg-white px-3.5 py-2.5 text-[15px] text-[#0b0b0b] placeholder:text-[#8a8a8a] focus:border-[#0b0b0b] focus:outline-none transition-colors';
 
-          <div className="relative w-56 sm:w-72 h-44 sm:h-56 rounded-3xl overflow-hidden shadow-[0_20px_50px_-20px_rgba(2,20,25,0.8)] border border-white/15 flex-shrink-0 flex items-center justify-center bg-white/[0.07] backdrop-blur-xl p-3">
-            <img loading="lazy" decoding="async"
-              src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=700&q=80"
-              alt="Hydra Collaborative Headquarters"
-              className="w-full h-full object-cover rounded-2xl"
-            />
-           
+  return (
+    <div className={`${DETAIL} w-full bg-[#FAF8F5] text-[#0b0b0b]`}>
+      {/* 1. CAREERS HEADER + PICTURE (.sh — matching AboutPage & prototype vCareers) */}
+      <section
+        className={`${WRAP} grid grid-cols-1 items-end gap-[6vw] pb-14 pt-16 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]`}
+      >
+        <div>
+          <p className={`${LABEL} m-0`}>
+            <Link to="/about" className="hover:text-[#0b0b0b] hover:underline">
+              About Us
+            </Link>{' '}
+            / Careers
+          </p>
+          <h1
+            className={`${HEAD} mb-5 mt-2.5 text-[clamp(40px,5vw,72px)] font-normal uppercase leading-none tracking-[0.01em] [text-wrap:balance]`}
+          >
+            Careers
+          </h1>
+          <p className="m-0 max-w-[32em] text-[clamp(18px,1.6vw,22px)] leading-[1.5]">
+            Passionate about skincare? Join our growing team and build your future with Hydra 24n
+            across formulation, salon education, sales, and customer care.
+          </p>
+          <div className="mt-8">
+            <a
+              href="#openings"
+              className={`${TECH} inline-flex min-h-[52px] items-center justify-center rounded-[10px] border border-[#0b0b0b] bg-[#0b0b0b] px-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-white transition-colors hover:bg-transparent hover:text-[#0b0b0b]`}
+            >
+              View open roles
+            </a>
           </div>
         </div>
+
+     
       </section>
 
-      {/* 2. CURRENT OPENINGS SECTION */}
-      <section id="openings" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 pb-4 border-b border-[#EDE8E1]">
+      {/* 2. CURRENT OPENINGS (ruled editorial rows matching AboutPage's .w5 / .alist) */}
+      <section id="openings" className={`${WRAP} pb-24 pt-6`}>
+        <div className="flex flex-col justify-between gap-6 border-t border-[#e6e6e6] pb-8 pt-12 md:flex-row md:items-end">
           <div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#13382B]">
-              Current Openings
+            <p className={`${LABEL} m-0`}>Open positions</p>
+            <h2
+              className={`${HEAD} mb-0 mt-2 text-[clamp(28px,3.2vw,44px)] font-normal uppercase leading-none`}
+            >
+              Current openings
             </h2>
-            <p className="text-xs sm:text-sm text-gray-500 mt-1">
-              Explore active positions across our engineering, product, and laboratory teams.
-            </p>
           </div>
 
-          {/* Department Filter Pills */}
           {departments.length > 2 && (
             <div className="flex flex-wrap gap-2">
-              {departments.map((dept) => (
-                <button
-                  key={dept}
-                  onClick={() => setSelectedDepartment(dept)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
-                    selectedDepartment === dept
-                      ? 'bg-[#13382B] text-white shadow-sm'
-                      : 'bg-white text-gray-600 border border-[#EDE8E1] hover:border-[#13382B]'
-                  }`}
-                >
-                  {dept}
-                </button>
-              ))}
+              {departments.map((dept) => {
+                const active = selectedDepartment === dept;
+                return (
+                  <button
+                    key={dept}
+                    type="button"
+                    onClick={() => setSelectedDepartment(dept)}
+                    aria-pressed={active}
+                    className={`${TECH} inline-flex min-h-[40px] items-center rounded-full border px-4 text-[12px] font-semibold uppercase tracking-[0.07em] transition-colors ${
+                      active
+                        ? 'border-[#0b0b0b] bg-[#0b0b0b] text-white'
+                        : 'border-[#e6e6e6] bg-white text-[#0b0b0b] hover:border-[#0b0b0b]'
+                    }`}
+                  >
+                    {dept}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Job Cards */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="border-t border-[#0b0b0b]">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-64 bg-white rounded-3xl animate-pulse border border-[#EDE8E1]" />
+              <div
+                key={i}
+                className="grid animate-pulse grid-cols-1 gap-4 border-b border-[#e6e6e6] py-8 md:grid-cols-[minmax(180px,1fr)_minmax(0,2fr)_auto]"
+              >
+                <div className="h-4 w-28 rounded bg-[#e6e6e6]" />
+                <div className="space-y-3">
+                  <div className="h-7 w-1/2 rounded bg-[#e6e6e6]" />
+                  <div className="h-4 w-3/4 rounded bg-[#e6e6e6]" />
+                </div>
+                <div className="h-12 w-32 rounded-[10px] bg-[#e6e6e6]" />
+              </div>
             ))}
           </div>
         ) : filteredCareers.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="border-t border-[#0b0b0b]">
             {filteredCareers.map((job) => (
-              <div
+              <article
                 key={job._id}
-                className="bg-white rounded-3xl p-6 border border-[#EDE8E1] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group"
+                className="group grid grid-cols-1 items-start gap-6 border-b border-[#e6e6e6] py-9 md:grid-cols-[minmax(180px,1fr)_minmax(0,2.2fr)_auto] md:gap-[4vw]"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold px-3 py-1 bg-[#EAF1EB] text-[#2E6B48] rounded-full">
-                      {job.department}
-                    </span>
-                    <span className="text-[11px] font-medium text-gray-500 flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-gray-400" />
-                      {job.type}
-                    </span>
-                  </div>
+                {/* Left meta column */}
+                <div className="space-y-1.5">
+                  <p className={`${LABEL} m-0 text-[#0b0b0b]`}>{job.department}</p>
+                  <p className="m-0 text-[14px] text-[#6b6b6b]">{job.location}</p>
+                  <p className={`${TECH} m-0 text-[13px] uppercase tracking-[0.05em] text-[#6b6b6b]`}>
+                    {job.type}
+                    {job.experience ? ` · ${job.experience}` : ''}
+                  </p>
+                </div>
 
-                  <h3 className="font-serif text-xl font-bold text-[#13382B] leading-snug group-hover:text-[#2E6B48] transition-colors">
+                {/* Middle role details */}
+                <div>
+                  <h3
+                    className={`${HEAD} mb-2.5 mt-0 text-[clamp(24px,2.4vw,32px)] font-normal uppercase leading-[1.1] transition-transform duration-300 group-hover:translate-x-1`}
+                  >
                     {job.title}
                   </h3>
-
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
-                    <div className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-                      <span>{job.location}</span>
-                    </div>
-                    {job.experience && (
-                      <div className="flex items-center gap-1">
-                        <Briefcase className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-                        <span>{job.experience}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed pt-1">
+                  <p className="m-0 max-w-[60ch] text-[16px] leading-[1.6] text-[#6b6b6b]">
                     {job.description}
                   </p>
-
                   {job.requirements && job.requirements.length > 0 && (
-                    <div className="pt-2">
-                      <p className="text-[11px] font-semibold text-gray-700 mb-1.5">Key Highlights:</p>
-                      <ul className="space-y-1">
-                        {job.requirements.slice(0, 2).map((req, idx) => (
-                          <li key={idx} className="text-[11px] text-gray-500 flex items-start gap-1.5">
-                            <span className="text-[#2E6B48] font-bold">•</span>
-                            <span className="line-clamp-1">{req}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    <ul className="mb-0 mt-4 list-disc space-y-1 pl-5 text-[14px] leading-[1.55] text-[#6b6b6b]">
+                      {job.requirements.slice(0, 3).map((req, idx) => (
+                        <li key={idx}>{req}</li>
+                      ))}
+                    </ul>
                   )}
                 </div>
 
-                <div className="pt-6 border-t border-gray-100 mt-6">
+                {/* Right apply button */}
+                <div className="md:self-center">
                   <button
+                    type="button"
                     onClick={() => {
                       setSelectedJob(job);
                       setSubmitStatus({});
                       setResumeFile(null);
                       setUploadedResumeInfo(null);
                     }}
-                    className="w-full py-2.5 bg-[#FAF8F5] hover:bg-[#13382B] text-[#13382B] hover:text-white border border-[#EDE8E1] rounded-full text-xs font-bold transition-all flex items-center justify-center gap-2 group/btn"
+                    className={`${TECH} inline-flex min-h-[52px] items-center justify-center rounded-[10px] border border-[#0b0b0b] bg-transparent px-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#0b0b0b] transition-colors hover:bg-[#0b0b0b] hover:text-white`}
                   >
-                    <span>Apply for this Position</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-1" />
+                    Apply →
                   </button>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         ) : (
-          <div className="text-center py-16 bg-white rounded-3xl border border-[#EDE8E1] p-8">
-            <Sparkles className="w-10 h-10 text-[#C5A880] mx-auto mb-3" />
-            <h3 className="font-serif text-lg font-bold text-[#13382B]">No open positions found</h3>
-            <p className="text-xs text-gray-500 mt-1 max-w-md mx-auto">
-              We don't have openings matching this category right now, but we are always looking for passionate people. Check back frequently!
+          <div className="border-t border-[#0b0b0b] py-16">
+            <h3 className={`${HEAD} m-0 text-[26px] font-normal uppercase`}>
+              No open positions right now
+            </h3>
+            <p className="mt-3 max-w-[56ch] text-[16px] leading-[1.6] text-[#6b6b6b]">
+              We don’t have openings matching this filter right now, but we are always glad to hear
+              from passionate people. Write to us at{' '}
+              <a href="mailto:care@hydra24n.com" className="text-[#0b0b0b] underline">
+                care@hydra24n.com
+              </a>
+              .
             </p>
           </div>
         )}
+
+        <p className="m-0 pt-10 text-[13px] text-[#6b6b6b]">
+          Questions about careers at Zulynz Beauty Global Pvt Ltd? Email{' '}
+          <a href="mailto:care@hydra24n.com" className="underline">
+            care@hydra24n.com
+          </a>
+          .
+        </p>
       </section>
 
-      {/* 3. INTERACTIVE APPLICATION MODAL WITH ATTACHED RESUME UPLOAD */}
+      {/* 3. APPLICATION MODAL */}
       {selectedJob && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 border border-[#EDE8E1] shadow-2xl relative my-8 animate-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedJob(null)}
+        >
+          <div
+            className="relative my-8 w-full max-w-xl rounded-[10px] border border-[#e6e6e6] bg-[#FAF8F5] p-6 sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
+              type="button"
               onClick={() => setSelectedJob(null)}
-              className="absolute top-6 right-6 p-2 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100 transition-colors"
+              className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-[#e6e6e6] bg-white text-[#0b0b0b] transition-colors hover:border-[#0b0b0b]"
               aria-label="Close modal"
             >
-              <X className="w-5 h-5" />
+              <X className="h-4 w-4" />
             </button>
 
-            <div className="mb-6">
-              <span className="text-[11px] font-bold text-[#2E6B48] uppercase tracking-wider">
-                Application Form
-              </span>
-              <h3 className="font-serif text-2xl font-bold text-[#13382B] mt-1">
-                Apply for {selectedJob.title}
+            <div className="mb-6 border-b border-[#0b0b0b] pb-4 pr-10">
+              <span className={LABEL}>Application form</span>
+              <h3 className={`${HEAD} mb-1 mt-1.5 text-[28px] font-normal uppercase leading-tight`}>
+                {selectedJob.title}
               </h3>
-              <p className="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                <span>{selectedJob.department}</span>
-                <span>•</span>
-                <span>{selectedJob.location}</span>
-                <span>•</span>
-                <span>{selectedJob.type}</span>
+              <p className="m-0 text-[13px] text-[#6b6b6b]">
+                {selectedJob.department} · {selectedJob.location} · {selectedJob.type}
               </p>
             </div>
 
             {submitStatus.success ? (
-              <div className="p-8 bg-[#EAF1EB] text-[#2E6B48] rounded-2xl text-center space-y-3">
-                <CheckCircle2 className="w-12 h-12 mx-auto text-[#2E6B48]" />
-                <h4 className="font-serif text-xl font-bold">Application Received!</h4>
-                <p className="text-xs text-gray-700 leading-relaxed max-w-md mx-auto">
+              <div className="space-y-3 rounded-[6px] border border-[#0b0b0b] bg-white p-8 text-center">
+                <CheckCircle2 className="mx-auto h-10 w-10" />
+                <h4 className={`${HEAD} m-0 text-[24px] font-normal uppercase`}>
+                  Application received
+                </h4>
+                <p className="mx-auto m-0 max-w-md text-[15px] leading-[1.6] text-[#6b6b6b]">
                   {submitStatus.message}
                 </p>
-                <div className="pt-2">
-                  <span className="text-[11px] text-gray-500">Closing automatically...</span>
-                </div>
               </div>
             ) : (
-              <form onSubmit={handleApplySubmit} className="space-y-4">
-                {/* Full Name */}
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Full Name <span className="text-red-500">*</span>
+              <form onSubmit={handleApplySubmit} className="grid gap-4">
+                <div className="grid gap-1.5">
+                  <label htmlFor="caName" className={LABEL}>
+                    Full name *
                   </label>
                   <input
+                    id="caName"
                     type="text"
                     required
                     placeholder="e.g. Priyanshu Mohanty"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] bg-[#FAF8F5]/50"
+                    className={inputClass}
                   />
                 </div>
 
-                {/* Email & Phone */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Email Address <span className="text-red-500">*</span>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <label htmlFor="caEmail" className={LABEL}>
+                      Email *
                     </label>
                     <input
+                      id="caEmail"
                       type="email"
                       required
-                      placeholder="e.g. candidate@example.com"
+                      placeholder="candidate@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-xs border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] bg-[#FAF8F5]/50"
+                      className={inputClass}
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Phone Number <span className="text-red-500">*</span>
+                  <div className="grid gap-1.5">
+                    <label htmlFor="caPhone" className={LABEL}>
+                      Mobile number *
                     </label>
                     <input
+                      id="caPhone"
                       type="tel"
                       required
-                      placeholder="e.g. +91 98765 43210"
+                      placeholder="+91"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-xs border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] bg-[#FAF8F5]/50"
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
-                {/* RESUME UPLOAD SECTION (ATTACHED FILE OR URL) */}
-                <div className="bg-[#FAF8F5] border border-[#EDE8E1] rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-[#13382B] flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5 text-[#2E6B48]" />
-                      <span>Resume / Curriculum Vitae</span>
-                      <span className="text-red-500">*</span>
-                    </label>
-
-                    {/* Mode switcher */}
-                    <div className="flex items-center gap-1 bg-white border border-[#EDE8E1] p-0.5 rounded-lg text-[10px]">
+                {/* Resume Upload or Link */}
+                <div className="space-y-3 rounded-[6px] border border-[#e6e6e6] bg-white p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className={LABEL}>Resume / CV *</span>
+                    <div className="flex gap-1">
                       <button
                         type="button"
                         onClick={() => setResumeMode('upload')}
-                        className={`px-2 py-0.5 rounded font-medium transition-all ${
+                        className={`${TECH} rounded-[6px] border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] ${
                           resumeMode === 'upload'
-                            ? 'bg-[#13382B] text-white'
-                            : 'text-gray-500 hover:text-gray-900'
+                            ? 'border-[#0b0b0b] bg-[#0b0b0b] text-white'
+                            : 'border-[#e6e6e6] text-[#6b6b6b]'
                         }`}
                       >
-                        Upload File
+                        Upload file
                       </button>
                       <button
                         type="button"
                         onClick={() => setResumeMode('link')}
-                        className={`px-2 py-0.5 rounded font-medium transition-all ${
+                        className={`${TECH} rounded-[6px] border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] ${
                           resumeMode === 'link'
-                            ? 'bg-[#13382B] text-white'
-                            : 'text-gray-500 hover:text-gray-900'
+                            ? 'border-[#0b0b0b] bg-[#0b0b0b] text-white'
+                            : 'border-[#e6e6e6] text-[#6b6b6b]'
                         }`}
                       >
-                        Or Paste Link
+                        Paste link
                       </button>
                     </div>
                   </div>
@@ -483,17 +487,15 @@ export const CareerPage: React.FC = () => {
                       />
 
                       {uploadedResumeInfo ? (
-                        <div className="flex items-center justify-between bg-white border border-green-200 rounded-xl p-3 shadow-sm">
+                        <div className="flex items-center justify-between rounded-[6px] border border-[#0b0b0b] bg-[#FAF8F5] p-3">
                           <div className="flex items-center gap-2.5 overflow-hidden">
-                            <div className="w-8 h-8 rounded-lg bg-green-50 text-green-700 flex items-center justify-center flex-shrink-0">
-                              <FileText className="w-4 h-4" />
-                            </div>
+                            <FileText className="h-4 w-4 shrink-0" />
                             <div className="truncate">
-                              <p className="text-xs font-semibold text-[#13382B] truncate">
+                              <p className="m-0 truncate text-[14px] font-medium">
                                 {uploadedResumeInfo.originalName}
                               </p>
-                              <p className="text-[10px] text-green-700 flex items-center gap-1">
-                                <Check className="w-3 h-3" /> Attached & uploaded successfully
+                              <p className="m-0 flex items-center gap-1 text-[12px] text-[#6b6b6b]">
+                                <Check className="h-3 w-3" /> Uploaded
                               </p>
                             </div>
                           </div>
@@ -505,116 +507,108 @@ export const CareerPage: React.FC = () => {
                               setResumeUrl('');
                               if (fileInputRef.current) fileInputRef.current.value = '';
                             }}
-                            className="text-xs text-red-500 hover:text-red-700 px-2 py-1 rounded hover:bg-red-50"
+                            className="text-[12px] underline"
                           >
                             Remove
                           </button>
                         </div>
                       ) : (
-                        <div
+                        <button
+                          type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="border-2 border-dashed border-[#D2C9BD] hover:border-[#13382B] bg-white rounded-xl p-4 text-center cursor-pointer transition-colors group"
+                          className="flex w-full flex-col items-center gap-1.5 rounded-[6px] border border-dashed border-[#6b6b6b] bg-[#FAF8F5] p-5 text-center transition-colors hover:border-[#0b0b0b]"
                         >
                           {uploadingResume ? (
-                            <div className="flex flex-col items-center gap-2 py-2 text-gray-500">
-                              <Loader2 className="w-6 h-6 animate-spin text-[#13382B]" />
-                              <span className="text-xs font-medium">Uploading attached resume...</span>
-                            </div>
+                            <>
+                              <Loader2 className="h-5 w-5 animate-spin" />
+                              <span className="text-[13px] text-[#6b6b6b]">Uploading resume…</span>
+                            </>
                           ) : (
-                            <div className="flex flex-col items-center gap-1.5 py-2">
-                              <div className="w-9 h-9 rounded-full bg-[#FAF8F5] text-[#13382B] flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <Upload className="w-4 h-4" />
-                              </div>
-                              <p className="text-xs font-bold text-[#13382B]">
-                                Click to attach your Resume / CV
-                              </p>
-                              <p className="text-[10px] text-gray-400">
-                                Supports PDF, DOC, DOCX up to 15MB
-                              </p>
-                            </div>
+                            <>
+                              <Upload className="h-4 w-4" />
+                              <span className={`${TECH} text-[14px] font-medium`}>
+                                Click to attach Resume / CV
+                              </span>
+                              <span className="text-[12px] text-[#6b6b6b]">
+                                PDF, DOC, DOCX up to 15MB
+                              </span>
+                            </>
                           )}
-                        </div>
+                        </button>
                       )}
                     </div>
                   ) : (
-                    <div>
-                      <div className="relative">
-                        <LinkIcon className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-3" />
-                        <input
-                          type="url"
-                          placeholder="https://drive.google.com/your-resume-link"
-                          value={resumeUrl}
-                          onChange={(e) => {
-                            setResumeUrl(e.target.value);
-                            setUploadedResumeInfo(null);
-                          }}
-                          className="w-full pl-9 pr-3.5 py-2.5 text-xs border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] bg-white"
-                        />
-                      </div>
-                      <p className="text-[10px] text-gray-400 mt-1">
-                        Ensure sharing access is set to "Anyone with the link can view".
-                      </p>
+                    <div className="relative">
+                      <LinkIcon className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#6b6b6b]" />
+                      <input
+                        type="url"
+                        placeholder="https://drive.google.com/your-resume-link"
+                        value={resumeUrl}
+                        onChange={(e) => {
+                          setResumeUrl(e.target.value);
+                          setUploadedResumeInfo(null);
+                        }}
+                        className={`${inputClass} pl-9`}
+                      />
                     </div>
                   )}
                 </div>
 
-                {/* Portfolio or LinkedIn Link */}
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Portfolio / GitHub / LinkedIn (Optional)
+                <div className="grid gap-1.5">
+                  <label htmlFor="caPort" className={LABEL}>
+                    Portfolio / LinkedIn (Optional)
                   </label>
                   <input
+                    id="caPort"
                     type="url"
-                    placeholder="https://linkedin.com/in/username or portfolio link"
+                    placeholder="https://linkedin.com/in/username"
                     value={portfolioUrl}
                     onChange={(e) => setPortfolioUrl(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] bg-[#FAF8F5]/50"
+                    className={inputClass}
                   />
                 </div>
 
-                {/* Cover Note */}
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Why do you want to build Hydra? (Cover Note)
+                <div className="grid gap-1.5">
+                  <label htmlFor="caMsg" className={LABEL}>
+                    Tell us about yourself
                   </label>
                   <textarea
+                    id="caMsg"
                     rows={3}
-                    placeholder="Tell us what excites you about clean skincare, your past achievements, or what you bring to the team..."
+                    placeholder="Share your experience and why you want to join Hydra 24n…"
                     value={coverLetter}
                     onChange={(e) => setCoverLetter(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] bg-[#FAF8F5]/50 resize-none"
+                    className={`${inputClass} min-h-[96px] resize-y`}
                   />
                 </div>
 
-                {/* Error Banner */}
                 {submitStatus.message && !submitStatus.success && (
-                  <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-xs text-red-600">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <div className="flex items-center gap-2 rounded-[6px] border border-red-300 bg-red-50 p-3 text-[13px] text-red-700">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{submitStatus.message}</span>
                   </div>
                 )}
 
-                {/* Form Buttons */}
-                <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+                <div className="flex flex-wrap justify-end gap-3 border-t border-[#e6e6e6] pt-4">
                   <button
                     type="button"
                     onClick={() => setSelectedJob(null)}
-                    className="px-5 py-2.5 border border-gray-300 rounded-full text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+                    className={`${TECH} min-h-[48px] rounded-[10px] border border-[#e6e6e6] bg-white px-5 text-[13px] font-semibold uppercase tracking-[0.08em] hover:border-[#0b0b0b]`}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={submitting || uploadingResume}
-                    className="px-7 py-2.5 bg-[#13382B] text-white rounded-full text-xs font-semibold hover:bg-[#1E4D3B] disabled:opacity-50 transition-all shadow-md flex items-center gap-2"
+                    className={`${TECH} inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] border border-[#0b0b0b] bg-[#0b0b0b] px-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-white transition-colors hover:bg-transparent hover:text-[#0b0b0b] disabled:opacity-50`}
                   >
                     {submitting ? (
                       <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Submitting Application...</span>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Submitting…</span>
                       </>
                     ) : (
-                      <span>Submit Application</span>
+                      <span>Send application</span>
                     )}
                   </button>
                 </div>

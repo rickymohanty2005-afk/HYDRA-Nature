@@ -98,6 +98,7 @@ const authSlice = createSlice({
     builder.addCase(loginUser.fulfilled, (state, action) => {
       state.user = action.payload;
       state.isAuthenticated = true;
+      state.isInitialized = true;
       state.loading = false;
       state.error = null;
     });
@@ -114,6 +115,7 @@ const authSlice = createSlice({
     builder.addCase(registerUser.fulfilled, (state, action) => {
       state.user = action.payload;
       state.isAuthenticated = true;
+      state.isInitialized = true;
       state.loading = false;
       state.error = null;
     });

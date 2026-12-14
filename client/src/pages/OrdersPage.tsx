@@ -23,6 +23,7 @@ import {
   formatRazorpayContact,
 } from '../utils/loadRazorpay';
 import { Order } from '../types';
+import { getImageUrl } from '../utils/imageUrl';
 
 const STATUS_PIPELINE = ['placed', 'confirmed', 'processing', 'shipped', 'delivered'];
 
@@ -105,6 +106,11 @@ export const OrdersPage: React.FC = () => {
     setDownloadingId(order._id);
     try {
       await downloadOrderInvoicePdf(order);
+    } catch (err: any) {
+      setBannerNotice({
+        type: 'error',
+        text: err?.message || 'Unable to download invoice right now.',
+      });
     } finally {
       setDownloadingId(null);
     }
@@ -114,8 +120,12 @@ export const OrdersPage: React.FC = () => {
     try {
       const data = await orderService.getMyOrders();
       setOrders(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load orders:', err);
+      setBannerNotice({
+        type: 'error',
+        text: err?.message || 'Unable to load your orders. Please refresh.',
+      });
     } finally {
       setLoading(false);
     }
@@ -250,7 +260,7 @@ export const OrdersPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 animate-pulse space-y-4">
+      <div className="max-w-5xl mx-auto px-4 py-16 animate-pulse space-y-4">
         <div className="h-6 bg-gray-200 rounded w-1/4" />
         <div className="h-32 bg-gray-200 rounded-2xl" />
         <div className="h-32 bg-gray-200 rounded-2xl" />
@@ -261,28 +271,28 @@ export const OrdersPage: React.FC = () => {
   return (
     <div className="w-full bg-[#FAF8F5] pb-20">
       {/* Header */}
-      <div className="bg-white border-b border-[#EDE8E1] py-3.5">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 flex items-center justify-between">
+      <div className="bg-white border-b border-[#EDE8E1] py-6">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="font-serif text-xl font-bold text-[#13382B]">
+            <h1 className="font-serif text-[28px] font-bold leading-tight text-[#13382B] sm:text-[32px]">
               Order History & Tracking
             </h1>
-            <p className="text-[11px] text-gray-500">Track shipments, manage cancellations, and download tax invoices</p>
+            <p className="mt-1 text-sm text-gray-500">Track shipments, manage cancellations, and download tax invoices</p>
           </div>
           <Link
             to="/shop"
-            className="text-xs font-semibold text-[#13382B] hover:underline"
+            className="rounded-full border border-[#13382B]/20 bg-white px-5 py-2.5 text-sm font-semibold text-[#13382B] transition-colors hover:bg-[#FAF8F5]"
           >
             Continue Shopping
           </Link>
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-4">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-5">
         {/* Banner Notification */}
         {bannerNotice && (
           <div
-            className={`p-3.5 rounded-2xl text-xs font-medium flex items-center justify-between shadow-xs ${
+            className={`p-3.5 rounded-2xl text-sm font-medium flex items-center justify-between shadow-xs ${
               bannerNotice.type === 'success'
                 ? 'bg-[#EAF1EB] text-[#2E6B48] border border-[#B8DAC2]'
                 : 'bg-red-50 text-red-600 border border-red-200'
@@ -297,21 +307,21 @@ export const OrdersPage: React.FC = () => {
         )}
 
         {orders.length === 0 ? (
-          <div className="bg-white rounded-2xl p-10 text-center border border-[#EDE8E1] shadow-sm">
+          <div className="bg-white rounded-3xl p-12 text-center border border-[#EDE8E1] shadow-sm">
             <Package className="w-10 h-10 text-gray-300 mx-auto mb-2.5" />
             <h3 className="font-serif text-lg font-bold text-[#13382B]">No Past Orders Yet</h3>
-            <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
+            <p className="text-sm text-gray-500 mt-1 max-w-sm mx-auto">
               You haven't placed any orders with Hydra yet. Discover our pure botanical formulations.
             </p>
             <Link
               to="/shop"
-              className="mt-5 inline-block px-5 py-2 bg-[#13382B] text-white rounded-full text-xs font-semibold hover:bg-[#1E4D3B]"
+              className="mt-6 inline-block px-7 py-3 bg-[#85CED1] text-[#0C241B] rounded-full text-sm font-semibold hover:bg-[#6FBEC2]"
             >
               Start Shopping
             </Link>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-5">
             {orders.map((order) => {
               const normStatus = normalizeStatus(order.status);
               const meta = STATUS_META[normStatus] || STATUS_META.placed;
@@ -327,13 +337,13 @@ export const OrdersPage: React.FC = () => {
               return (
                 <div
                   key={order._id}
-                  className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EDE8E1] shadow-sm hover:shadow-md transition-shadow space-y-3.5"
+                  className="bg-white rounded-3xl p-5 sm:p-6 border border-[#EDE8E1] shadow-sm hover:shadow-md transition-shadow space-y-4"
                 >
                   {/* Header Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-gray-100 text-xs">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-gray-100 text-sm">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-gray-400">Order</span>
-                      <strong className="text-gray-900 font-mono text-xs">
+                      <strong className="text-gray-900 font-mono text-base">
                         #{order.orderNumber}
                       </strong>
                       <span className="text-gray-300">•</span>
@@ -349,14 +359,14 @@ export const OrdersPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       {/* Pipeline Status Badge with STATUS_META */}
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 ${meta.color} ${meta.border}`}
+                        className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold border inline-flex items-center gap-1 ${meta.color} ${meta.border}`}
                       >
                         <span>{meta.icon}</span>
                         <span>{meta.label}</span>
                       </span>
 
                       {/* Payment Status Badge */}
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${payBadgeCls}`}>
+                      <span className={`px-2 py-0.5 rounded text-xs font-bold ${payBadgeCls}`}>
                         {normPayment.toUpperCase()}
                       </span>
 
@@ -366,7 +376,7 @@ export const OrdersPage: React.FC = () => {
                           type="button"
                           onClick={() => handleDownload(order)}
                           disabled={downloadingId === order._id}
-                          className="px-3 py-1 bg-[#FAF8F5] hover:bg-[#13382B] text-[#13382B] hover:text-white rounded-full text-xs font-semibold transition-colors flex items-center gap-1 border border-[#EDE8E1] shadow-2xs disabled:opacity-50"
+                          className="px-4 py-2 bg-[#FAF8F5] hover:bg-[#85CED1] text-[#13382B] hover:text-[#0C241B] rounded-full text-sm font-semibold transition-colors flex items-center gap-1 border border-[#EDE8E1] shadow-2xs disabled:opacity-50"
                           title="Download Tax Invoice (PDF)"
                         >
                           <Download className={`w-3 h-3 ${downloadingId === order._id ? 'animate-bounce' : ''}`} />
@@ -377,7 +387,7 @@ export const OrdersPage: React.FC = () => {
                       {/* Live Track Button */}
                       <Link
                         to={`/orders/${order._id}`}
-                        className="px-3.5 py-1 bg-[#13382B] hover:bg-[#1E4D3B] text-white rounded-full text-xs font-semibold transition-colors flex items-center gap-1"
+                        className="px-5 py-2 bg-[#85CED1] hover:bg-[#6FBEC2] text-[#0C241B] rounded-full text-sm font-semibold transition-colors flex items-center gap-1"
                       >
                         <Truck className="w-3 h-3" />
                         <span>Track</span>
@@ -389,7 +399,7 @@ export const OrdersPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setCancellingOrder(order)}
-                          className="px-3 py-1 border border-red-200 hover:bg-red-50 text-red-600 rounded-full text-xs font-semibold transition-colors flex items-center gap-1"
+                          className="px-4 py-2 border border-red-200 hover:bg-red-50 text-red-600 rounded-full text-sm font-semibold transition-colors flex items-center gap-1"
                         >
                           <XCircle className="w-3 h-3" />
                           <span>Cancel</span>
@@ -400,14 +410,14 @@ export const OrdersPage: React.FC = () => {
 
                   {/* ── Network Issue: Complete Payment Card on Order Card ── */}
                   {isOnlinePending && (
-                    <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                       <div className="flex items-start gap-2">
                         <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                         <div>
                           <p className="font-bold text-amber-900">
                             Payment Not Completed (Network / Session Interrupted)
                           </p>
-                          <p className="text-[11px] text-amber-700">
+                          <p className="text-[13px] text-amber-700">
                             Your products are reserved. Complete payment online now to confirm this order.
                           </p>
                         </div>
@@ -417,7 +427,7 @@ export const OrdersPage: React.FC = () => {
                         type="button"
                         onClick={() => handleRetryPayment(order)}
                         disabled={payingOrderId === order._id}
-                        className="px-4 py-2 bg-[#13382B] hover:bg-[#1E4D3B] text-white rounded-full text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 flex-shrink-0 disabled:opacity-50"
+                        className="px-5 py-2.5 bg-[#85CED1] hover:bg-[#6FBEC2] text-[#0C241B] rounded-full text-sm font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 flex-shrink-0 disabled:opacity-50"
                       >
                         <CreditCard className="w-3.5 h-3.5" />
                         <span>
@@ -432,16 +442,16 @@ export const OrdersPage: React.FC = () => {
                   {/* COD Payment Collected Banner on Order Card */}
                   {order.paymentMethod === 'cod' && normPayment === 'paid' && (
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
-                      <p className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
+                      <p className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
                         <span>✅</span> COD Payment Collected
                       </p>
-                      <p className="text-[11px] text-emerald-600 mt-0.5">Cash on Delivery payment has been marked as received.</p>
+                      <p className="text-[13px] text-emerald-600 mt-0.5">Cash on Delivery payment has been marked as received.</p>
                     </div>
                   )}
 
                   {/* Shiprocket Courier Bar if available */}
                   {order.shiprocket?.awbCode && (
-                    <div className="bg-[#FAF8F5] rounded-xl px-3 py-1.5 border border-[#EDE8E1] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="bg-[#FAF8F5] rounded-xl px-3 py-1.5 border border-[#EDE8E1] flex flex-wrap items-center justify-between gap-2 text-[13px]">
                       <div className="flex items-center gap-1.5 text-gray-700">
                         <Truck className="w-3.5 h-3.5 text-[#2E6B48]" />
                         <span className="font-semibold">{order.shiprocket.courierName || 'Priority Courier'}</span>
@@ -449,7 +459,7 @@ export const OrdersPage: React.FC = () => {
                         <span className="font-mono text-gray-600">AWB: {order.shiprocket.awbCode}</span>
                       </div>
                       {order.shiprocket.etd && (
-                        <span className="text-[#2E6B48] font-medium text-[10px]">
+                        <span className="text-[#2E6B48] font-medium text-xs">
                           Est Delivery: {order.shiprocket.etd}
                         </span>
                       )}
@@ -461,23 +471,27 @@ export const OrdersPage: React.FC = () => {
                     {order.items.map((item, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between gap-3 p-2 rounded-xl bg-[#FAF8F5]/60 hover:bg-[#FAF8F5] transition-colors border border-gray-100"
+                        className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#FAF8F5]/60 hover:bg-[#FAF8F5] transition-colors border border-gray-100"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-3.5 min-w-0">
                           <img loading="lazy" decoding="async"
-                            src={item.image}
+                            src={getImageUrl(item.image) || '/images/placeholder.svg'}
                             alt={item.name}
-                            className="w-10 h-10 object-contain rounded-lg bg-white p-0.5 border border-[#EDE8E1] flex-shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = '/images/placeholder.svg';
+                            }}
+                            className="w-16 h-16 object-contain rounded-xl bg-white p-1 border border-[#EDE8E1] flex-shrink-0"
                           />
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-gray-900 truncate">{item.name}</p>
-                            <p className="text-[10px] text-gray-500">
+                            <p className="text-[15px] font-semibold text-gray-900 truncate">{item.name}</p>
+                            <p className="text-xs text-gray-500">
                               Qty: {item.quantity} • {item.size || '50ml'}
                             </p>
                           </div>
                         </div>
 
-                        <p className="text-xs font-serif font-bold text-[#13382B] flex-shrink-0">
+                        <p className="text-base font-serif font-bold text-[#13382B] flex-shrink-0">
                           ₹{(item.price * item.quantity).toLocaleString('en-IN')}
                         </p>
                       </div>
@@ -485,22 +499,22 @@ export const OrdersPage: React.FC = () => {
                   </div>
 
                   {/* Bottom Footer */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-gray-500 pt-2 border-t border-gray-100 gap-2">
-                    <p className="truncate text-[11px]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between text-sm text-gray-500 pt-4 border-t border-gray-100 gap-3">
+                    <p className="truncate text-[13px]">
                       To: <strong className="text-gray-800">{order.shippingAddress.fullName}</strong> ({order.shippingAddress.city}, {order.shippingAddress.postalCode})
                     </p>
 
                     <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded flex items-center gap-0.5 ${payMethod.color}`}>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded flex items-center gap-0.5 ${payMethod.color}`}>
                         <span>{payMethod.icon}</span>
                         <span>{payMethod.label}</span>
                       </span>
 
-                      <span className="text-[10px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-full">
+                      <span className="text-xs text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-full">
                         Free Express Shipping
                       </span>
 
-                      <p className="font-serif text-sm font-bold text-[#13382B]">
+                      <p className="pl-2 font-serif text-xl font-bold text-[#13382B]">
                         ₹{order.total.toLocaleString('en-IN')}
                       </p>
                     </div>
@@ -518,24 +532,24 @@ export const OrdersPage: React.FC = () => {
           <div className="bg-white rounded-3xl p-6 max-w-md w-full border border-gray-200 shadow-2xl space-y-4">
             <div className="flex items-center gap-2.5 text-red-600">
               <XCircle className="w-6 h-6" />
-              <h3 className="font-serif text-lg font-bold text-gray-900">
+              <h3 className="font-serif text-xl font-bold text-gray-900">
                 Cancel Order #{cancellingOrder.orderNumber}?
               </h3>
             </div>
-            <p className="text-xs text-gray-600">
+            <p className="text-sm text-gray-600">
               You can cancel before your order is dispatched. If already paid, a full refund of{' '}
               <strong>₹{cancellingOrder.total.toLocaleString('en-IN')}</strong> will be returned to your payment method.
             </p>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-sm font-semibold text-gray-700 mb-1">
                   Reason for Cancellation *
                 </label>
                 <select
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
-                  className="w-full text-xs p-2.5 border border-gray-300 rounded-xl focus:outline-none focus:border-[#13382B]"
+                  className="w-full rounded-xl border border-[#E2DBD1] bg-white px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 transition-colors focus:border-[#13382B] focus:outline-none focus:ring-2 focus:ring-[#13382B]/10 sm:text-sm"
                 >
                   <option value="Changed my mind">Changed my mind</option>
                   <option value="Ordered incorrect formulation or size">Ordered incorrect formulation or size</option>
@@ -547,7 +561,7 @@ export const OrdersPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-sm font-semibold text-gray-700 mb-1">
                   Additional Note (Optional)
                 </label>
                 <textarea
@@ -555,7 +569,7 @@ export const OrdersPage: React.FC = () => {
                   value={cancelNote}
                   onChange={(e) => setCancelNote(e.target.value)}
                   placeholder="Tell us a little more..."
-                  className="w-full text-xs p-2.5 border border-gray-300 rounded-xl focus:outline-none focus:border-[#13382B]"
+                  className="w-full rounded-xl border border-[#E2DBD1] bg-white px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 transition-colors focus:border-[#13382B] focus:outline-none focus:ring-2 focus:ring-[#13382B]/10 sm:text-sm"
                 />
               </div>
             </div>
@@ -564,7 +578,7 @@ export const OrdersPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCancellingOrder(null)}
-                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full text-xs font-semibold"
+                className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full text-sm font-semibold"
               >
                 Keep Order
               </button>
@@ -572,7 +586,7 @@ export const OrdersPage: React.FC = () => {
                 type="button"
                 onClick={handleCancelConfirm}
                 disabled={submittingCancel}
-                className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-full text-xs font-bold transition-all shadow-sm disabled:opacity-50"
+                className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-full text-sm font-bold transition-all shadow-sm disabled:opacity-50"
               >
                 {submittingCancel ? 'Cancelling...' : 'Confirm Cancellation'}
               </button>

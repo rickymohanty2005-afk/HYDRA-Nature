@@ -227,7 +227,11 @@ OrderSchema.pre('validate', function (next) {
 OrderSchema.index({ user: 1, createdAt: -1 });
 OrderSchema.index({ status: 1, createdAt: -1 });
 OrderSchema.index({ 'paymentDetails.razorpayOrderId': 1 });
+OrderSchema.index({ 'paymentDetails.razorpayPaymentId': 1 });
+OrderSchema.index({ 'paymentDetails.gatewayOrderHistory': 1 });
 OrderSchema.index({ paymentStatus: 1, paymentExpiresAt: 1 });
+OrderSchema.index({ paymentStatus: 1, createdAt: -1 });
+OrderSchema.index({ 'shiprocket.awbCode': 1 });
 OrderSchema.index({ trackingNumber: 1 });
 
 export const Order = mongoose.model<IOrder>('Order', OrderSchema);

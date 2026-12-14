@@ -67,7 +67,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       case 'Limited':
         return 'bg-neutral-900 text-[#C5A880] border-[#C5A880]/40';
       default:
-        return 'bg-[#13382B] text-white border-[#1E4D3B]/60';
+        return 'bg-[#85CED1] text-[#0C241B] border-[#1E4D3B]/60';
     }
   };
 
@@ -93,7 +93,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
           {/* Top Pick / Featured Flag Badge */}
           {product.isFeatured && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full bg-[#13382B] text-[#EAF1EB] border border-[#2E6B48]/50 shadow-xs">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full bg-[#85CED1] text-[#0C241B] border border-[#2E6B48]/50 shadow-xs">
               <Award className="w-3 h-3 text-[#C5A880]" />
               Top Pick
             </span>
@@ -234,7 +234,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               {product.rating ? Number(product.rating).toFixed(1) : '5.0'}
             </span>
             <span className="text-[11px] text-[#8E9E95]">
-              ({product.reviewCount || 24})
+              ({product.reviewCount ?? 0})
             </span>
           </div>
         </div>
@@ -243,21 +243,26 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         <div className="mt-4 pt-3 border-t border-[#F1ECE5] flex flex-wrap items-center justify-between gap-2">
           {/* Price Container */}
           <div className="flex-auto flex flex-col">
-            <div className="flex flex-wrap items-baseline gap-x-2">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              {!hasDiscount && (
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8E9E95]">
+                  MRP
+                </span>
+              )}
               <span className="whitespace-nowrap font-serif text-lg sm:text-xl font-bold text-[#13382B]">
                 ₹{product.price.toLocaleString('en-IN')}
               </span>
               {hasDiscount && (
-                <span className="whitespace-nowrap text-xs text-[#8E9E95] line-through font-sans">
-                  ₹{product.originalPrice.toLocaleString('en-IN')}
+                <span className="whitespace-nowrap text-xs text-[#8E9E95] font-sans">
+                  MRP <span className="line-through">₹{product.originalPrice.toLocaleString('en-IN')}</span>
+                </span>
+              )}
+              {discountPercent > 0 && (
+                <span className="whitespace-nowrap text-[11px] font-semibold text-emerald-700 font-sans">
+                  ({discountPercent}% off)
                 </span>
               )}
             </div>
-            {hasDiscount && (
-              <span className="text-[10px] font-semibold text-emerald-700">
-                Save ₹{(product.originalPrice - product.price).toLocaleString('en-IN')}
-              </span>
-            )}
           </div>
 
           {/* Modern Add to Cart Pill Button */}
@@ -269,7 +274,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                 ? 'bg-emerald-700 text-white shadow-emerald-700/20'
                 : isOutOfStock
                 ? 'bg-gray-100 text-gray-600 cursor-not-allowed border border-gray-200'
-                : 'bg-[#13382B] text-white hover:bg-[#1E4D3B] hover:scale-102 active:scale-98 shadow-[#13382B]/15'
+                : 'bg-[#85CED1] text-[#0C241B] hover:bg-[#6FBEC2] hover:scale-102 active:scale-98 shadow-[#13382B]/15'
             }`}
             title={isOutOfStock ? 'Product is currently sold out' : 'Add formulation to shopping bag'}
           >

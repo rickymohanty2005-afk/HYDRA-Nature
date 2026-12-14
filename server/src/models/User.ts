@@ -19,7 +19,10 @@ export interface IUser extends Document {
   name: string;
   email: string;
   password?: string;
-  role: 'customer' | 'admin';
+  role: 'customer' | 'admin' | 'sales_manager';
+  assignedStoreId?: mongoose.Types.ObjectId;
+  assignedStoreNo?: string;
+  assignedStoreName?: string;
   phone?: string;
   avatar?: string;
   wishlist: mongoose.Types.ObjectId[];
@@ -59,7 +62,7 @@ const UserSchema = new Schema<IUser>(
       lowercase: true,
       trim: true,
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
         'Please provide a valid email address',
       ],
     },
@@ -71,8 +74,23 @@ const UserSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['customer', 'admin'],
+      enum: ['customer', 'admin', 'sales_manager'],
       default: 'customer',
+    },
+    assignedStoreId: {
+      type: Schema.Types.ObjectId,
+      ref: 'SalesStore',
+      required: false,
+    },
+    assignedStoreNo: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    assignedStoreName: {
+      type: String,
+      trim: true,
+      default: '',
     },
     phone: {
       type: String,

@@ -21,13 +21,27 @@ const diskStorage = multer.diskStorage({
   },
 });
 
+const ALLOWED_IMAGE_MIME = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'image/gif',
+]);
+const ALLOWED_VIDEO_MIME = new Set([
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+]);
+
 export const upload = multer({
   storage: diskStorage,
   limits: {
     fileSize: 50 * 1024 * 1024, // 50MB limit per file (supports product photos & videos)
   },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) {
+    if (ALLOWED_IMAGE_MIME.has(file.mimetype) || ALLOWED_VIDEO_MIME.has(file.mimetype)) {
       cb(null, true);
     } else {
       cb(new Error('Only image (JPG, PNG, WEBP, AVIF, GIF) or video (MP4, WEBM, MOV) files are allowed.'));
@@ -60,7 +74,7 @@ export const reviewUpload = multer({
     files: 5, // up to 5 images per review
   },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    if (ALLOWED_IMAGE_MIME.has(file.mimetype)) {
       cb(null, true);
     } else {
       cb(new Error('Only image files (JPEG, PNG, WEBP, AVIF, GIF) are allowed for reviews.'));

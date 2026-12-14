@@ -22,7 +22,7 @@ export const WishlistPage: React.FC = () => {
         </p>
         <Link
           to="/shop"
-          className="mt-8 inline-flex items-center gap-2 px-8 py-3.5 bg-[#13382B] text-white rounded-full text-xs font-semibold hover:bg-[#1E4D3B] transition-colors shadow-md"
+          className="mt-8 inline-flex items-center gap-2 px-8 py-3.5 bg-[#85CED1] text-[#0C241B] rounded-full text-xs font-semibold hover:bg-[#6FBEC2] transition-colors shadow-md"
         >
           <span>Explore Products</span>
           <ArrowRight className="w-4 h-4" />

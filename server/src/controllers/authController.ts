@@ -84,9 +84,11 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
 
 // Logout User
 export const logout = (req: Request, res: Response): void => {
-  res.cookie('token', 'none', {
-    expires: new Date(Date.now() + 10 * 1000),
+  const isProd = env.NODE_ENV === 'production';
+  res.clearCookie('token', {
     httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
   });
 
   res.status(200).json({
@@ -370,11 +372,11 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
     user.resetPasswordExpire = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
     await user.save({ validateBeforeSave: false });
 
-    // In dev, provide resetToken in response for instant testing
+    // Only expose devResetToken in local development; return identical message to prevent email enumeration
     res.status(200).json({
       success: true,
-      message: 'Password reset link sent to your email address.',
-      devResetToken: resetToken,
+      message: 'If an account exists with that email, password reset instructions have been sent.',
+      ...(env.NODE_ENV === 'development' && { devResetToken: resetToken }),
     });
   } catch (error) {
     next(error);

@@ -70,7 +70,7 @@ const sections: LegalSection[] = [
             ['Attach proof', 'Add the required photographs or unboxing video.'],
           ].map(([title, desc], i) => (
             <div key={i} className="bg-[#FAF8F5] border border-[#EDE8E1] rounded-xl p-4">
-              <span className="w-7 h-7 rounded-full bg-[#13382B] text-white text-xs font-bold flex items-center justify-center mb-3">
+              <span className="w-7 h-7 rounded-full bg-[#85CED1] text-[#0C241B] text-xs font-bold flex items-center justify-center mb-3">
                 {i + 1}
               </span>
               <p className="font-semibold text-[#13382B] mb-1">{title}</p>

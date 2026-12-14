@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -11,9 +12,11 @@ export default {
           dark: '#13382B',
           darker: '#0C241B',
           deep: '#1A4938',
-          accent: '#C5A880',
-          accentLight: '#E8DFD0',
-          accentDark: '#A68962',
+          accent: '#85CED1',
+          accentLight: '#D8F1F2',
+          accentDark: '#6FBEC2',
+          aqua: '#85CED1',
+          aquaDark: '#6FBEC2',
           sand: '#FAF8F5',
           cream: '#F4F0EB',
           sage: '#EAF1EB',

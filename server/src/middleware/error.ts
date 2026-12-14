@@ -21,9 +21,15 @@ export const errorHandler = (
 
   // Mongoose duplicate key error (code 11000)
   if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
+    const field = Object.keys(err.keyValue || {})[0] || 'field';
     const message = `Duplicate value entered for ${field}. Please use another value.`;
     error = new ApiError(message, 400);
+  }
+
+  // Multer upload errors
+  if (err.name === 'MulterError') {
+    const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    error = new ApiError(err.message || 'File upload failed', status);
   }
 
   // Mongoose validation error

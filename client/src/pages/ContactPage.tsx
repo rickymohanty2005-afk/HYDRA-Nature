@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { Phone, Mail, MapPin, ArrowRight, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, Plus, Minus } from 'lucide-react';
 
 const WEB3FORMS_ACCESS_KEY = 'c4703339-dfac-4280-9bfe-d11f69b2605a';
 
-// Deep-ocean teal water, shared with the footer
-const HERO_WATER =
-  'radial-gradient(ellipse 70% 45% at 50% -5%, #1E9AA3 0%, rgba(30,154,163,0) 70%),' +
-  'radial-gradient(ellipse 45% 40% at 85% 10%, rgba(64,190,198,0.55) 0%, rgba(64,190,198,0) 70%),' +
-  'radial-gradient(ellipse 50% 50% at 10% 40%, rgba(11,85,96,0.9) 0%, rgba(11,85,96,0) 70%),' +
-  'linear-gradient(180deg, #0B5560 0%, #06373F 45%, #031F26 100%)';
+const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
+const DETAIL = "font-['Inter',system-ui,-apple-system,'Segoe_UI',sans-serif]";
+const TECH = "font-['Chakra_Petch','Segoe_UI',system-ui,sans-serif]";
+const WRAP = 'mx-auto w-full max-w-[1440px] px-[max(4vw,16px)]';
+const LABEL = `${DETAIL} text-[12px] font-medium uppercase tracking-[0.09em] text-[#6b6b6b]`;
 
 export const ContactPage: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -19,11 +19,9 @@ export const ContactPage: React.FC = () => {
     message: '',
   });
 
-  const [loading, setLoading]         = useState(false);
+  const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage]     = useState('');
-
-  // FAQ Accordion
+  const [errorMessage, setErrorMessage] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const handleChange = (
@@ -41,12 +39,11 @@ export const ContactPage: React.FC = () => {
     try {
       const form = new FormData();
       form.append('access_key', WEB3FORMS_ACCESS_KEY);
-      form.append('name',    formData.name);
-      form.append('email',   formData.email);
-      form.append('phone',   formData.phone);
+      form.append('name', formData.name);
+      form.append('email', formData.email);
+      form.append('phone', formData.phone);
       form.append('subject', formData.subject || 'General Skincare Inquiry — Hydra');
       form.append('message', formData.message);
-      // Optional: bot-trap honeypot (Web3Forms built-in support)
       form.append('botcheck', '');
 
       const response = await fetch('https://api.web3forms.com/submit', {
@@ -58,7 +55,7 @@ export const ContactPage: React.FC = () => {
 
       if (data.success) {
         setSuccessMessage(
-          'Thank you! Your message has been sent. Our skincare experts will reply within 24 hours.'
+          'Thank you. Your message has been sent — our skincare advisors will reply within 24 hours.'
         );
         setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
       } else {
@@ -84,268 +81,288 @@ export const ContactPage: React.FC = () => {
     },
     {
       q: 'Can I use Hydra Glow Serum with Hydra Sunscreen Gel together?',
-      a: 'Absolutely! In fact, we recommend layering the Hydra Glow Serum onto clean skin first, followed by Hydra Nourish Cream, and finishing with Hydra Sunscreen Gel as your daily daytime shield.',
+      a: 'Absolutely. We recommend layering the Hydra Glow Serum onto clean skin first, followed by Hydra Nourish Cream, and finishing with Hydra Sunscreen Gel as your daily daytime shield.',
     },
     {
       q: 'What is your return policy?',
-      a: 'We offer an unconditional 14-day return and exchange policy if an item arrives damaged or causes an adverse dermal reaction. Contact us with your order number to initiate a return.',
+      a: 'We offer a transparent return and exchange policy for damaged, leaking, wrong, or unopened items. Contact us with your order number to initiate a return.',
     },
   ];
 
+  const inputClass =
+    'w-full rounded-[6px] border border-[#e6e6e6] bg-white px-3.5 py-3 text-[15px] text-[#0b0b0b] placeholder:text-[#8a8a8a] focus:border-[#0b0b0b] focus:outline-none transition-colors';
+
   return (
-    <div className="w-full bg-[#FAF8F5] pb-24">
-      {/* ── CONTACT HERO BANNER ───────────────────────────────────────── */}
-      <section className="relative isolate overflow-hidden bg-[#06373F] py-14 sm:py-20">
-        <div className="absolute inset-0 -z-10" style={{ background: HERO_WATER }} aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center md:text-left">
-          <span className="inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#6FE4E8]">
-            <span className="h-px w-8 bg-[#6FE4E8]/70" />
-            Contact Hydra
-          </span>
-          <h1 className="mt-4 font-serif text-4xl font-medium leading-tight text-white sm:text-5xl lg:text-6xl">
-            We're here to <em className="text-[#6FE4E8]">help.</em>
+    <div className={`${DETAIL} w-full bg-[#FAF8F5] text-[#0b0b0b]`}>
+      {/* 1. HEADER + PICTURE (.sh — matching AboutPage) */}
+      <section
+        className={`${WRAP} grid grid-cols-1 items-end gap-[6vw] pb-14 pt-16 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]`}
+      >
+        <div>
+          <p className={`${LABEL} m-0`}>
+            <Link to="/" className="hover:text-[#0b0b0b] hover:underline">
+              Home
+            </Link>{' '}
+            / Contact
+          </p>
+          <h1
+            className={`${HEAD} mb-5 mt-2.5 text-[clamp(40px,5vw,72px)] font-normal uppercase leading-none tracking-[0.01em] [text-wrap:balance]`}
+          >
+            Get in touch
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#D3EEEE] sm:text-base md:mx-0">
-            Questions about our formulations, your skin, or an existing order? Reach out and our team will
-            get back to you.
+          <p className="m-0 max-w-[32em] text-[clamp(18px,1.6vw,22px)] leading-[1.5]">
+            Questions about our formulations, your skin, salon partnerships, or an existing order?
+            Write to us and our team will reply within 24 business hours.
           </p>
         </div>
+
       </section>
 
-      {/* ── CONTACT MAIN SECTION ──────────────────────────────────────── */}
-      <section className="py-14 sm:py-20 relative overflow-hidden">
-        {/* Soft background glow */}
-        <div className="absolute right-0 top-0 w-96 h-96 bg-[#EAF1EB] rounded-full blur-3xl opacity-60 pointer-events-none" />
+      {/* 2. CONTACT DETAILS & FORM SPLIT */}
+      <section className={WRAP}>
+        <div className="grid grid-cols-1 gap-12 border-t border-[#0b0b0b] py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-[6vw]">
+          {/* Left: Ruled Contact Facts Table (matching AboutPage Organization Facts) */}
+          <div>
+            <h2
+              className={`${HEAD} mb-4 mt-0 text-[clamp(26px,2.8vw,38px)] font-normal uppercase leading-[1.08]`}
+            >
+              Direct channels
+            </h2>
+            <p className="mb-8 mt-0 max-w-[44ch] text-[16px] leading-[1.6] text-[#6b6b6b]">
+              Our customer care and dermatological advisors are available Monday through Saturday.
+            </p>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="bg-white rounded-3xl p-8 sm:p-14 border border-[#EDE8E1] shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-12">
+            <table className="w-full border-collapse text-[15px]">
+              <tbody>
+                <tr>
+                  <th className="w-[34%] border-t border-[#e6e6e6] py-3.5 pr-4 text-left align-top text-[12px] font-medium uppercase tracking-[0.08em] text-[#6b6b6b]">
+                    Phone
+                  </th>
+                  <td className="border-b border-t border-[#e6e6e6] py-3.5">
+                    <a
+                      href="tel:+918117969889"
+                      className={`${TECH} text-[16px] font-medium hover:underline`}
+                    >
+                      +91 81179 69889
+                    </a>
+                  </td>
+                </tr>
+                <tr>
+                  <th className="w-[34%] py-3.5 pr-4 text-left align-top text-[12px] font-medium uppercase tracking-[0.08em] text-[#6b6b6b]">
+                    Email
+                  </th>
+                  <td className="border-b border-[#e6e6e6] py-3.5">
+                    <a
+                      href="mailto:care@hydra24n.com"
+                      className={`${TECH} text-[16px] font-medium hover:underline`}
+                    >
+                      care@hydra24n.com
+                    </a>
+                  </td>
+                </tr>
+                <tr>
+                  <th className="w-[34%] py-3.5 pr-4 text-left align-top text-[12px] font-medium uppercase tracking-[0.08em] text-[#6b6b6b]">
+                    Corporate office
+                  </th>
+                  <td className="border-b border-[#e6e6e6] py-3.5 leading-[1.55]">
+                    <a
+                      href="https://www.google.com/maps/search/?api=1&query=Shop%20no%203%2C%20Sector%20-%2030E%2C%20Near%20Gazania%20Banquet%2C%20Rohtak%2C%20HR%20-%20124001%2C%20India"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:underline"
+                    >
+                      Shop no 3, Sector - 30E, Near Gazania Banquet, Rohtak, HR - 124001 (India)
+                    </a>
+                  </td>
+                </tr>
+                <tr>
+                  <th className="w-[34%] py-3.5 pr-4 text-left align-top text-[12px] font-medium uppercase tracking-[0.08em] text-[#6b6b6b]">
+                    Branch office
+                  </th>
+                  <td className="border-b border-[#e6e6e6] py-3.5 leading-[1.55]">
+                    <a
+                      href="https://www.google.com/maps/search/?api=1&query=Plot%20no.%204270%2C%20Ghatikia%2C%20Kalinga%20nagar%2C%20Khorda%2C%20Odisha%20-%20751029"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:underline"
+                    >
+                      Plot no. 4270, Ghatikia, Kalinga nagar, Khorda, Odisha - 751029
+                    </a>
+                  </td>
+                </tr>
+                <tr>
+                  <th className="w-[34%] py-3.5 pr-4 text-left align-top text-[12px] font-medium uppercase tracking-[0.08em] text-[#6b6b6b]">
+                    Response time
+                  </th>
+                  <td className="border-b border-[#e6e6e6] py-3.5 text-[#6b6b6b]">
+                    Within 24 business hours
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-            {/* ── Left: Business Info ───────────────────────────────── */}
-            <div className="lg:col-span-5 space-y-6">
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-widest text-[#3F6352]">
-                  Get In Touch
-                </span>
-                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#13382B] mt-1">
-                  We'd love to hear from you. Let's connect!
-                </h2>
-                <p className="text-xs sm:text-sm text-gray-500 mt-2 leading-relaxed">
-                  Have questions about our botanical formulations, skin compatibility, or an
-                  existing order? Our dermatological consultants are here to guide you.
-                </p>
+          {/* Right: Editorial Contact Form */}
+          <div>
+            <h2
+              className={`${HEAD} mb-6 mt-0 text-[clamp(26px,2.8vw,38px)] font-normal uppercase leading-[1.08]`}
+            >
+              Send a message
+            </h2>
+
+            <form onSubmit={handleSubmit} className="grid gap-5">
+              <input type="checkbox" name="botcheck" className="hidden" aria-hidden="true" />
+
+              <div className="grid gap-1.5">
+                <label htmlFor="cName" className={LABEL}>
+                  Full name *
+                </label>
+                <input
+                  id="cName"
+                  type="text"
+                  name="name"
+                  required
+                  placeholder="e.g. Sneha Patel"
+                  value={formData.name}
+                  onChange={handleChange}
+                  className={inputClass}
+                />
               </div>
 
-              {/* Contact cards */}
-              <div className="space-y-4 pt-2">
-                <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF8F5] border border-[#EDE8E1]">
-                  <div className="w-10 h-10 rounded-xl bg-[#EAF1EB] text-[#13382B] flex items-center justify-center flex-shrink-0">
-                    <Phone className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-gray-400 uppercase font-semibold">Phone Support</p>
-                    <p className="text-xs sm:text-sm font-bold text-[#13382B]">+91 81179 69889</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF8F5] border border-[#EDE8E1]">
-                  <div className="w-10 h-10 rounded-xl bg-[#EAF1EB] text-[#13382B] flex items-center justify-center flex-shrink-0">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-gray-400 uppercase font-semibold">Customer Care</p>
-                    <p className="text-xs sm:text-sm font-bold text-[#13382B]"> care@hydra24n.com</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#FAF8F5] border border-[#EDE8E1]">
-                  <div className="w-10 h-10 rounded-xl bg-[#EAF1EB] text-[#13382B] flex items-center justify-center flex-shrink-0">
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <div className="space-y-3">
-                    <div>
-                      <p className="text-[11px] text-gray-400 uppercase font-semibold">Corporate Office</p>
-                      <a
-                        href="https://www.google.com/maps/search/?api=1&query=Shop%20no%203%2C%20Sector%20-%2030E%2C%20Near%20Gazania%20Banquet%2C%20Rohtak%2C%20HR%20-%20124001%2C%20India"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs sm:text-sm font-bold text-[#13382B] hover:underline"
-                      >
-                        Shop no 3, Sector - 30E, Near Gazania Banquet, Rohtak, HR - 124001 (India)
-                      </a>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-gray-400 uppercase font-semibold">Branch Office</p>
-                      <a
-                        href="https://www.google.com/maps/search/?api=1&query=Plot%20no.%204270%2C%20Ghatikia%2C%20Kalinga%20nagar%2C%20Khorda%2C%20Odisha%20-%20751029"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs sm:text-sm font-bold text-[#13382B] hover:underline"
-                      >
-                        Plot no. 4270, Ghatikia, Kalinga nagar, Khorda, Odisha - 751029
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Response time badge */}
-              <div className="p-4 rounded-xl bg-[#EAF1EB] text-xs text-[#2E6B48] flex items-center gap-2 font-medium">
-                <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                <span>Our advisors reply within 24 business hours.</span>
-              </div>
-            </div>
-
-            {/* ── Right: Web3Forms Contact Form ────────────────────── */}
-            <div className="lg:col-span-7 bg-[#FAF8F5] p-6 sm:p-10 rounded-2xl border border-[#EDE8E1] flex flex-col justify-between">
-              <form onSubmit={handleSubmit} className="space-y-4">
-
-                {/* Honeypot — hidden from humans, traps bots */}
-                <input type="checkbox" name="botcheck" className="hidden" aria-hidden="true" />
-
-                {/* Name */}
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Your Name *
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <label htmlFor="cEmail" className={LABEL}>
+                    Email *
                   </label>
                   <input
-                    type="text"
-                    name="name"
+                    id="cEmail"
+                    type="email"
+                    name="email"
                     required
-                    placeholder="e.g. Sneha Patel"
-                    value={formData.name}
+                    placeholder="e.g. sneha@example.com"
+                    value={formData.email}
                     onChange={handleChange}
-                    className="w-full px-4 py-2.5 text-xs bg-white border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] transition-colors"
+                    className={inputClass}
                   />
                 </div>
-
-                {/* Email + Phone */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Your Email *
-                    </label>
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      placeholder="e.g. sneha@example.com"
-                      value={formData.email}
-                      onChange={handleChange}
-                      className="w-full px-4 py-2.5 text-xs bg-white border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] transition-colors"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Phone Number (Optional)
-                    </label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      placeholder="e.g. +91 98765 00000"
-                      value={formData.phone}
-                      onChange={handleChange}
-                      className="w-full px-4 py-2.5 text-xs bg-white border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] transition-colors"
-                    />
-                  </div>
-                </div>
-
-                {/* Subject */}
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Subject / Concern *
+                <div className="grid gap-1.5">
+                  <label htmlFor="cPhone" className={LABEL}>
+                    Mobile number
                   </label>
                   <input
-                    type="text"
-                    name="subject"
-                    required
-                    placeholder="e.g. Skincare routine recommendation for dry skin"
-                    value={formData.subject}
+                    id="cPhone"
+                    type="tel"
+                    name="phone"
+                    placeholder="+91"
+                    value={formData.phone}
                     onChange={handleChange}
-                    className="w-full px-4 py-2.5 text-xs bg-white border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] transition-colors"
+                    className={inputClass}
                   />
                 </div>
+              </div>
 
-                {/* Message */}
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Your Message *
-                  </label>
-                  <textarea
-                    rows={4}
-                    name="message"
-                    required
-                    placeholder="Please write your questions or feedback..."
-                    value={formData.message}
-                    onChange={handleChange}
-                    className="w-full px-4 py-2.5 text-xs bg-white border border-[#EDE8E1] rounded-xl focus:outline-none focus:border-[#13382B] transition-colors resize-none"
-                  />
+              <div className="grid gap-1.5">
+                <label htmlFor="cSubject" className={LABEL}>
+                  Subject / Concern *
+                </label>
+                <input
+                  id="cSubject"
+                  type="text"
+                  name="subject"
+                  required
+                  placeholder="e.g. Skincare routine recommendation"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="grid gap-1.5">
+                <label htmlFor="cMsg" className={LABEL}>
+                  Message *
+                </label>
+                <textarea
+                  id="cMsg"
+                  rows={4}
+                  name="message"
+                  required
+                  placeholder="Write your questions or feedback…"
+                  value={formData.message}
+                  onChange={handleChange}
+                  className={`${inputClass} min-h-[120px] resize-y`}
+                />
+              </div>
+
+              {successMessage && (
+                <div className="flex items-start gap-2.5 rounded-[6px] border border-[#0b0b0b] bg-white p-4 text-[14px]">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{successMessage}</span>
                 </div>
+              )}
 
-                {/* Success alert */}
-                {successMessage && (
-                  <div className="p-3 bg-[#EAF1EB] text-[#2E6B48] rounded-xl text-xs font-medium flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                    <span>{successMessage}</span>
-                  </div>
-                )}
+              {errorMessage && (
+                <div className="rounded-[6px] border border-red-300 bg-red-50 p-4 text-[14px] text-red-700">
+                  {errorMessage}
+                </div>
+              )}
 
-                {/* Error alert */}
-                {errorMessage && (
-                  <div className="p-3 bg-red-50 text-red-600 rounded-xl text-xs font-medium">
-                    {errorMessage}
-                  </div>
-                )}
-
-                {/* Submit */}
+              <div className="pt-1">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 bg-[#13382B] text-white rounded-full text-xs font-bold tracking-wider hover:bg-[#1E4D3B] active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
+                  className={`${TECH} inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[10px] border border-[#0b0b0b] bg-[#0b0b0b] px-7 text-[13px] font-semibold uppercase tracking-[0.08em] text-white transition-colors hover:bg-transparent hover:text-[#0b0b0b] disabled:opacity-50 sm:w-auto`}
                 >
-                  <span>{loading ? 'SENDING INQUIRY...' : 'SEND MESSAGE'}</span>
-                  {!loading && <ArrowRight className="w-3.5 h-3.5" />}
+                  {loading ? 'Sending message…' : 'Send message'}
                 </button>
-
-           
-              </form>
-            </div>
-
+              </div>
+            </form>
           </div>
         </div>
       </section>
 
-      {/* ── FREQUENTLY ASKED QUESTIONS ────────────────────────────────── */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        <h2 className="font-serif text-2xl font-bold text-[#13382B] text-center mb-8">
-          Frequently Asked Questions
-        </h2>
-        <div className="space-y-3">
-          {faqs.map((faq, idx) => (
-            <div
-              key={idx}
-              className="bg-white rounded-2xl border border-[#EDE8E1] overflow-hidden shadow-sm transition-all"
+      {/* 3. FAQ SECTION (matching AboutPage's 5W2H two-column rhythm) */}
+      <section className={`${WRAP} border-t border-[#e6e6e6] pb-24 pt-14`}>
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(180px,1fr)_minmax(0,2.2fr)] md:gap-[4vw]">
+          <div>
+            <p className={`${LABEL} m-0`}>Common questions</p>
+            <h2
+              className={`${HEAD} mb-0 mt-2 text-[clamp(28px,3vw,44px)] font-normal uppercase leading-none`}
             >
-              <button
-                type="button"
-                onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                className="w-full px-6 py-4 flex items-center justify-between text-left"
-              >
-                <span className="font-serif text-sm font-bold text-[#13382B]">{faq.q}</span>
-                {openFaq === idx ? (
-                  <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                )}
-              </button>
-              {openFaq === idx && (
-                <div className="px-6 pb-5 pt-2 text-xs text-gray-600 leading-relaxed border-t border-gray-100">
-                  {faq.a}
+              FAQ
+            </h2>
+          </div>
+
+          <div className="border-t border-[#0b0b0b]">
+            {faqs.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={idx} className="border-b border-[#e6e6e6]">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-4 py-5 text-left"
+                  >
+                    <span className={`${TECH} text-[17px] font-medium leading-[1.35]`}>
+                      {faq.q}
+                    </span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#e6e6e6]">
+                      {isOpen ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <p className="m-0 max-w-[62ch] pb-6 text-[16px] leading-[1.65] text-[#6b6b6b]">
+                      {faq.a}
+                    </p>
+                  )}
                 </div>
-              )}
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </div>
       </section>
     </div>
   );
 };
+
+export default ContactPage;

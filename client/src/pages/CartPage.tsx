@@ -62,7 +62,7 @@ export const CartPage: React.FC = () => {
         </p>
         <Link
           to="/shop"
-          className="mt-8 inline-flex items-center gap-2 px-8 py-3.5 bg-[#13382B] text-white rounded-full text-xs font-semibold hover:bg-[#1E4D3B] transition-colors shadow-md"
+          className="mt-8 inline-flex items-center gap-2 px-8 py-3.5 bg-[#85CED1] text-[#0C241B] rounded-full text-xs font-semibold hover:bg-[#6FBEC2] transition-colors shadow-md"
         >
           <span>Discover Products</span>
           <ArrowRight className="w-4 h-4" />
@@ -231,7 +231,7 @@ export const CartPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={couponLoading}
-                      className="px-4 py-2 bg-[#13382B] text-white text-xs font-semibold rounded-xl hover:bg-[#1E4D3B] disabled:opacity-50"
+                      className="px-4 py-2 bg-[#85CED1] text-[#0C241B] text-xs font-semibold rounded-xl hover:bg-[#6FBEC2] disabled:opacity-50"
                     >
                       {couponLoading ? '...' : 'Apply'}
                     </button>
@@ -274,7 +274,7 @@ export const CartPage: React.FC = () => {
 
               <button
                 onClick={() => navigate('/checkout')}
-                className="w-full py-3.5 bg-[#13382B] text-white rounded-full text-xs font-bold tracking-wider hover:bg-[#1E4D3B] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#13382B]/20"
+                className="w-full py-3.5 bg-[#85CED1] text-[#0C241B] rounded-full text-xs font-bold tracking-wider hover:bg-[#6FBEC2] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#13382B]/20"
               >
                 <span>PROCEED TO CHECKOUT</span>
                 <ArrowRight className="w-4 h-4" />

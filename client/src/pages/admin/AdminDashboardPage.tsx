@@ -96,7 +96,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
         <Link
           to="/admin/products"
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#13382B] text-white rounded-xl text-xs font-semibold hover:bg-[#1E4D3B] transition-colors shadow-sm self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#85CED1] text-[#0C241B] rounded-xl text-xs font-semibold hover:bg-[#6FBEC2] transition-colors shadow-sm self-start sm:self-auto"
         >
           <span>Manage Products</span>
           <ArrowRight className="w-3.5 h-3.5" />

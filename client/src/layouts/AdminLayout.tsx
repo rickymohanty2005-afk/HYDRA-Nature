@@ -17,20 +17,28 @@ import {
   Menu,
   X,
   Receipt,
+  Boxes,
+  Sun,
+  Moon,
 } from 'lucide-react';
 
 import { useAppDispatch, useAppSelector } from '../store';
 import { logoutUser } from '../store/authSlice';
+import { useTheme } from '../utils/theme';
 
 export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const { user, isAuthenticated, loading } = useAppSelector((state) => state.auth);
+  const { isDark, toggle: toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Protected route check
-  if (!loading && (!isAuthenticated || user?.role !== 'admin')) {
+  // Protected route check (allows admin and sales_manager)
+  const isStaff = user?.role === 'admin' || user?.role === 'sales_manager';
+  const isSalesManager = user?.role === 'sales_manager';
+
+  if (!loading && (!isAuthenticated || !isStaff)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5] p-4">
         <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full text-center border border-[#EDE8E1]">
@@ -44,7 +52,7 @@ export const AdminLayout: React.FC = () => {
           <div className="mt-6 flex flex-col gap-2">
             <Link
               to="/auth"
-              className="py-2.5 bg-[#13382B] text-white rounded-xl text-xs font-semibold hover:bg-[#1E4D3B] transition-colors"
+              className="py-2.5 bg-[#85CED1] text-[#0C241B] rounded-xl text-xs font-semibold hover:bg-[#6FBEC2] transition-colors"
             >
               Sign In as Administrator
             </Link>
@@ -65,20 +73,34 @@ export const AdminLayout: React.FC = () => {
     navigate('/auth');
   };
 
-  const navItems = [
-    { name: 'Overview', path: '/admin', icon: LayoutDashboard, exact: true },
-    { name: 'Products', path: '/admin/products', icon: Package },
-    { name: 'Orders', path: '/admin/orders', icon: ShoppingBag },
-    { name: 'Customers', path: '/admin/customers', icon: Users },
-    { name: 'Product Reviews', path: '/admin/reviews', icon: MessageSquare },
-    { name: 'Careers & Hiring', path: '/admin/careers', icon: Briefcase },
-    { name: 'Coupons & Promos', path: '/admin/coupons', icon: Tag },
-     { name: 'Store Visit Invoices', path: '/admin/visit-invoices', icon: Receipt },
-  ];
+  const navItems = isSalesManager
+    ? [
+        {
+          name: user?.assignedStoreNo
+            ? `Store ${user.assignedStoreNo} Dashboard`
+            : 'Sales Manager Dashboard',
+          path: '/admin/sales-portal',
+          icon: Receipt,
+          exact: false,
+        },
+      ]
+    : [
+        { name: 'Overview', path: '/admin', icon: LayoutDashboard, exact: true },
+        { name: 'Online Products', path: '/admin/products', icon: Package },
+        { name: 'Stock Management', path: '/admin/stock', icon: Boxes },
+        { name: 'Orders', path: '/admin/orders', icon: ShoppingBag },
+        { name: 'Customers', path: '/admin/customers', icon: Users },
+        { name: 'Product Reviews', path: '/admin/reviews', icon: MessageSquare },
+        { name: 'Careers & Hiring', path: '/admin/careers', icon: Briefcase },
+        { name: 'Coupons & Promos', path: '/admin/coupons', icon: Tag },
+      ];
+
+  const activeItem =
+    navItems.find((n) => !n.exact && location.pathname.startsWith(n.path)) || navItems[0];
+  const initial = (user?.name || 'A').trim().charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F4F6F5] flex">
-      {/* Mobile Sidebar Overlay */}
+    <div className="admin-shell flex min-h-screen bg-[#F4F7F7] dark:bg-[#0e1512]">
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
@@ -88,29 +110,33 @@ export const AdminLayout: React.FC = () => {
 
       {/* Admin Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-[#13382B] text-white flex flex-col justify-between transition-transform duration-300 ${
+        className={`fixed left-0 top-0 z-50 flex h-screen w-64 flex-col justify-between border-r border-[#E3EAEA] bg-white transition-transform duration-300 dark:border-[#2a3830] dark:bg-[#16201b] lg:sticky ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div>
-          {/* Brand Logo Header */}
-          <div className="p-6 border-b border-[#22503E] flex items-center justify-between">
-            <div>
-              <h2 className="font-serif text-lg font-bold text-[#C5A880]">Hydra Management</h2>
-              <span className="text-[10px] uppercase tracking-widest text-[#C5A880] font-semibold mt-1 block">
-                Control Center
+        <div className="min-h-0 flex-1">
+          <div className="flex items-center justify-between border-b border-[#E3EAEA] px-6 py-5 dark:border-[#2a3830]">
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/home/Logo.png"
+                alt="Hydra"
+                className="h-7 w-auto object-contain [filter:brightness(0)] dark:[filter:brightness(0)_invert(1)]"
+              />
+              <span className="admin-label border-l border-[#E3EAEA] pl-3 text-[10px] text-[#6b6b6b] dark:border-[#2a3830] dark:text-[#9db0a6]">
+                {isSalesManager ? 'Sales Manager' : 'Admin'}
               </span>
             </div>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="lg:hidden text-gray-400 hover:text-white"
+              className="rounded-lg p-1.5 text-[#6b6b6b] transition-colors hover:bg-[#F4F7F7] hover:text-[#0b0b0b] dark:text-[#9db0a6] dark:hover:bg-[#1b2620] dark:hover:text-[#e8edea] lg:hidden"
+              aria-label="Close menu"
             >
-              <X className="w-5 h-5" />
+              <X className="h-5 w-5" strokeWidth={1.5} />
             </button>
           </div>
 
-          {/* Navigation Items */}
-          <nav className="p-4 space-y-1 overflow-y-auto max-h-[calc(100vh-190px)]">
+          <nav className="max-h-[calc(100vh-200px)] space-y-1 overflow-y-auto p-4">
+            <p className="admin-label px-3 pb-2 pt-1 text-[10px] text-[#9aa5a5]">Menu</p>
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = item.exact
@@ -122,13 +148,13 @@ export const AdminLayout: React.FC = () => {
                   key={item.name}
                   to={item.path}
                   onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
+                  className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition-all ${
                     isActive
-                      ? 'bg-[#C5A880] text-[#13382B] font-bold shadow-md'
-                      : 'text-[#CCDED2] hover:bg-[#1E4D3B] hover:text-white'
+                      ? 'bg-[#0b0b0b] font-medium text-white shadow-sm'
+                      : 'text-[#3d4a4a] hover:bg-[#85CED1]/15 hover:text-[#0b0b0b] dark:text-[#c9d3cd] dark:hover:text-[#e8edea]'
                   }`}
                 >
-                  <Icon className="w-4 h-4 flex-shrink-0" />
+                  <Icon className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.5} />
                   <span>{item.name}</span>
                 </Link>
               );
@@ -136,62 +162,71 @@ export const AdminLayout: React.FC = () => {
           </nav>
         </div>
 
-        {/* Bottom User Profile & Back to Store */}
-        <div className="p-4 border-t border-[#22503E] space-y-2">
+        <div className="space-y-3 border-t border-[#E3EAEA] p-4 dark:border-[#2a3830]">
           <Link
             to="/"
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs text-[#A2B997] hover:bg-[#1E4D3B] hover:text-white transition-colors"
+            className="flex items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] text-[#3d4a4a] transition-colors hover:bg-[#85CED1]/15 hover:text-[#0b0b0b] dark:text-[#c9d3cd] dark:hover:text-[#e8edea]"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
             <span>Return to Store</span>
           </Link>
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#22503E]/50 px-2">
-            <div className="truncate">
-              <p className="text-xs font-semibold text-white truncate">{user?.name || 'Admin'}</p>
-              <p className="text-[10px] text-[#A2B997] truncate">{user?.email}</p>
+          <div className="flex items-center gap-3 rounded-xl bg-[#F4F7F7] p-2.5 dark:bg-[#1b2620]">
+            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#0b0b0b] text-sm font-medium text-white">
+              {initial}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-medium text-[#0b0b0b]">{user?.name || 'Admin'}</p>
+              <p className="truncate text-[11px] text-[#6b6b6b]">{user?.email}</p>
             </div>
             <button
               onClick={handleLogout}
               title="Sign Out"
-              className="p-1.5 text-gray-400 hover:text-red-400 rounded-lg hover:bg-[#1E4D3B] transition-colors"
+              aria-label="Sign Out"
+              className="rounded-lg p-1.5 text-[#6b6b6b] transition-colors hover:bg-white hover:text-red-600 dark:hover:bg-[#16201b]"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="h-4 w-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 bg-white border-b border-[#EDE8E1] px-4 sm:px-8 py-3.5 flex items-center justify-between shadow-sm">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E3EAEA] bg-white/90 px-4 py-3.5 backdrop-blur-md dark:border-[#2a3830] dark:bg-[#16201b]/90 sm:px-8">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-1.5 text-gray-600 hover:text-black rounded-lg hover:bg-gray-100"
+              className="rounded-lg p-2 text-[#3d4a4a] hover:bg-[#F4F7F7] dark:text-[#c9d3cd] dark:hover:bg-[#1b2620] lg:hidden"
+              aria-label="Open menu"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="h-5 w-5" strokeWidth={1.5} />
             </button>
-            <h1 className="font-serif text-lg font-bold text-[#13382B]">
-              Hydra Executive Management
-            </h1>
+            <div>
+              <p className="admin-label text-[10px] text-[#9aa5a5]">Hydra Control Center</p>
+              <h1 className="font-serif text-[20px] font-normal leading-tight text-[#0b0b0b]">
+                {activeItem.name}
+              </h1>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4">
-           
-            <div className="w-8 h-8 rounded-full overflow-hidden bg-white border border-[#C5A880] shadow-sm flex items-center justify-center">
-              <img loading="lazy" decoding="async"
-                src="/images/home/Logo.png"
-                alt="Hydra logo"
-                className="w-full h-full object-cover"
-              />
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E3EAEA] bg-[#F4F7F7] text-[#0b0b0b] transition-colors hover:border-[#0b0b0b] dark:border-[#2a3830] dark:bg-[#1b2620] dark:text-[#e8edea] dark:hover:border-[#e8edea]"
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0b0b0b] text-sm font-medium text-white">
+              {initial}
             </div>
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="p-4 sm:p-8 flex-1 overflow-x-hidden">
+        <main className="flex-1 overflow-x-hidden p-4 sm:p-8">
           <Outlet />
         </main>
       </div>

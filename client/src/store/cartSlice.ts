@@ -55,14 +55,22 @@ const initialState: CartState = {
 };
 
 const saveCartToStorage = (items: CartItem[]) => {
-  localStorage.setItem('hydra_cart', JSON.stringify(items));
+  try {
+    localStorage.setItem('hydra_cart', JSON.stringify(items));
+  } catch {
+    // Ignore storage quota / private-mode errors
+  }
 };
 
 const saveCouponToStorage = (code: string | null, discount: number) => {
-  if (code) {
-    localStorage.setItem('hydra_coupon', JSON.stringify({ code, discount }));
-  } else {
-    localStorage.removeItem('hydra_coupon');
+  try {
+    if (code) {
+      localStorage.setItem('hydra_coupon', JSON.stringify({ code, discount }));
+    } else {
+      localStorage.removeItem('hydra_coupon');
+    }
+  } catch {
+    // Ignore storage quota / private-mode errors
   }
 };
 
@@ -159,8 +167,12 @@ const cartSlice = createSlice({
       state.shippingFee = 0;
       state.tax = 0;
       state.total = 0;
-      localStorage.removeItem('hydra_cart');
-      localStorage.removeItem('hydra_coupon');
+      try {
+        localStorage.removeItem('hydra_cart');
+        localStorage.removeItem('hydra_coupon');
+      } catch {
+        // Ignore storage errors
+      }
     },
 
     toggleCartDrawer: (state, action: PayloadAction<boolean | undefined>) => {

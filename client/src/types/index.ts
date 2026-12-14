@@ -2,7 +2,10 @@ export interface User {
   _id: string;
   name: string;
   email: string;
-  role: 'customer' | 'admin';
+  role: 'customer' | 'admin' | 'sales_manager';
+  assignedStoreId?: string;
+  assignedStoreNo?: string;
+  assignedStoreName?: string;
   phone?: string;
   avatar?: string;
   addresses?: Address[];
@@ -23,6 +26,12 @@ export interface Address {
   label?: string;
 }
 
+export interface KeyActive {
+  name: string;
+  image: string;
+  subtitle?: string;
+}
+
 export interface Product {
   _id: string;
   name: string;
@@ -40,12 +49,15 @@ export interface Product {
   rating: number;
   reviewCount: number;
   ingredients: string[];
+  keyActives?: KeyActive[];
   keyBenefits: string[];
   howToUse: string[];
   size?: string;
   skinType?: string[];
   isBestSeller?: boolean;
   isFeatured?: boolean;
+  isCombo?: boolean;
+  comboItems?: string[];
   isActive?: boolean;
   createdAt: string;
   updatedAt?: string;

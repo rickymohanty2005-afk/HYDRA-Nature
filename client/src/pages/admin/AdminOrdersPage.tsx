@@ -467,7 +467,7 @@ export const AdminOrdersPage: React.FC = () => {
                 onClick={() => setFilter(s)}
                 className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-[#13382B] text-white shadow-sm'
+                    ? 'bg-[#85CED1] text-[#0C241B] shadow-sm'
                     : isAll
                     ? 'bg-white text-gray-600 border border-gray-200 hover:border-[#13382B]'
                     : `${meta.color} border ${meta.border} hover:opacity-90`
@@ -592,7 +592,7 @@ export const AdminOrdersPage: React.FC = () => {
                               onClick={() => handleDownloadInvoice(order)}
                               disabled={downloadingOrderId === order._id}
                               title={`Download Delivered Invoice #${order.orderNumber}`}
-                              className="p-1.5 bg-[#FAF8F5] hover:bg-[#13382B] text-[#13382B] hover:text-white rounded-lg transition-colors border border-gray-200 inline-flex items-center gap-1 disabled:opacity-50"
+                              className="p-1.5 bg-[#FAF8F5] hover:bg-[#85CED1] text-[#13382B] hover:text-[#0C241B] rounded-lg transition-colors border border-gray-200 inline-flex items-center gap-1 disabled:opacity-50"
                             >
                               <Download className={`w-3.5 h-3.5 ${downloadingOrderId === order._id ? 'animate-bounce' : ''}`} />
                             </button>
@@ -642,7 +642,7 @@ export const AdminOrdersPage: React.FC = () => {
                     type="button"
                     onClick={() => handleDownloadInvoice(selectedOrder)}
                     disabled={downloadingOrderId === selectedOrder._id}
-                    className="px-3.5 py-1.5 bg-[#FAF8F5] hover:bg-[#13382B] text-[#13382B] hover:text-white rounded-full text-xs font-semibold flex items-center gap-1.5 border border-[#EDE8E1] transition-all shadow-xs disabled:opacity-50"
+                    className="px-3.5 py-1.5 bg-[#FAF8F5] hover:bg-[#85CED1] text-[#13382B] hover:text-[#0C241B] rounded-full text-xs font-semibold flex items-center gap-1.5 border border-[#EDE8E1] transition-all shadow-xs disabled:opacity-50"
                     title="Official Tax Invoice (PDF)"
                   >
                     <Download className={`w-3.5 h-3.5 ${downloadingOrderId === selectedOrder._id ? 'animate-bounce' : ''}`} />
@@ -743,7 +743,7 @@ export const AdminOrdersPage: React.FC = () => {
                         className={`px-3.5 py-1.5 text-white rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-xs transition-all disabled:opacity-50 ${
                           nextStageForSelected === 'delivered'
                             ? 'bg-[#2E6B48] hover:bg-[#13382B]'
-                            : 'bg-[#13382B] hover:bg-[#1E4D3B]'
+                            : 'bg-[#85CED1] hover:bg-[#6FBEC2] !text-[#0C241B]'
                         }`}
                       >
                         {nextStageForSelected === 'delivered' && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -773,7 +773,7 @@ export const AdminOrdersPage: React.FC = () => {
                         type="button"
                         onClick={() => handleDownloadInvoice(selectedOrder)}
                         disabled={downloadingOrderId === selectedOrder._id}
-                        className="px-3 py-1 bg-[#13382B] hover:bg-[#1E4D3B] text-white rounded-full text-[11px] font-semibold flex items-center gap-1 shadow-xs disabled:opacity-50"
+                        className="px-3 py-1 bg-[#85CED1] hover:bg-[#6FBEC2] text-[#0C241B] rounded-full text-[11px] font-semibold flex items-center gap-1 shadow-xs disabled:opacity-50"
                       >
                         <Download className="w-3 h-3" />
                         <span>{downloadingOrderId === selectedOrder._id ? 'Downloading...' : 'Download Invoice'}</span>
@@ -819,7 +819,7 @@ export const AdminOrdersPage: React.FC = () => {
                       type="button"
                       onClick={() => handleAdvanceStatus(selectedOrder)}
                       disabled={updatingId === selectedOrder._id}
-                      className="w-full py-2.5 px-4 bg-[#13382B] hover:bg-[#1E4D3B] text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                      className="w-full py-2.5 px-4 bg-[#85CED1] hover:bg-[#6FBEC2] text-[#0C241B] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
                     >
                       <span>
                         {updatingId === selectedOrder._id

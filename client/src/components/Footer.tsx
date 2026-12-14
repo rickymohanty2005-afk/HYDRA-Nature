@@ -1,259 +1,294 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  BadgeCheck,
-  Banknote,
-  Facebook,
-  Headphones,
-  Instagram,
-  Linkedin,
-  ShieldCheck,
-  Truck,
-  Youtube,
-} from 'lucide-react';
 
-/*
-  Deep-ocean teal palette (from the sparkling water reference)
-  abyss  #031F26  darkest edge
-  deep   #06373F  base water
-  teal   #0B5560  mid water
-  glow   #1E9AA3  light shafts
-  spark  #6fe4e8  sparkle highlights
+/* ------------------------------------------------------------------
+   Hydra 24n footer, matched to the website prototype:
+   light grey background with soft dark blur blobs, frosted white
+   panels, black text.
+     [ 4 trust cards ]
+     [ Careers ] [ Logo + about + socials ] [ Get in touch ]
+     [ We accept + payment logos ]
+     © line                                   policy links
+   No phone numbers anywhere on the site: email and offices only.
+   Needs Tailwind 3.2+ (uses min-[…] variants).
+------------------------------------------------------------------- */
 
-  Text on this background:
-  primary    white
-  secondary  #D3EEEE  (body copy, links)
-  muted      #A9D4D6  (small print)
-*/
+const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
+const BODY = "font-['Plus_Jakarta_Sans',system-ui,-apple-system,'Segoe_UI',sans-serif]";
+const GLASS =
+  'rounded-2xl border border-[#0b0b0b]/10 bg-white/[0.55] shadow-[0_14px_34px_rgba(0,0,0,0.05)] backdrop-blur-[22px] backdrop-saturate-[1.2] dark:border-[#e8edea]/10 dark:bg-[#16201b]/75 dark:shadow-[0_14px_34px_rgba(0,0,0,0.35)]';
+const CARD_TITLE = `${HEAD} m-0 mb-5 text-[24px] font-normal uppercase leading-[1.1] tracking-[0.02em]`;
 
-const trustItems = [
-  { icon: Truck, title: 'Shipping across', subtitle: 'India' },
-  { icon: ShieldCheck, title: '100% secure', subtitle: 'Checkout' },
-  { icon: Headphones, title: 'Dedicated', subtitle: 'Customer support' },
-  { icon: BadgeCheck, title: 'Genuine', subtitle: 'Verified reviews' },
+/* Line icons from the prototype (24 × 24, drawn with currentColor) */
+const Icon: React.FC<{ children: React.ReactNode; className?: string; strokeWidth?: number }> = ({
+  children,
+  className = '',
+  strokeWidth = 1.6,
+}) => (
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    {children}
+  </svg>
+);
+
+const ICONS = {
+  truck: (
+    <>
+      <path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7z" />
+      <circle cx="6.5" cy="17" r="1.8" />
+      <circle cx="16.5" cy="17" r="1.8" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z" />
+      <path d="M9 12l2 2 4-4" />
+    </>
+  ),
+  headset: (
+    <>
+      <path d="M4 14v-2a8 8 0 0116 0v2" />
+      <rect x="3" y="13.5" width="4" height="6" rx="1.5" />
+      <rect x="17" y="13.5" width="4" height="6" rx="1.5" />
+    </>
+  ),
+  check: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M8.5 12.2l2.4 2.4 4.6-4.8" />
+    </>
+  ),
+  linkedin: <path d="M6 10v8M6 6.5v.2M10.5 18v-8M10.5 13.5c0-2 1.3-3.6 3.3-3.6s3.2 1.4 3.2 3.6V18" />,
+  facebook: <path d="M14.5 4.5h-1.8A3.2 3.2 0 009.5 7.7V20M7.5 11h6.5" />,
+  instagram: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="4.5" />
+      <circle cx="12" cy="12" r="3.6" />
+      <path d="M16.8 7.2v.1" />
+    </>
+  ),
+  youtube: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="3.5" />
+      <path d="M10.5 9.6v4.8l4-2.4z" />
+    </>
+  ),
+};
+
+/* ------------------------------ Content ------------------------------ */
+
+const trustItems: { icon: keyof typeof ICONS; title: string; subtitle: string }[] = [
+  { icon: 'truck', title: 'Shipping across', subtitle: 'India' },
+  { icon: 'shield', title: '100% secure', subtitle: 'Checkout' },
+  { icon: 'headset', title: 'Dedicated', subtitle: 'Customer support' },
+  { icon: 'check', title: 'Genuine', subtitle: 'Verified reviews' },
+];
+
+const socialLinks: { href: string; label: string; icon: keyof typeof ICONS }[] = [
+  { href: 'https://linkedin.com', label: 'LinkedIn', icon: 'linkedin' },
+  { href: 'https://share.google/EVvTaNy0JJHQrcBSc', label: 'Facebook', icon: 'facebook' },
+  { href: 'https://www.instagram.com/hydra24n?xtok=ZDB5MHNxZm9pdmEz', label: 'Instagram', icon: 'instagram' },
+  { href: 'https://youtube.com/@hydra24n?si=JfSpDw6Z4-sw432J', label: 'YouTube', icon: 'youtube' },
+];
+
+const EMAIL = 'care@hydra24n.com';
+
+const offices = [
+  {
+    label: 'Corporate office',
+    address: 'Shop no 3, Sector - 30E, Near Gazania Banquet, Rohtak, HR - 124001 (India)',
+  },
+  {
+    label: 'Branch office',
+    address: 'Plot no. 4270, Ghatikia, Kalinga nagar, Khorda, Odisha - 751029',
+  },
 ];
 
 const paymentMethods = [
-  { name: 'Razorpay', image: '/images/payments/razorpay.png', alt: 'Razorpay Secure Payment' },
-  { name: 'VISA', image: '/images/payments/visa.png', alt: 'VISA Card' },
-  { name: 'Maestro', image: '/images/payments/maestro.png', alt: 'Mastercard & Maestro Card' },
-  { name: 'PhonePe', image: '/images/payments/phonepe.png', alt: 'PhonePe UPI' },
-  { name: 'Google Pay', image: '/images/payments/gpay.png', alt: 'Google Pay (GPay)' },
+  { name: 'Razorpay', image: '/images/payments/razorpay.png', alt: 'Razorpay' },
+  { name: 'VISA', image: '/images/payments/visa.png', alt: 'Visa' },
+  { name: 'Maestro', image: '/images/payments/maestro.png', alt: 'Maestro' },
+  { name: 'PhonePe', image: '/images/payments/phonepe.png', alt: 'PhonePe' },
+  { name: 'Google Pay', image: '/images/payments/gpay.png', alt: 'Google Pay' },
 ];
 
-const socialLinks = [
-  { href: 'https://linkedin.com', label: 'LinkedIn', icon: Linkedin },
-  { href: 'https://share.google/EVvTaNy0JJHQrcBSc', label: 'Facebook', icon: Facebook },
-  { href: 'https://www.instagram.com/hydra24n?xtok=ZDB5MHNxZm9pdmEz', label: 'Instagram', icon: Instagram },
-  { href: 'https://youtube.com/@hydra24n?si=JfSpDw6Z4-sw432J', label: 'YouTube', icon: Youtube },
+const policies = [
+  { to: '/privacy', label: 'Privacy Policy' },
+  { to: '/shipping', label: 'Shipping Policy' },
+  { to: '/returns', label: 'Return and Refund Policy' },
+  { to: '/terms', label: 'Terms and Conditions' },
 ];
 
-const contactItems = [
-  { label: 'Email', value: 'care@hydra24n.com', href: 'mailto:care@hydra24n.com' },
-  { label: 'Phone', value: '+91 81179 69889', href: 'tel:+918117969889' },
-  {
-    label: 'Corporate Office',
-    value: 'Shop no 3, Sector - 30E, Near Gazania Banquet, Rohtak, HR - 124001 (India)',
-  },
-  {
-    label: 'Branch Office',
-    value: 'Plot no. 4270, Ghatikia, Kalinga nagar, Khorda, Odisha - 751029',
-  },
-];
-
-// Scattered light sparkles on the water surface
-const sparkles =
-  'radial-gradient(2px 2px at 8% 12%, rgba(190,250,252,0.9), transparent 60%),' +
-  'radial-gradient(3px 3px at 22% 6%, rgba(160,240,245,0.8), transparent 60%),' +
-  'radial-gradient(2px 2px at 41% 9%, rgba(200,252,255,0.9), transparent 60%),' +
-  'radial-gradient(3px 3px at 57% 4%, rgba(170,245,250,0.85), transparent 60%),' +
-  'radial-gradient(2px 2px at 66% 14%, rgba(200,252,255,0.8), transparent 60%),' +
-  'radial-gradient(4px 4px at 78% 7%, rgba(180,248,252,0.9), transparent 60%),' +
-  'radial-gradient(2px 2px at 88% 18%, rgba(200,252,255,0.85), transparent 60%),' +
-  'radial-gradient(3px 3px at 95% 5%, rgba(170,245,250,0.8), transparent 60%),' +
-  'radial-gradient(2px 2px at 3% 48%, rgba(170,245,250,0.6), transparent 60%),' +
-  'radial-gradient(2px 2px at 97% 42%, rgba(170,245,250,0.6), transparent 60%),' +
-  'radial-gradient(2px 2px at 14% 88%, rgba(240,200,190,0.45), transparent 60%),' +
-  'radial-gradient(2px 2px at 52% 94%, rgba(240,200,190,0.4), transparent 60%),' +
-  'radial-gradient(2px 2px at 86% 90%, rgba(240,200,190,0.45), transparent 60%)';
+/* ------------------------------- Footer ------------------------------- */
 
 export const Footer: React.FC = () => {
-  const cardClass =
-    'rounded-2xl border border-white/15 bg-white/[0.07] p-8 shadow-[0_20px_50px_-20px_rgba(2,20,25,0.8)] backdrop-blur-xl';
-  const policyLinkClass = 'text-sm text-[#D3EEEE] hover:text-white transition-colors';
-
   return (
-    <footer className="relative isolate overflow-hidden bg-[#06373F] text-white pt-20 pb-8">
-      {/* ---------- Background: deep sparkling water ---------- */}
-      <div
-        className="absolute inset-0 -z-30"
-        style={{
-          background:
-            'radial-gradient(ellipse 70% 45% at 50% -5%, #1E9AA3 0%, rgba(30,154,163,0) 70%),' +
-            'radial-gradient(ellipse 45% 40% at 85% 10%, rgba(64,190,198,0.55) 0%, rgba(64,190,198,0) 70%),' +
-            'radial-gradient(ellipse 50% 50% at 10% 40%, rgba(11,85,96,0.9) 0%, rgba(11,85,96,0) 70%),' +
-            'linear-gradient(180deg, #0B5560 0%, #06373F 45%, #031F26 100%)',
-        }}
+    <footer
+      className={`${BODY} relative isolate overflow-hidden border-t border-[#e6e6e6] bg-[#f7f7f5] px-[max(4vw,16px)] pb-24 pt-11 text-[#0b0b0b] dark:border-[#2a3830] dark:bg-[#0e1512] dark:text-[#e8edea] min-[641px]:pb-[30px]`}
+    >
+      {/* Soft dark blobs behind the frosted panels */}
+      <span
         aria-hidden="true"
+        className="pointer-events-none absolute -left-[10vw] -top-[14vw] -z-10 h-[38vw] w-[38vw] rounded-full bg-[#0b0b0b] opacity-[0.09] blur-[70px] dark:bg-[#85CED1] dark:opacity-[0.07]"
       />
-      <div className="absolute inset-0 -z-20 opacity-90" style={{ background: sparkles }} aria-hidden="true" />
-      {/* Soft caustic glows */}
-      <div
-        className="absolute -top-32 left-1/4 -z-20 h-[280px] w-[520px] rounded-full bg-[#7FE6EA]/20 blur-3xl"
+      <span
         aria-hidden="true"
+        className="pointer-events-none absolute -right-[6vw] top-[18%] -z-10 h-[30vw] w-[30vw] rounded-full bg-[#0b0b0b] opacity-[0.07] blur-[70px] dark:bg-[#85CED1] dark:opacity-[0.05]"
       />
-      <div
-        className="absolute -bottom-32 right-0 -z-20 h-[260px] w-[480px] rounded-full bg-[#C98F86]/10 blur-3xl"
+      <span
         aria-hidden="true"
-      />
-      {/* Edge vignette keeps the cards readable */}
-      <div
-        className="absolute inset-0 -z-10"
-        style={{ background: 'radial-gradient(ellipse at center, transparent 40%, rgba(3,31,38,0.55) 100%)' }}
-        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-[16vw] left-[28%] -z-10 h-[26vw] w-[44vw] rounded-full bg-[#0b0b0b] opacity-[0.08] blur-[70px] dark:bg-[#85CED1] dark:opacity-[0.06]"
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* ---------- Trust strip ---------- */}
-        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pb-10">
-          {trustItems.map(({ icon: Icon, title, subtitle }) => (
-            <li
-              key={title}
-              className="group flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-4 backdrop-blur-xl shadow-[0_12px_30px_-16px_rgba(2,20,25,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/[0.12] hover:border-white/30"
-            >
-              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white text-[#031F26] shadow-md transition-transform duration-300 group-hover:scale-105">
-                <Icon className="h-5 w-5" strokeWidth={2} />
+      <div className="mx-auto max-w-[1216px]">
+        {/* Trust cards */}
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 p-0">
+          {trustItems.map(({ icon, title, subtitle }) => (
+            <li key={title} className={`${GLASS} flex min-h-[78px] items-center gap-3.5 px-[18px] py-4`}>
+              <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[#0b0b0b] text-white">
+                <Icon className="h-[19px] w-[19px]">{ICONS[icon]}</Icon>
               </span>
-              <span className="leading-tight">
-                <span className="block text-sm font-bold text-white">{title}</span>
-                <span className="block text-xs text-[#D3EEEE]">{subtitle}</span>
+              <span>
+                <b className="block text-[15px] font-bold leading-[1.25] tracking-[-0.01em]">{title}</b>
+                <span className="text-[13px] font-medium text-[#6b6b6b]">{subtitle}</span>
               </span>
             </li>
           ))}
         </ul>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-10">
-          {/* ---------- Brand ---------- */}
-          <div className={`${cardClass} lg:col-span-4 flex flex-col`}>
-            <Link to="/" className="inline-flex" aria-label="Hydra home">
-              <img loading="lazy" decoding="async"
+        {/* Careers · Brand · Get in touch */}
+        <div className="mt-5 grid grid-cols-1 items-stretch gap-5 min-[641px]:grid-cols-2 min-[1001px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.25fr)]">
+          {/* Careers (left) */}
+          <div className={`${GLASS} p-6 min-[641px]:p-8`}>
+            <h3 className={CARD_TITLE}>Careers</h3>
+            <Link
+              to="/career"
+              className="inline-flex min-h-[46px] items-center gap-2.5 rounded-[10px] bg-[#0b0b0b] px-[22px] py-[13px] text-[14px] font-bold text-white no-underline"
+            >
+              Apply For Jobs
+              <Icon className="h-[15px] w-[15px]" strokeWidth={2}>
+                <path d="M5 12h13M13 7l5 5-5 5" />
+              </Icon>
+            </Link>
+            <p className="m-0 mt-[18px] text-[15.5px] font-medium leading-[1.55]">
+              Passionate about skincare? Join our growing team and build your future with us.
+            </p>
+          </div>
+
+          {/* Brand (centre; first on tablet and phone) */}
+          <div
+            className={`${GLASS} order-first flex flex-col items-center p-6 text-center min-[641px]:col-span-2 min-[641px]:p-8 min-[1001px]:order-none min-[1001px]:col-span-1`}
+          >
+            <Link to="/" aria-label="Hydra 24n home" className="inline-flex">
+              <img
                 src="/images/home/Logo.png"
-                alt="Hydra Professional Beauty"
-                className="h-auto w-44 object-contain [filter:brightness(0)_invert(1)] sm:w-52"
+                alt="Hydra 24n Professional Beauty"
+                loading="lazy"
+                decoding="async"
+                className="h-[120px] w-[210px] object-contain [filter:brightness(0)] dark:[filter:brightness(0)_invert(1)]"
               />
             </Link>
-            <p className="mt-6 text-[15px] leading-relaxed text-white/95 max-w-sm">
-              We don't just manufacture products, we create confidence and serve solutions through innovation,
-              care, quality, and excellence in every drop
+            <p className="m-0 mt-[18px] max-w-[34ch] text-[15.5px] font-medium leading-[1.55]">
+              We don't just manufacture products, we create confidence and serve solutions through innovation, care,
+              quality, and excellence in every drop
             </p>
-            <div className="mt-8 flex items-center gap-4">
-              {socialLinks.map(({ href, label, icon: Icon }) => (
+            <div className="mt-[26px] flex flex-wrap justify-center gap-3">
+              {socialLinks.map(({ href, label, icon }) => (
                 <a
                   key={label}
                   href={href}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   aria-label={label}
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#031F26] shadow-md transition-transform hover:-translate-y-0.5 hover:scale-105"
+                  className="grid h-[46px] w-[46px] place-items-center rounded-full border border-[#0b0b0b]/[0.14] bg-white text-[#0b0b0b] transition-colors duration-200 hover:bg-[#0b0b0b] hover:text-white dark:border-[#e8edea]/15 dark:bg-[#1b2620] dark:text-[#e8edea] dark:hover:bg-[#e8edea] dark:hover:text-[#0e1512]"
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-[18px] w-[18px]">{ICONS[icon]}</Icon>
                 </a>
               ))}
             </div>
           </div>
 
-          {/* ---------- Careers ---------- */}
-          <div className={`${cardClass} lg:col-span-3 flex flex-col`}>
-            <h4 className="text-2xl font-bold tracking-wide text-white">Careers</h4>
-            <Link
-              to="/career"
-              className="mt-6 inline-flex w-fit items-center gap-2 rounded-md bg-white px-6 py-3 text-sm font-bold text-[#031F26] shadow-md transition-colors hover:bg-[#E3F7F7]"
-            >
-              Apply For Jobs
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <p className="mt-6 text-[15px] leading-relaxed text-[#D3EEEE]">
-              Passionate about skincare? Join our growing team and build your future with us.
-            </p>
-           
-          </div>
-
-          {/* ---------- Get In Touch ---------- */}
-          <div className={`${cardClass} md:col-span-2 lg:col-span-5`}>
-            <h4 className="text-2xl font-bold tracking-wide text-white">Get In Touch</h4>
-            <dl className="mt-6 space-y-5">
-              {contactItems.map(({ label, value, href }) => (
-                <div key={label}>
-                  <dt className="text-[15px] font-bold text-white">{label}:</dt>
-                  <dd className="mt-1 text-[15px] leading-relaxed text-[#D3EEEE]">
-                    {href ? (
-                      <a href={href} className="hover:text-white transition-colors">
-                        {value}
-                      </a>
-                    ) : (
-                      value
-                    )}
+          {/* Get in touch (right) */}
+          <div className={`${GLASS} p-6 min-[641px]:p-8`}>
+            <h3 className={CARD_TITLE}>Get In Touch</h3>
+            <dl className="m-0">
+              <dt className="text-[14px] font-bold">Email</dt>
+              <dd className="mb-[18px] ml-0 mt-1.5 text-[15px] font-medium leading-[1.55] text-[#3c3c3c] dark:text-[#b8c7be]">
+                <a
+                  href={`mailto:${EMAIL}`}
+                  className="border-b border-[#e6e6e6] text-inherit no-underline [overflow-wrap:anywhere] hover:border-[#0b0b0b] dark:border-[#2a3830] dark:hover:border-[#e8edea]"
+                >
+                  {EMAIL}
+                </a>
+              </dd>
+              {offices.map((o, i) => (
+                <React.Fragment key={o.label}>
+                  <dt className="text-[14px] font-bold">{o.label}</dt>
+                  <dd
+                    className={`ml-0 mt-1.5 text-[15px] font-medium leading-[1.55] text-[#3c3c3c] dark:text-[#b8c7be] ${
+                      i === offices.length - 1 ? 'mb-0' : 'mb-[18px]'
+                    }`}
+                  >
+                    {o.address}
                   </dd>
-                </div>
+                </React.Fragment>
               ))}
             </dl>
           </div>
         </div>
 
-        {/* ---------- Payments ---------- */}
-        <div className="mt-10 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-8 border-t border-white/10 pt-8">
-          <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-start lg:gap-1 flex-shrink-0">
-            <h4 className="text-lg font-bold tracking-wide text-white">We Accept</h4>
-            <span className="flex items-center gap-1.5 text-xs text-[#D3EEEE]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#7FE6EA]" />
+        {/* We accept */}
+        <div className={`${GLASS} mt-5 flex flex-wrap items-center gap-7 px-7 py-[22px]`}>
+          <div>
+            <h4 className={`${HEAD} m-0 text-[20px] font-normal uppercase`}>We Accept</h4>
+            <small className="mt-1 flex items-center gap-1.5 text-[13px] font-medium text-[#6b6b6b] dark:text-[#9db0a6]">
+              <Icon className="h-[13px] w-[13px]" strokeWidth={2}>
+                <path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z" />
+              </Icon>
               100% secure payments
-            </span>
+            </small>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 flex-1">
+          <div className="flex flex-wrap gap-2.5">
             {paymentMethods.map(({ name, image, alt }) => (
-              <div
+              <span
                 key={name}
-                className="flex h-11 sm:h-12 items-center justify-center rounded-xl bg-white px-3 sm:px-4 py-1.5 shadow-[0_8px_24px_-12px_rgba(2,20,25,0.8)] border border-white/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
+                className="grid h-[46px] w-[92px] place-items-center rounded-[9px] border border-[#e6e6e6] bg-white dark:border-[#2a3830] dark:bg-[#f2f5f3]"
               >
-                <img
-                  src={image}
-                  alt={alt}
-                  className="h-6 sm:h-7 w-auto max-w-[85px] object-contain"
-                  loading="lazy"
-                />
-              </div>
+                <img src={image} alt={alt} loading="lazy" decoding="async" className="h-7 w-16 object-contain" />
+              </span>
             ))}
-            {/* <div className="flex h-11 sm:h-12 items-center gap-2 rounded-xl bg-white/[0.10] hover:bg-white/[0.16] px-4 py-1.5 text-white border border-white/15 shadow-sm transition-all duration-300 hover:-translate-y-0.5 backdrop-blur-md">
-              <Banknote className="h-4 w-4 text-[#7FE6EA]" />
-              <span className="text-xs font-bold tracking-wide whitespace-nowrap">Cash on Delivery</span>
-            </div> */}
           </div>
         </div>
 
-        {/* ---------- Bottom bar ---------- */}
-        <div className="mt-10 pt-6 border-t border-white/15 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#A9D4D6]">
-          <p>© 2026 HYDRA24n. All rights reserved.</p>
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <Link to="/privacy" className="hover:text-white transition-colors">
-              Privacy Policy
-            </Link>
-            <span aria-hidden="true">•</span>
-            <Link to="/shipping" className="hover:text-white transition-colors">
-              Shipping Policy
-            </Link>
-            <span aria-hidden="true">•</span>
-              <Link to="/returns" className={policyLinkClass}>
-                Return and Refund Policy
-              </Link>
-              <span aria-hidden="true">•</span>
-              <Link to="/terms" className={policyLinkClass}>
-                Terms and Conditions
-              </Link>
-          
-          </div>
+        {/* Bottom bar */}
+        <div className="mt-[26px] flex flex-col items-start gap-x-6 gap-y-3.5 border-t border-[#0b0b0b]/10 pt-[22px] text-[13px] font-medium dark:border-[#e8edea]/10 min-[641px]:flex-row min-[641px]:flex-wrap min-[641px]:items-center min-[641px]:justify-between">
+          <p className="m-0">© {new Date().getFullYear()} HYDRA24n. All rights reserved.</p>
+          <nav aria-label="Policies" className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 text-[#6b6b6b]">
+            {policies.map((p, i) => (
+              <React.Fragment key={p.to}>
+                {i > 0 && (
+                  <i aria-hidden="true" className="not-italic opacity-60">
+                    •
+                  </i>
+                )}
+                <Link to={p.to} className="text-inherit no-underline hover:text-[#0b0b0b] hover:underline">
+                  {p.label}
+                </Link>
+              </React.Fragment>
+            ))}
+          </nav>
         </div>
       </div>
     </footer>
   );
 };
+
+export default Footer;

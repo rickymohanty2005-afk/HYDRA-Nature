@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import fs from 'fs';
-import { Product } from '../models/Product';
+import { Product, IKeyActive, MAX_KEY_ACTIVES } from '../models/Product';
 import { ApiError } from '../utils/apiError';
+import { escapeRegex } from '../utils/sanitize';
 import cloudinary, { isCloudinaryConfigured } from '../config/cloudinary';
 
 // Helper to normalize input into string arrays
@@ -95,6 +96,7 @@ export const getAllProducts = async (req: Request, res: Response, next: NextFunc
       limit = 12,
       featured,
       bestseller,
+      combo,
       all,
       isActive,
     } = req.query;
@@ -112,7 +114,7 @@ export const getAllProducts = async (req: Request, res: Response, next: NextFunc
 
     // Dynamic search across multiple fields
     if (search && String(search).trim()) {
-      const term = String(search).trim();
+      const term = escapeRegex(String(search).trim());
       const regex = new RegExp(term, 'i');
       query.$or = [
         { name: regex },
@@ -127,25 +129,28 @@ export const getAllProducts = async (req: Request, res: Response, next: NextFunc
 
     // Category filter
     if (category && category !== 'All' && category !== 'All Products') {
-      query.category = { $regex: new RegExp(`^${category}$`, 'i') };
+      query.category = { $regex: new RegExp(`^${escapeRegex(String(category))}$`, 'i') };
     }
 
     // Subcategory filter
     if (subcategory && subcategory !== 'All') {
-      query.subcategory = { $regex: new RegExp(`^${subcategory}$`, 'i') };
+      query.subcategory = { $regex: new RegExp(`^${escapeRegex(String(subcategory))}$`, 'i') };
     }
 
     // Tag filter
     if (tag && tag !== 'All') {
-      query.tag = { $regex: new RegExp(`^${tag}$`, 'i') };
+      query.tag = { $regex: new RegExp(`^${escapeRegex(String(tag))}$`, 'i') };
     }
 
-    // Featured / Bestseller flags
+    // Featured / Bestseller / Combo flags
     if (String(featured) === 'true') {
       query.isFeatured = true;
     }
     if (String(bestseller) === 'true') {
       query.isBestSeller = true;
+    }
+    if (String(combo) === 'true') {
+      query.isCombo = true;
     }
 
     // In stock filter
@@ -193,6 +198,9 @@ export const getAllProducts = async (req: Request, res: Response, next: NextFunc
       case 'name-desc':
         sortQuery = { name: -1 };
         break;
+      case 'stock':
+        sortQuery = { stock: 1, _id: 1 };
+        break;
       default:
         sortQuery = { createdAt: -1 };
     }
@@ -203,8 +211,12 @@ export const getAllProducts = async (req: Request, res: Response, next: NextFunc
 
     const [total, products] = await Promise.all([
       Product.countDocuments(query),
-      Product.find(query).sort(sortQuery).skip(skip).limit(limitNum),
+      Product.find(query).sort(sortQuery).skip(skip).limit(limitNum).lean(),
     ]);
+
+    if (String(all) !== 'true') {
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    }
 
     res.status(200).json({
       success: true,
@@ -226,9 +238,9 @@ export const getProductByIdOrSlug = async (req: Request, res: Response, next: Ne
     let product;
 
     if (idOrSlug.match(/^[0-9a-fA-F]{24}$/)) {
-      product = await Product.findById(idOrSlug);
+      product = await Product.findById(idOrSlug).lean();
     } else {
-      product = await Product.findOne({ slug: idOrSlug });
+      product = await Product.findOne({ slug: idOrSlug }).lean();
     }
 
     if (!product) {
@@ -242,7 +254,10 @@ export const getProductByIdOrSlug = async (req: Request, res: Response, next: Ne
       isActive: true,
     })
       .limit(4)
-      .sort({ rating: -1 });
+      .sort({ rating: -1 })
+      .lean();
+
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
 
     res.status(200).json({
       success: true,
@@ -254,6 +269,31 @@ export const getProductByIdOrSlug = async (req: Request, res: Response, next: Ne
   } catch (error) {
     next(error);
   }
+};
+
+// Normalize key actives: [{ name, image, subtitle }], max 4, name required.
+// Accepts an array or a JSON string (multipart/form submissions).
+const parseKeyActives = (input: any): IKeyActive[] => {
+  let raw = input;
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item: any) => {
+      const image = String(item?.image ?? '').trim();
+      return {
+        name: String(item?.name ?? '').trim(),
+        image: image.startsWith('blob:') ? '' : image,
+        subtitle: String(item?.subtitle ?? '').trim(),
+      };
+    })
+    .filter((a) => a.name)
+    .slice(0, MAX_KEY_ACTIVES);
 };
 
 // 3. Create real dynamic product (Admin)
@@ -271,12 +311,15 @@ export const createProduct = async (req: Request, res: Response, next: NextFunct
       images,
       stock,
       ingredients,
+      keyActives,
       keyBenefits,
       howToUse,
       size,
       skinType,
       isBestSeller,
       isFeatured,
+      isCombo,
+      comboItems,
       isActive,
     } = req.body;
 
@@ -327,11 +370,14 @@ export const createProduct = async (req: Request, res: Response, next: NextFunct
       stock: stock !== undefined && !isNaN(Number(stock)) ? Math.max(0, Number(stock)) : 50,
       size: size ? size.trim() : '50ml',
       ingredients: parseStringArray(ingredients),
+      keyActives: parseKeyActives(keyActives),
       keyBenefits: parseStringArray(keyBenefits),
       howToUse: parseStringArray(howToUse),
       skinType: parseStringArray(skinType).length > 0 ? parseStringArray(skinType) : ['All Skin Types'],
       isBestSeller: Boolean(isBestSeller),
       isFeatured: isFeatured !== undefined ? Boolean(isFeatured) : false,
+      isCombo: Boolean(isCombo),
+      comboItems: parseStringArray(comboItems),
       isActive: isActive !== undefined ? Boolean(isActive) : true,
       rating: 5.0,
       reviewCount: 0,
@@ -392,6 +438,9 @@ export const updateProduct = async (req: Request, res: Response, next: NextFunct
     if (updates.ingredients !== undefined) {
       updates.ingredients = parseStringArray(updates.ingredients);
     }
+    if (updates.keyActives !== undefined) {
+      updates.keyActives = parseKeyActives(updates.keyActives);
+    }
     if (updates.keyBenefits !== undefined) {
       updates.keyBenefits = parseStringArray(updates.keyBenefits);
     }
@@ -400,6 +449,12 @@ export const updateProduct = async (req: Request, res: Response, next: NextFunct
     }
     if (updates.skinType !== undefined) {
       updates.skinType = parseStringArray(updates.skinType);
+    }
+    if (updates.comboItems !== undefined) {
+      updates.comboItems = parseStringArray(updates.comboItems);
+    }
+    if (updates.isCombo !== undefined) {
+      updates.isCombo = Boolean(updates.isCombo);
     }
 
     if (updates.stock !== undefined && !isNaN(Number(updates.stock))) {
@@ -458,6 +513,10 @@ export const getCategories = async (req: Request, res: Response, next: NextFunct
       { $sort: { count: -1 } },
     ]);
 
+    if (String(all) !== 'true') {
+      res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
+    }
+
     res.status(200).json({
       success: true,
       data: categoriesWithCount.map((c) => ({
@@ -481,10 +540,14 @@ export const getSubcategories = async (req: Request, res: Response, next: NextFu
     }
 
     if (category && category !== 'All' && category !== 'All Products') {
-      matchQuery.category = { $regex: new RegExp(`^${category}$`, 'i') };
+      matchQuery.category = { $regex: new RegExp(`^${escapeRegex(String(category))}$`, 'i') };
     }
 
     const subcategories = await Product.distinct('subcategory', matchQuery);
+
+    if (String(all) !== 'true') {
+      res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
+    }
 
     res.status(200).json({
       success: true,

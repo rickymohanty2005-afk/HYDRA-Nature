@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Receipt,
   Plus,
@@ -21,12 +22,24 @@ import {
   Printer,
   ChevronDown,
   AlertCircle,
+  Boxes,
+  ArrowUpRight,
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { productService } from '../../services/productService';
 import { StoreVisitInvoice, StoreVisitItem, Product } from '../../types';
 import { downloadStoreVisitInvoicePdf } from '../../utils/invoiceGenerator';
 import { getImageUrl } from '../../utils/imageUrl';
+import {
+  getMergedWarehouseCatalog,
+  getOfflineStockByProductMap,
+  hydrateStockFromDatabase,
+  InvoiceStockSource,
+  MergedWarehouseItem,
+  revertStoreInvoiceFromStock,
+  STOCK_SYNC_EVENT,
+  syncStoreInvoiceToStock,
+} from '../../utils/stockSync';
 
 interface LineItemInput {
   productId?: string;
@@ -43,6 +56,13 @@ export const Adminvisitinvoice: React.FC = () => {
   // Catalog products for quick auto-fill
   const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [offlineStockMap, setOfflineStockMap] = useState<Record<string, number>>(() =>
+    getOfflineStockByProductMap()
+  );
+  const [syncVersion, setSyncVersion] = useState(0);
+  const [offlineChannel, setOfflineChannel] = useState<'CONSUMER' | 'PARLOUR' | 'SUPPLIER'>('CONSUMER');
+  const [stockSource, setStockSource] = useState<InvoiceStockSource>('OFFLINE');
 
   // Invoices list state
   const [invoices, setInvoices] = useState<StoreVisitInvoice[]>([]);
@@ -89,17 +109,62 @@ export const Adminvisitinvoice: React.FC = () => {
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  // Fetch catalog products
+  // Fetch catalog products + live MongoDB Warehouse/Offline Stock
   const fetchCatalog = async () => {
     try {
       setLoadingCatalog(true);
-      const res = await productService.getAll({ limit: 100 });
-      setCatalogProducts(res.products || []);
+      const [res] = await Promise.all([
+        productService.getAll({ all: true, limit: 200 }),
+        hydrateStockFromDatabase(),
+      ]);
+      const list: Product[] = res?.data?.products || res?.products || res?.data || [];
+      setCatalogProducts(Array.isArray(list) ? list : []);
+      setOfflineStockMap(getOfflineStockByProductMap());
+      setSyncVersion((v) => v + 1);
     } catch (err) {
       console.error('Failed to load product catalog:', err);
     } finally {
       setLoadingCatalog(false);
     }
+  };
+
+  const mergedCatalog = useMemo<MergedWarehouseItem[]>(() => {
+    return getMergedWarehouseCatalog(catalogProducts);
+  }, [catalogProducts, syncVersion, offlineStockMap]);
+
+  const filteredQuickCatalog = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    if (!q) return mergedCatalog;
+    return mergedCatalog.filter((item) =>
+      `${item.name} ${item.category || ''} ${item.size || ''} ${item.hsn || ''}`.toLowerCase().includes(q)
+    );
+  }, [mergedCatalog, catalogSearch]);
+
+  const handleQuickAttachItem = (item: MergedWarehouseItem) => {
+    const idKey = item.onlineProductId || item.warehouseId;
+    setItems((prev) => {
+      const existingIdx = prev.findIndex((it) => it.productId === idKey || it.productId === item.warehouseId);
+      if (existingIdx !== -1) {
+        return prev.map((it, i) =>
+          i === existingIdx ? { ...it, quantity: (Number(it.quantity) || 1) + 1 } : it
+        );
+      }
+
+      const newEntry: LineItemInput = {
+        productId: idKey,
+        name: item.name,
+        sku: item.onlineProduct?.slug || `HSN-${item.hsn}`,
+        size: item.size || 'Standard',
+        quantity: 1,
+        unitPrice: item.unitPrice,
+      };
+
+      if (prev.length === 1 && !prev[0].name.trim() && !prev[0].productId) {
+        return [newEntry];
+      }
+
+      return [...prev, newEntry];
+    });
   };
 
   // Fetch store invoices history
@@ -124,6 +189,18 @@ export const Adminvisitinvoice: React.FC = () => {
   useEffect(() => {
     fetchCatalog();
     fetchInvoices();
+
+    const handleSync = () => {
+      setOfflineStockMap(getOfflineStockByProductMap());
+      setSyncVersion((v) => v + 1);
+      fetchCatalog();
+    };
+    window.addEventListener(STOCK_SYNC_EVENT, handleSync);
+    window.addEventListener('storage', handleSync);
+    return () => {
+      window.removeEventListener(STOCK_SYNC_EVENT, handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
   }, []);
 
   useEffect(() => {
@@ -155,20 +232,22 @@ export const Adminvisitinvoice: React.FC = () => {
     setItems((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSelectProduct = (index: number, productId: string) => {
-    const selectedProd = catalogProducts.find((p) => p._id === productId);
-    if (!selectedProd) return;
+  const handleSelectProduct = (index: number, selectedId: string) => {
+    const selectedItem = mergedCatalog.find(
+      (m) => m.onlineProductId === selectedId || m.warehouseId === selectedId
+    );
+    if (!selectedItem) return;
 
     setItems((prev) =>
       prev.map((item, i) =>
         i === index
           ? {
               ...item,
-              productId: selectedProd._id,
-              name: selectedProd.name,
-              sku: selectedProd.slug || selectedProd._id.slice(-6).toUpperCase(),
-              size: selectedProd.size || 'Standard',
-              unitPrice: selectedProd.price,
+              productId: selectedItem.onlineProductId || selectedItem.warehouseId,
+              name: selectedItem.name,
+              sku: selectedItem.onlineProduct?.slug || `HSN-${selectedItem.hsn}`,
+              size: selectedItem.size || 'Standard',
+              unitPrice: selectedItem.unitPrice,
             }
           : item
       )
@@ -235,14 +314,31 @@ export const Adminvisitinvoice: React.FC = () => {
         taxRate: Number(taxRate) || 0,
         paymentMethod,
         paymentStatus,
+        stockSource,
+        deductOnlineStock: stockSource !== 'OFFLINE',
         notes: notes.trim(),
       };
 
       const res = await adminService.createStoreInvoice(payload);
 
       if (res.success && res.data) {
+        // Automatically sync Qty-wise stock reduction to selected stock pool (Offline Warehouse / Online / Both)
+        const { totalUnitsReduced } = syncStoreInvoiceToStock(
+          res.data,
+          catalogProducts,
+          offlineChannel,
+          stockSource
+        );
+
+        const poolLabel =
+          stockSource === 'OFFLINE'
+            ? 'Offline Warehouse'
+            : stockSource === 'ONLINE'
+            ? 'Online Store'
+            : 'Online + Offline Warehouse';
+
         setActionSuccessMessage(
-          `Invoice ${res.data.invoiceNumber} saved! Downloading PDF Tax Invoice...`
+          `Invoice ${res.data.invoiceNumber} saved! ${poolLabel} stock auto-reduced by ${totalUnitsReduced} qty. Downloading PDF...`
         );
 
         // Instant direct PDF download
@@ -266,8 +362,8 @@ export const Adminvisitinvoice: React.FC = () => {
           },
         ]);
 
-        // Refresh invoices list
-        fetchInvoices();
+        // Refresh live catalog stock + offline stock map + invoices history
+        await Promise.all([fetchCatalog(), fetchInvoices()]);
       }
     } catch (err: any) {
       console.error(err);
@@ -300,11 +396,15 @@ export const Adminvisitinvoice: React.FC = () => {
 
     try {
       await adminService.deleteStoreInvoice(id);
+      revertStoreInvoiceFromStock(invoiceNumber);
       setInvoices((prev) => prev.filter((i) => i._id !== id));
-      setActionSuccessMessage(`Invoice ${invoiceNumber} deleted successfully`);
+      setActionSuccessMessage(
+        `Invoice ${invoiceNumber} deleted and linked stock quantities restored.`
+      );
       setTimeout(() => setActionSuccessMessage(null), 3500);
+      await Promise.all([fetchCatalog(), fetchInvoices()]);
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to delete invoice');
+      alert(err.response?.data?.message || err.message || 'Failed to delete invoice');
     }
   };
 
@@ -326,30 +426,40 @@ export const Adminvisitinvoice: React.FC = () => {
           </p>
         </div>
 
-        {/* Tab Controls */}
-        <div className="flex items-center gap-2 bg-[#FAF8F5] p-1.5 rounded-2xl border border-[#EDE8E1] self-start sm:self-center">
-          <button
-            onClick={() => setActiveTab('create')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'create'
-                ? 'bg-[#13382B] text-white shadow-sm'
-                : 'text-gray-600 hover:text-black'
-            }`}
+        {/* Tab Controls + Stock Management Link */}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+          <Link
+            to="/admin/stock"
+            className="px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-[#EAF1EB] text-[#13382B] border border-[#CFE2D4] hover:bg-[#dce9de] transition-all flex items-center gap-1.5"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New Walk-in Invoice</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('history')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'history'
-                ? 'bg-[#13382B] text-white shadow-sm'
-                : 'text-gray-600 hover:text-black'
-            }`}
-          >
-            <Receipt className="w-3.5 h-3.5" />
-            <span>Invoices Archive ({kpiStats.totalInvoices})</span>
-          </button>
+            <Boxes className="w-3.5 h-3.5 text-[#2E6B48]" />
+            <span>Stock Management</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+          <div className="flex items-center gap-2 bg-[#FAF8F5] p-1.5 rounded-2xl border border-[#EDE8E1]">
+            <button
+              onClick={() => setActiveTab('create')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                activeTab === 'create'
+                  ? 'bg-[#85CED1] text-[#0C241B] shadow-sm'
+                  : 'text-gray-600 hover:text-black'
+              }`}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Walk-in Invoice</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('history')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                activeTab === 'history'
+                  ? 'bg-[#85CED1] text-[#0C241B] shadow-sm'
+                  : 'text-gray-600 hover:text-black'
+              }`}
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>Invoices Archive ({kpiStats.totalInvoices})</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -518,7 +628,7 @@ export const Adminvisitinvoice: React.FC = () => {
                   />
                 </div>
 
-                <div className="sm:col-span-2">
+                <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
                     Customer City / Address (Optional)
                   </label>
@@ -530,40 +640,206 @@ export const Adminvisitinvoice: React.FC = () => {
                     className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#EDE8E1] rounded-xl text-xs focus:outline-none focus:border-[#13382B]"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Offline Dispatch Channel
+                  </label>
+                  <select
+                    value={offlineChannel}
+                    onChange={(e) => setOfflineChannel(e.target.value as 'CONSUMER' | 'PARLOUR' | 'SUPPLIER')}
+                    className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#EDE8E1] rounded-xl text-xs font-semibold text-[#13382B] focus:outline-none focus:border-[#13382B]"
+                  >
+                    <option value="CONSUMER">Walk-in Consumer (Offline OUT)</option>
+                    <option value="PARLOUR">Parlour / Salon (Offline OUT)</option>
+                    <option value="SUPPLIER">Supplier / Distributor (Offline OUT)</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Stock Deduction Pool (Qty-wise Auto-Sync)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: 'OFFLINE', label: 'Offline Warehouse Stock', desc: 'Deducts Warehouse only' },
+                        { id: 'ONLINE', label: 'Online Store Stock', desc: 'Deducts Online only' },
+                        { id: 'BOTH', label: 'Both (Warehouse + Online)', desc: 'Deducts both pools' },
+                      ] as const
+                    ).map((pool) => (
+                      <button
+                        key={pool.id}
+                        type="button"
+                        onClick={() => setStockSource(pool.id)}
+                        className={`p-2.5 rounded-xl border text-left transition-all ${
+                          stockSource === pool.id
+                            ? 'bg-[#85CED1] text-[#0C241B] border-[#6FBEC2] shadow-xs'
+                            : 'bg-[#FAF8F5] text-gray-700 border-[#EDE8E1] hover:border-[#85CED1]'
+                        }`}
+                      >
+                        <p className="text-[11px] font-bold">{pool.label}</p>
+                        <p className="text-[10px] opacity-75">{pool.desc}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
 
             {/* Purchased Items Line Editor */}
             <div className="bg-white rounded-3xl p-6 border border-[#EDE8E1] shadow-sm space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#EDE8E1]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EDE8E1]">
                 <div>
                   <h2 className="font-serif text-base font-bold text-[#13382B] flex items-center gap-2">
                     <ShoppingBag className="w-4 h-4 text-[#2E6B48]" />
                     <span>Purchased Skincare Formulations</span>
+                    <span className="text-[10px] font-sans font-bold px-2 py-0.5 rounded-full bg-[#EAF1EB] text-[#2E6B48]">
+                      {mergedCatalog.length} Warehouse &amp; Online SKUs
+                    </span>
                   </h2>
                   <p className="text-[11px] text-gray-400 mt-0.5">
-                    Select from catalog for instant auto-pricing or type custom bespoke item.
+                    Connected to Warehouse (Offline) &amp; Online Store Stock — click any product to attach, and saving updates the chosen stock pool Qty-wise.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddItem}
-                  className="px-3 py-1.5 bg-[#EAF1EB] text-[#2E6B48] hover:bg-[#d8e8dc] transition-colors rounded-xl text-xs font-bold flex items-center gap-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Line Item</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={fetchCatalog}
+                    disabled={loadingCatalog}
+                    className="px-2.5 py-1.5 bg-[#FAF8F5] border border-[#EDE8E1] text-gray-600 hover:text-[#13382B] transition-colors rounded-xl text-xs font-semibold flex items-center gap-1"
+                    title="Refresh live stock from inventory"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loadingCatalog ? 'animate-spin' : ''}`} />
+                    <span>Sync Stock</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddItem}
+                    className="px-3 py-1.5 bg-[#EAF1EB] text-[#2E6B48] hover:bg-[#d8e8dc] transition-colors rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Line Item</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Connected Online Store Inventory Quick-Attach Bar */}
+              <div className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#EDE8E1] space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#13382B] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#2E6B48]" />
+                    <span>Warehouse &amp; Online Inventory — Click to Attach Formulation</span>
+                  </span>
+                  <div className="relative sm:w-56">
+                    <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={catalogSearch}
+                      onChange={(e) => setCatalogSearch(e.target.value)}
+                      placeholder="Search formulation..."
+                      className="w-full pl-8 pr-3 py-1.5 bg-white border border-[#EDE8E1] rounded-lg text-[11px] focus:outline-none focus:border-[#13382B]"
+                    />
+                  </div>
+                </div>
+
+                {loadingCatalog && mergedCatalog.length === 0 ? (
+                  <p className="text-[11px] text-gray-400 py-2">Loading live inventory...</p>
+                ) : filteredQuickCatalog.length === 0 ? (
+                  <p className="text-[11px] text-gray-400 py-2">No matching formulations in inventory.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+                    {filteredQuickCatalog.map((item) => {
+                      const onlineQty = item.onlineStock;
+                      const offlineQty = item.offlineStock;
+                      const idKey = item.onlineProductId || item.warehouseId;
+                      const attachedItem = items.find(
+                        (it) => it.productId === idKey || it.productId === item.warehouseId
+                      );
+                      return (
+                        <button
+                          type="button"
+                          key={item.warehouseId}
+                          onClick={() => handleQuickAttachItem(item)}
+                          className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all ${
+                            attachedItem
+                              ? 'bg-[#EAF1EB] border-[#2E6B48] shadow-sm'
+                              : 'bg-white border-[#EDE8E1] hover:border-[#85CED1] hover:bg-[#F5FBF9]'
+                          }`}
+                        >
+                          <img
+                            loading="lazy"
+                            decoding="async"
+                            src={getImageUrl(item.onlineProduct?.images?.[0]) || '/images/placeholder.svg'}
+                            alt={item.name}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = '/images/placeholder.svg';
+                            }}
+                            className="w-9 h-9 rounded-lg object-contain bg-[#FAF8F5] border border-[#EDE8E1] p-0.5 flex-shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-bold text-[#13382B] truncate">{item.name}</p>
+                            <div className="flex items-center justify-between gap-1 mt-0.5">
+                              <span className="text-[10px] font-semibold text-gray-700">₹{item.unitPrice}</span>
+                              <span
+                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                                  offlineQty <= 0
+                                    ? 'bg-red-100 text-red-700'
+                                    : offlineQty <= 10
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-emerald-100 text-emerald-700'
+                                }`}
+                              >
+                                WH: {offlineQty}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-[9px] text-gray-500 mt-0.5">
+                              <span>
+                                {item.isListedOnline ? `Online: ${onlineQty}` : 'Warehouse Only'}
+                              </span>
+                              {attachedItem && (
+                                <span className="font-bold text-[#2E6B48]">✓ Qty {attachedItem.quantity}</span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Items List */}
               <div className="space-y-3">
-                {items.map((item, idx) => (
+                {items.map((item, idx) => {
+                  const linkedMerged = item.productId
+                    ? mergedCatalog.find(
+                        (m) => m.onlineProductId === item.productId || m.warehouseId === item.productId
+                      )
+                    : undefined;
+                  const onlineAvail = linkedMerged ? linkedMerged.onlineStock : null;
+                  const offlineAvail = linkedMerged ? linkedMerged.offlineStock : null;
+                  const qtyNum = Math.max(1, Number(item.quantity) || 1);
+
+                  return (
                   <div
                     key={idx}
                     className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EDE8E1] space-y-3"
                   >
-                    <div className="flex items-center justify-between text-xs font-bold text-gray-700">
-                      <span>Item #{idx + 1}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-gray-700">
+                      <div className="flex items-center gap-2">
+                        <span>Item #{idx + 1}</span>
+                        {linkedMerged && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EAF1EB] text-[#2E6B48]">
+                            {stockSource === 'OFFLINE'
+                              ? `Auto-Sync WH Offline: ${offlineAvail} → ${(offlineAvail || 0) - qtyNum}`
+                              : stockSource === 'ONLINE'
+                              ? `Auto-Sync Online: ${onlineAvail} → ${Math.max(0, (onlineAvail || 0) - qtyNum)}`
+                              : `Auto-Sync Online ${onlineAvail} → ${Math.max(0, (onlineAvail || 0) - qtyNum)} | WH Offline ${offlineAvail} → ${(offlineAvail || 0) - qtyNum}`}
+                          </span>
+                        )}
+                      </div>
                       {items.length > 1 && (
                         <button
                           type="button"
@@ -582,17 +858,18 @@ export const Adminvisitinvoice: React.FC = () => {
                         <label className="block text-[11px] font-semibold text-gray-600 mb-1">
                           Product Name
                         </label>
-                        {catalogProducts.length > 0 && (
+                        {mergedCatalog.length > 0 && (
                           <div className="mb-1.5">
                             <select
                               value={item.productId || ''}
                               onChange={(e) => handleSelectProduct(idx, e.target.value)}
                               className="w-full px-2.5 py-1.5 bg-white border border-[#EDE8E1] rounded-lg text-xs text-gray-700 focus:outline-none focus:border-[#13382B]"
                             >
-                              <option value="">⚡ Quick Pick from Catalog...</option>
-                              {catalogProducts.map((p) => (
-                                <option key={p._id} value={p._id}>
-                                  {p.name} — ₹{p.price}
+                              <option value="">⚡ Quick Pick from Warehouse &amp; Online Inventory...</option>
+                              {mergedCatalog.map((m) => (
+                                <option key={m.warehouseId} value={m.onlineProductId || m.warehouseId}>
+                                  {m.name} — ₹{m.unitPrice} (WH: {m.offlineStock}
+                                  {m.isListedOnline ? ` | Online: ${m.onlineStock}` : ' | WH Only'})
                                 </option>
                               ))}
                             </select>
@@ -651,7 +928,7 @@ export const Adminvisitinvoice: React.FC = () => {
                           required
                           value={item.quantity}
                           onChange={(e) =>
-                            handleUpdateItem(idx, 'quantity', parseInt(e.target.value) || 1)
+                            handleUpdateItem(idx, 'quantity', Math.max(1, parseInt(e.target.value, 10) || 1))
                           }
                           className="w-full px-2 py-2 bg-white border border-[#EDE8E1] rounded-xl text-xs text-center focus:outline-none focus:border-[#13382B]"
                         />
@@ -666,7 +943,8 @@ export const Adminvisitinvoice: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -695,7 +973,7 @@ export const Adminvisitinvoice: React.FC = () => {
                         onClick={() => setPaymentMethod(pm.id as any)}
                         className={`p-2.5 rounded-xl text-xs font-semibold border transition-all text-left ${
                           paymentMethod === pm.id
-                            ? 'bg-[#13382B] text-white border-[#13382B] shadow-sm'
+                            ? 'bg-[#85CED1] text-[#0C241B] border-[#85CED1] shadow-sm'
                             : `bg-[#FAF8F5] text-gray-700 border-[#EDE8E1] ${pm.bg}`
                         }`}
                       >
@@ -851,7 +1129,7 @@ export const Adminvisitinvoice: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-4 bg-[#13382B] text-white rounded-2xl text-xs font-bold tracking-wider hover:bg-[#1E4D3B] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#13382B]/15 disabled:opacity-50"
+                className="w-full py-4 bg-[#85CED1] text-[#0C241B] rounded-2xl text-xs font-bold tracking-wider hover:bg-[#6FBEC2] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#13382B]/15 disabled:opacity-50"
               >
                 {submitting ? (
                   <>
@@ -993,7 +1271,7 @@ export const Adminvisitinvoice: React.FC = () => {
                           <button
                             onClick={() => handleDownloadInvoice(inv)}
                             disabled={downloadingId === inv._id}
-                            className="px-3.5 py-1.5 bg-[#13382B] text-white rounded-xl text-xs font-semibold hover:bg-[#1E4D3B] transition-colors flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                            className="px-3.5 py-1.5 bg-[#85CED1] text-[#0C241B] rounded-xl text-xs font-semibold hover:bg-[#6FBEC2] transition-colors flex items-center gap-1.5 shadow-sm disabled:opacity-50"
                             title="Download PDF Tax Invoice"
                           >
                             {downloadingId === inv._id ? (

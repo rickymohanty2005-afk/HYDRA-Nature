@@ -332,7 +332,7 @@ export const AdminReviewsPage: React.FC = () => {
                 onClick={() => setStatusFilter(st.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
                   statusFilter === st.id
-                    ? 'bg-[#13382B] text-white shadow-sm'
+                    ? 'bg-[#85CED1] text-[#0C241B] shadow-sm'
                     : 'bg-[#FAF8F5] text-gray-600 hover:bg-gray-100'
                 }`}
               >
@@ -466,7 +466,7 @@ export const AdminReviewsPage: React.FC = () => {
                             ? 'bg-amber-600'
                             : items.length >= 7
                             ? 'bg-emerald-600'
-                            : 'bg-[#13382B]'
+                            : 'bg-[#85CED1] !text-[#0C241B]'
                         }`}
                         style={{ width: `${Math.min(100, (items.length / 10) * 100)}%` }}
                       />
@@ -701,7 +701,7 @@ const ReviewCard: React.FC<ReviewCardProps> = ({
           className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 ${
             review.isApproved
               ? 'bg-[#FAF8F5] text-amber-800 border border-amber-200 hover:bg-amber-100'
-              : 'bg-[#13382B] text-white hover:bg-[#1E4D3B]'
+              : 'bg-[#85CED1] text-[#0C241B] hover:bg-[#6FBEC2]'
           }`}
         >
           {review.isApproved ? (

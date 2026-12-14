@@ -25,6 +25,7 @@ export interface IStoreVisitInvoice extends Document {
   totalAmount: number;
   paymentMethod: 'cash' | 'upi' | 'card' | 'netbanking';
   paymentStatus: 'paid' | 'pending';
+  stockSource?: 'OFFLINE' | 'ONLINE' | 'BOTH';
   notes?: string;
   servedBy?: mongoose.Types.ObjectId;
   servedByName?: string;
@@ -150,6 +151,11 @@ const StoreVisitInvoiceSchema = new Schema<IStoreVisitInvoice>(
       type: String,
       enum: ['paid', 'pending'],
       default: 'paid',
+    },
+    stockSource: {
+      type: String,
+      enum: ['OFFLINE', 'ONLINE', 'BOTH'],
+      default: 'ONLINE',
     },
     notes: {
       type: String,

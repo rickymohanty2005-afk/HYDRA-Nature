@@ -76,7 +76,7 @@ export const adminService = {
   },
 
   updateProductStock: async (id: string, stock: number): Promise<any> => {
-    const res = await api.patch(`/products/${id}/stock`, { stock });
+    const res = await api.put(`/products/${id}`, { stock });
     return res.data;
   },
 

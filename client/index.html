@@ -146,8 +146,15 @@
     />
 
     <!-- ==========================================
-         PERFORMANCE & GOOGLE FONTS
+         PERFORMANCE, LCP PRELOAD & GOOGLE FONTS
     =========================================== -->
+    <link
+      rel="preload"
+      as="image"
+      href="/images/home/banner1.webp"
+      fetchpriority="high"
+    />
+
     <link
       rel="preconnect"
       href="https://fonts.googleapis.com"
@@ -160,9 +167,17 @@
     />
 
     <link
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@400&display=swap"
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=Inter:wght@400;500;600&family=Marcellus&family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=Inter:wght@400;500;600&family=Marcellus&family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      />
+    </noscript>
 
     <!-- ==========================================
          STRUCTURED DATA - ORGANIZATION
@@ -235,14 +250,6 @@
       }
     }
     </script>
-
-    <!-- ==========================================
-         RAZORPAY CHECKOUT
-    =========================================== -->
-    <script
-      src="https://checkout.razorpay.com/v1/checkout.js"
-      defer
-    ></script>
 
   </head>
 

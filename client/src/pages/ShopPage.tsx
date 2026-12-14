@@ -1,16 +1,234 @@
-import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Filter, SlidersHorizontal, Search, X, Check, ChevronDown, Sparkles } from 'lucide-react';
-import { ProductCard } from '../components/common/ProductCard';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { X, Heart, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { productService, ProductQueryParams } from '../services/productService';
 import { Product } from '../types';
+import { useAppDispatch, useAppSelector } from '../store';
+import { addToCart } from '../store/cartSlice';
+import { toggleWishlistItem } from '../store/wishlistSlice';
+import { getImageUrl, isVideoUrl } from '../utils/imageUrl';
 
-// Deep-ocean teal water, shared with the footer
-const HERO_WATER =
-  'radial-gradient(ellipse 70% 45% at 50% -5%, #1E9AA3 0%, rgba(30,154,163,0) 70%),' +
-  'radial-gradient(ellipse 45% 40% at 85% 10%, rgba(64,190,198,0.55) 0%, rgba(64,190,198,0) 70%),' +
-  'radial-gradient(ellipse 50% 50% at 10% 40%, rgba(11,85,96,0.9) 0%, rgba(11,85,96,0) 70%),' +
-  'linear-gradient(180deg, #0B5560 0%, #06373F 45%, #031F26 100%)';
+/* ------------------------------------------------------------------
+   Hydra 24n Shop page, matched to the website prototype:
+   [Filter ≡]  WHERE HYDRATION MEETS RADIANCE.          7 PRODUCTS
+   grid of square tiles (6 per row on desktop) and a filter menu that
+   slides in from the left. Search lives in the site header: send
+   people to /shop?search=<term> and this page picks it up.
+   Needs Tailwind 3.2+ (uses min-[…] and [@media(...)] variants).
+------------------------------------------------------------------- */
+
+const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
+const DETAIL = "font-['Inter',system-ui,-apple-system,'Segoe_UI',sans-serif]";
+const TECH = "font-['Chakra_Petch','Segoe_UI',system-ui,sans-serif]";
+const DET = `${DETAIL} text-[12px] font-medium uppercase leading-[1.4] tracking-[0.09em] text-[#6b6b6b]`;
+const WRAP = 'mx-auto w-full max-w-[1440px] px-[max(4vw,16px)]';
+const FALLBACK_IMAGE = '/images/placeholder.svg';
+
+const SHOP_TEXT = {
+  headline: 'Where Hydration Meets Radiance.',
+  filter: 'Filter',
+  guaranteeTitle: 'Where Hydration Meets Radiance',
+  guaranteeText:
+    'Paraben-free formulas that blend botanicals from across the world with well-known skincare actives. Made for Indian skin and lifestyle.',
+  guaranteeLink: 'Explore innovation',
+};
+
+const FLAGS: [string, string][] = [
+  ['bestseller', 'Best sellers'],
+  ['featured', 'Top picks'],
+];
+
+const SORTS: [string, string][] = [
+  ['popular', 'Featured'],
+  ['newest', 'Newest arrivals'],
+  ['price-asc', 'Price: low to high'],
+  ['price-desc', 'Price: high to low'],
+  ['rating', 'Top rated'],
+];
+
+const FALLBACK_SUBCATEGORIES = ['All', 'Serums', 'Moisturizers', 'Cleansers', 'Sunscreens', 'Essentials'];
+
+/* Shared class strings */
+const DSEC = 'border-t border-[#e6e6e6] py-[18px]';
+const pillClass = (on: boolean) =>
+  `${TECH} inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border px-3.5 text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors ${
+    on
+      ? 'border-[#0b0b0b] bg-[#0b0b0b] text-white'
+      : 'border-[#e6e6e6] bg-white text-[#0b0b0b] hover:border-[#0b0b0b]'
+  }`;
+const BTN = `${TECH} inline-flex items-center justify-center gap-2.5 rounded-[10px] border border-[#0b0b0b] text-[13px] font-semibold uppercase leading-none tracking-[0.08em] no-underline transition-colors`;
+const BTN_OUTLINE = `${BTN} bg-transparent text-[#0b0b0b] hover:bg-[#0b0b0b] hover:text-white`;
+const BTN_SOLID = `${BTN} bg-[#0b0b0b] text-white hover:bg-transparent hover:text-[#0b0b0b]`;
+const GRID =
+  'grid grid-cols-2 gap-x-[18px] gap-y-10 pb-8 pt-8 min-[561px]:grid-cols-3 min-[561px]:pt-[34px] min-[861px]:grid-cols-4 min-[861px]:gap-x-[clamp(16px,2.6vw,44px)] min-[861px]:gap-y-14 min-[1181px]:grid-cols-6';
+
+const MenuIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-none stroke-current stroke-[1.6]">
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+
+/* ------------------------------ Product tile ------------------------------ */
+
+const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
+  const dispatch = useAppDispatch();
+  const wishlistItems = useAppSelector((state) => state.wishlist.items);
+  const isInWishlist = wishlistItems.some((i) => i._id === product._id);
+  const [added, setAdded] = useState(false);
+
+  const productImages = (product.images || []).map((img) => img?.trim()).filter(Boolean).slice(0, 6);
+  const stillImages = productImages.filter((img) => !isVideoUrl(img));
+  const coverImage = stillImages[0] || productImages[0] || '';
+  const hoverImage = stillImages[1] || '';
+
+  const hasDiscount = product.originalPrice > product.price;
+  const discountPercent = hasDiscount
+    ? product.discountPercentage ||
+      Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+    : 0;
+  const isOutOfStock = product.stock <= 0;
+
+  const handleQuickAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isOutOfStock) return;
+    dispatch(
+      addToCart({
+        productId: product._id,
+        product,
+        name: product.name,
+        price: product.price,
+        originalPrice: product.originalPrice || product.price,
+        image: coverImage,
+        size: product.size || '50ml',
+        quantity: 1,
+      })
+    );
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+  };
+
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dispatch(toggleWishlistItem(product));
+  };
+
+  const mainClass = `absolute inset-[10%] h-[80%] w-[80%] object-contain transition-transform duration-[600ms] ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-105 ${
+    isOutOfStock ? 'opacity-50 grayscale' : ''
+  }`;
+
+  return (
+    <Link to={`/shop/${product.slug || product._id}`} className="group block text-inherit no-underline">
+      {/* Square pale tile */}
+      <div className="relative aspect-square overflow-hidden rounded-[4px] bg-[#f3f3f1]">
+        {isVideoUrl(coverImage) ? (
+          <video
+            src={getImageUrl(coverImage)}
+            muted
+            loop
+            autoPlay
+            playsInline
+            preload="metadata"
+            className={mainClass}
+          />
+        ) : (
+          <img
+            src={getImageUrl(coverImage) || FALLBACK_IMAGE}
+            alt={product.name}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              const img = e.target as HTMLImageElement;
+              if (!img.src.endsWith(FALLBACK_IMAGE)) img.src = FALLBACK_IMAGE;
+            }}
+            className={mainClass}
+          />
+        )}
+
+        {/* Second picture fades in on hover (desktop only) */}
+        {hoverImage && (
+          <img
+            src={getImageUrl(hoverImage)}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = 'none';
+            }}
+            className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-[450ms] group-hover:opacity-100 [@media(hover:none)]:hidden"
+          />
+        )}
+
+        {/* Discount badge, top left */}
+        {discountPercent > 0 && (
+          <span
+            className={`${TECH} absolute left-2.5 top-2.5 z-[2] rounded-[5px] border border-[#0b0b0b] bg-white px-[7px] py-[5px] text-[11px] font-semibold leading-none text-[#0b0b0b]`}
+          >
+            −{discountPercent}%
+          </span>
+        )}
+
+        {/* Favourite, top right */}
+        <button
+          type="button"
+          onClick={handleWishlist}
+          aria-pressed={isInWishlist}
+          aria-label={isInWishlist ? 'Remove from favourites' : 'Save to favourites'}
+          className="absolute right-2 top-2 z-[3] grid h-9 w-9 place-items-center rounded-full border border-[#e6e6e6] bg-white p-0 text-[#0b0b0b]"
+        >
+          <Heart className={`h-[17px] w-[17px] ${isInWishlist ? 'fill-current' : ''}`} strokeWidth={1.5} />
+        </button>
+
+        {/* Add to bag: shows on hover on desktop, always on touch screens */}
+        <button
+          type="button"
+          onClick={handleQuickAdd}
+          disabled={isOutOfStock}
+          className={`${TECH} absolute bottom-2 left-2 right-2 z-[2] flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border-0 bg-[#0b0b0b] text-[12px] font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[250ms] [@media(hover:none)]:min-h-[36px] ${
+            isOutOfStock
+              ? 'cursor-not-allowed opacity-70'
+              : 'cursor-pointer [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100'
+          }`}
+        >
+          {added ? (
+            <>
+              <Check className="h-3.5 w-3.5" />
+              <span>Added</span>
+            </>
+          ) : isOutOfStock ? (
+            <span>Sold out</span>
+          ) : (
+            <span>Add to bag</span>
+          )}
+        </button>
+      </div>
+
+      {/* Name */}
+      <h3 className={`${TECH} mb-1 mt-3.5 text-[14px] font-medium leading-[1.3] text-[#0b0b0b] min-[561px]:text-[15px]`}>
+        {product.name}
+      </h3>
+
+      {/* Size + price */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1">
+        <span className="text-[12px] uppercase tracking-[0.05em] text-[#6b6b6b]">
+          {product.size || product.category}
+        </span>
+        <span className={`${TECH} inline-flex items-baseline gap-2 whitespace-nowrap`}>
+          {hasDiscount && (
+            <s className="text-[13px] text-[#6b6b6b]">₹{product.originalPrice.toLocaleString('en-IN')}</s>
+          )}
+          <b className="text-[15px] font-semibold text-[#0b0b0b]">₹{product.price.toLocaleString('en-IN')}</b>
+        </span>
+      </div>
+    </Link>
+  );
+};
+
+/* -------------------------------- Shop page -------------------------------- */
 
 const ShopPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -21,19 +239,21 @@ const ShopPage: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Filters from URL or state
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+
   const currentCategory = searchParams.get('category') || 'All Products';
   const currentSubcategory = searchParams.get('subcategory') || 'All';
   const currentSearch = searchParams.get('search') || '';
   const currentSort = searchParams.get('sort') || 'popular';
   const currentFlag = searchParams.get('flag') || 'all';
-  const currentPage = parseInt(searchParams.get('page') || '1', 10);
+  const parsedPage = parseInt(searchParams.get('page') || '1', 10);
+  const currentPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
-  const [searchInput, setSearchInput] = useState(currentSearch);
-  const [inStockOnly, setInStockOnly] = useState(false);
-
-  // Fetch dynamic categories
+  /* ---- data ---- */
   useEffect(() => {
     productService
       .getCategories()
@@ -41,7 +261,6 @@ const ShopPage: React.FC = () => {
         if (Array.isArray(cats) && cats.length > 0) {
           setCategories(cats);
         } else {
-          // Default fallbacks if database just initialized
           setCategories([
             { name: 'Face Care', count: 0 },
             { name: 'Body Care', count: 0 },
@@ -55,30 +274,18 @@ const ShopPage: React.FC = () => {
       .catch((err) => console.error('Error fetching categories:', err));
   }, []);
 
-  // Fetch dynamic subcategories for currently selected category
   useEffect(() => {
     const catQuery = currentCategory !== 'All Products' ? currentCategory : undefined;
     productService
       .getSubcategories(catQuery)
       .then((subs) => {
-        if (Array.isArray(subs) && subs.length > 0) {
-          setSubcategories(['All', ...subs]);
-        } else {
-          setSubcategories(['All', 'Serums', 'Moisturizers', 'Cleansers', 'Sunscreens', 'Essentials']);
-        }
+        setSubcategories(Array.isArray(subs) && subs.length > 0 ? ['All', ...subs] : FALLBACK_SUBCATEGORIES);
       })
-      .catch(() => {
-        setSubcategories(['All', 'Serums', 'Moisturizers', 'Cleansers', 'Sunscreens', 'Essentials']);
-      });
+      .catch(() => setSubcategories(FALLBACK_SUBCATEGORIES));
   }, [currentCategory]);
 
-  // Sync search input when URL changes
   useEffect(() => {
-    setSearchInput(currentSearch);
-  }, [currentSearch]);
-
-  // Fetch products with dynamic filters
-  useEffect(() => {
+    let cancelled = false;
     const fetchProducts = async () => {
       setLoading(true);
       try {
@@ -87,534 +294,427 @@ const ShopPage: React.FC = () => {
           limit: 12,
           sort: currentSort,
         };
-
-        if (currentCategory && currentCategory !== 'All Products') {
-          params.category = currentCategory;
-        }
-        if (currentSubcategory && currentSubcategory !== 'All') {
-          params.subcategory = currentSubcategory;
-        }
-        if (currentSearch) {
-          params.search = currentSearch;
-        }
-        if (currentFlag === 'bestseller') {
-          params.bestseller = true;
-        } else if (currentFlag === 'featured') {
-          params.featured = true;
-        }
-        if (inStockOnly) {
-          params.inStock = true;
-        }
+        if (currentCategory && currentCategory !== 'All Products') params.category = currentCategory;
+        if (currentSubcategory && currentSubcategory !== 'All') params.subcategory = currentSubcategory;
+        if (currentSearch) params.search = currentSearch;
+        if (currentFlag === 'bestseller') params.bestseller = true;
+        else if (currentFlag === 'featured') params.featured = true;
+        if (inStockOnly) params.inStock = true;
 
         const res = await productService.getAll(params);
+        if (cancelled) return;
         setProducts(res.data || []);
         setTotal(res.total || 0);
         setTotalPages(res.totalPages || 1);
       } catch (err) {
-        console.error('Failed to load products:', err);
+        if (!cancelled) {
+          console.error('Failed to load products:', err);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
-
     fetchProducts();
+    return () => {
+      cancelled = true;
+    };
   }, [currentCategory, currentSubcategory, currentSearch, currentSort, currentFlag, currentPage, inStockOnly]);
 
-  const handleCategorySelect = (categoryName: string) => {
-    const newParams = new URLSearchParams(searchParams);
-    if (categoryName === 'All Products') {
-      newParams.delete('category');
-    } else {
-      newParams.set('category', categoryName);
-    }
-    newParams.delete('subcategory');
-    newParams.set('page', '1');
-    setSearchParams(newParams);
+  /* ---- filter menu: lock page scroll, Esc closes, focus moves in and back ---- */
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    menuBtnRef.current?.focus();
   };
 
-  const handleSubcategorySelect = (subName: string) => {
-    const newParams = new URLSearchParams(searchParams);
-    if (subName === 'All') {
-      newParams.delete('subcategory');
-    } else {
-      newParams.set('subcategory', subName);
-    }
-    newParams.set('page', '1');
-    setSearchParams(newParams);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const t = window.setTimeout(() => drawerRef.current?.focus(), 50);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDrawerOpen(false);
+        menuBtnRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.clearTimeout(t);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [drawerOpen]);
+
+  /* ---- URL filters ---- */
+  const updateParams = (change: (p: URLSearchParams) => void) => {
+    const p = new URLSearchParams(searchParams);
+    change(p);
+    p.set('page', '1');
+    setSearchParams(p);
   };
 
-  const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newParams = new URLSearchParams(searchParams);
-    newParams.set('sort', e.target.value);
-    newParams.set('page', '1');
-    setSearchParams(newParams);
-  };
+  const handleCategorySelect = (name: string) =>
+    updateParams((p) => {
+      if (name === 'All Products') p.delete('category');
+      else p.set('category', name);
+      p.delete('subcategory');
+    });
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const newParams = new URLSearchParams(searchParams);
-    if (searchInput.trim()) {
-      newParams.set('search', searchInput.trim());
-    } else {
-      newParams.delete('search');
-    }
-    newParams.set('page', '1');
-    setSearchParams(newParams);
-  };
+  const handleSubcategorySelect = (name: string) =>
+    updateParams((p) => {
+      if (name === 'All') p.delete('subcategory');
+      else p.set('subcategory', name);
+    });
 
-  const handleFlagSelect = (flag: string) => {
-    const newParams = new URLSearchParams(searchParams);
-    if (flag === 'all' || currentFlag === flag) {
-      newParams.delete('flag');
-    } else {
-      newParams.set('flag', flag);
-    }
-    newParams.set('page', '1');
-    setSearchParams(newParams);
-  };
+  const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) =>
+    updateParams((p) => p.set('sort', e.target.value));
+
+  const handleFlagSelect = (flag: string) =>
+    updateParams((p) => {
+      if (flag === 'all' || currentFlag === flag) p.delete('flag');
+      else p.set('flag', flag);
+    });
 
   const clearAllFilters = () => {
     setSearchParams(new URLSearchParams());
-    setSearchInput('');
     setInStockOnly(false);
   };
 
-  const hasActiveFilters =
-    currentCategory !== 'All Products' ||
-    !!currentSearch ||
-    (!!currentSubcategory && currentSubcategory !== 'All') ||
-    currentFlag !== 'all' ||
-    inStockOnly;
-
   const goToPage = (pageNum: number) => {
-    const newParams = new URLSearchParams(searchParams);
-    newParams.set('page', pageNum.toString());
-    setSearchParams(newParams);
-    window.scrollTo({ top: 300, behavior: 'smooth' });
+    const p = new URLSearchParams(searchParams);
+    p.set('page', pageNum.toString());
+    setSearchParams(p);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const allCategories = [{ name: 'All Products', count: total }, ...categories];
+  /* ---- derived ---- */
+  const allCount = categories.reduce((sum, c) => sum + (Number(c.count) || 0), 0);
+  const allCategories = [{ name: 'All Products', count: allCount || total }, ...categories];
 
-  const filterChipClass =
-    'inline-flex items-center gap-1.5 rounded-full border border-[#E8DFD0] bg-white py-1 pl-3 pr-1.5 text-[11px] font-medium text-[#13382B]';
-  const chipCloseClass =
-    'flex h-5 w-5 items-center justify-center rounded-full text-[#687770] transition-colors hover:bg-[#13382B] hover:text-white';
+  const activeChips: { key: string; label: string; remove: () => void }[] = [];
+  if (currentSearch)
+    activeChips.push({ key: 'q', label: `“${currentSearch}”`, remove: () => updateParams((p) => p.delete('search')) });
+  if (currentFlag !== 'all')
+    activeChips.push({
+      key: 'flag',
+      label: (FLAGS.find(([k]) => k === currentFlag) || ['', currentFlag])[1],
+      remove: () => handleFlagSelect('all'),
+    });
+  if (currentSubcategory !== 'All')
+    activeChips.push({ key: 'type', label: currentSubcategory, remove: () => handleSubcategorySelect('All') });
+  if (currentCategory !== 'All Products')
+    activeChips.push({ key: 'cat', label: currentCategory, remove: () => handleCategorySelect('All Products') });
+  if (inStockOnly) activeChips.push({ key: 'stock', label: 'In stock only', remove: () => setInStockOnly(false) });
+
+  const plural = (n: number) => `${n} ${n === 1 ? 'product' : 'products'}`;
+  const countText = loading
+    ? 'Loading…'
+    : activeChips.length > 0 && allCount > total
+      ? `${total} of ${plural(allCount)}`
+      : plural(total);
 
   return (
-    <div className="w-full bg-[#FAF8F5] pb-24">
-      {/* 1. SHOP HERO BANNER */}
-      <section className="relative isolate overflow-hidden bg-[#06373F] py-12 sm:py-16">
-        <div className="absolute inset-0 -z-10" style={{ background: HERO_WATER }} aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid gap-10 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-          <div className="space-y-5 text-center md:text-left">
-            <nav
-              aria-label="Breadcrumb"
-              className="inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#A9D4D6]"
-            >
-              <span className="h-px w-8 bg-[#6FE4E8]/70" />
-              <span>Home</span>
-              <span className="text-[#6FE4E8]/60">/</span>
-              <span className={currentCategory === 'All Products' ? 'text-white' : ''}>Shop</span>
-              {currentCategory !== 'All Products' && (
-                <>
-                  <span className="text-[#6FE4E8]/60">/</span>
-                  <span className="text-white">{currentCategory}</span>
-                </>
-              )}
-            </nav>
-            <h1 className="font-serif text-4xl font-normal leading-[1.05] text-white sm:text-6xl">
-              {currentCategory === 'All Products' ? (
-                <>
-                  Shop Our <em className="text-[#6FE4E8]">Skincare</em>
-                </>
-              ) : (
-                currentCategory
-              )}
-            </h1>
-            <p className="mx-auto max-w-md text-sm leading-relaxed text-[#D3EEEE] sm:text-base md:mx-0">
-              Discover clean, cellular formulations crafted with potent active botanicals and verified clinical purity.
-            </p>
-            <div className="flex items-center justify-center gap-6 pt-1 md:justify-start">
-              <div>
-                <p className="font-serif text-2xl text-white">{total}</p>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#A9D4D6]">Formulations</p>
-              </div>
-              <span className="h-8 w-px bg-white/20" />
-              <div>
-                <p className="font-serif text-2xl text-white">{categories.length}</p>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#A9D4D6]">Categories</p>
-              </div>
-            </div>
-          </div>
+    <div className={`${DETAIL} w-full bg-white pb-24 text-[#0b0b0b]`}>
+      {/* 1. Header row: filter button · headline · count */}
+      <section
+        className={`${WRAP} grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 pt-[30px] min-[641px]:grid-cols-[auto_minmax(0,1fr)_auto]`}
+      >
+        <button
+          ref={menuBtnRef}
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-expanded={drawerOpen}
+          aria-controls="shop-filter"
+          className={`${TECH} inline-flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-[10px] border border-[#e6e6e6] bg-white pl-3 pr-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0b0b0b] transition-colors hover:border-[#0b0b0b]`}
+        >
+          <MenuIcon />
+          <span>{SHOP_TEXT.filter}</span>
+        </button>
 
-          <div className="relative mx-auto w-64 sm:w-80 md:mx-0">
-            <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-white/15 shadow-[0_20px_50px_-20px_rgba(2,20,25,0.8)]">
-              <img loading="lazy" decoding="async"
-                src="/images/home/shop.jpeg"
-                alt="Hydra Skincare Formulation"
-                className="h-full w-full object-cover"
-              />
-            </div>
-       
-          </div>
-        </div>
+        <h1
+          className={`${HEAD} m-0 text-[20px] font-normal uppercase leading-[1.1] tracking-[0.02em] min-[641px]:overflow-hidden min-[641px]:text-ellipsis min-[641px]:whitespace-nowrap min-[641px]:text-[clamp(20px,2.4vw,34px)]`}
+        >
+          {SHOP_TEXT.headline}
+        </h1>
+
+        <p className={`${DET} col-span-full m-0 whitespace-nowrap min-[641px]:col-span-1 min-[641px]:text-right`} aria-live="polite">
+          {countText}
+        </p>
       </section>
 
-      {/* 2. FILTER & CATALOG BODY */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
-        {/* Mobile Category Chips */}
-        <div className="mb-5 lg:hidden">
-          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#3F6352]">
-            <Filter className="h-3.5 w-3.5" /> Categories
-          </p>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none">
+      {/* 2. Active filters */}
+      {activeChips.length > 0 && (
+        <div className={`${WRAP} flex flex-wrap items-center gap-2 pt-[18px]`}>
+          {activeChips.map((c) => (
+            <span
+              key={c.key}
+              className={`${TECH} inline-flex items-center gap-0.5 rounded-full border border-[#e6e6e6] py-0.5 pl-3.5 pr-0.5 text-[13px] font-medium`}
+            >
+              {c.label}
+              <button
+                type="button"
+                onClick={c.remove}
+                aria-label={`Remove ${c.label}`}
+                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[#6b6b6b] hover:bg-[#f3f3f1] hover:text-[#0b0b0b]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ))}
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="min-h-[36px] cursor-pointer border-0 bg-transparent text-[13px] underline underline-offset-4"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {/* 3. Product grid: 6 per row on desktop */}
+      <section className={WRAP}>
+        {loading ? (
+          <div className={GRID}>
+            {[...Array(12)].map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="aspect-square rounded-[4px] bg-[#f3f3f1]" />
+                <div className="mt-3.5 h-4 w-3/4 rounded-full bg-[#f3f3f1]" />
+                <div className="mt-2.5 flex justify-between">
+                  <div className="h-3 w-1/4 rounded-full bg-[#f3f3f1]" />
+                  <div className="h-4 w-1/3 rounded-full bg-[#f3f3f1]" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : products.length > 0 ? (
+          <>
+            <div className={GRID}>
+              {products.map((product) => (
+                <ProductTile key={product._id} product={product} />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <nav aria-label="Pages" className="mt-10 flex items-center justify-center gap-2 border-t border-[#e6e6e6] pt-8">
+                <button
+                  type="button"
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage <= 1}
+                  aria-label="Previous page"
+                  className="grid h-11 w-11 cursor-pointer place-items-center rounded-[10px] border border-[#e6e6e6] bg-white text-[#0b0b0b] transition-colors hover:border-[#0b0b0b] disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                {[...Array(totalPages)].map((_, i) => {
+                  const pageNum = i + 1;
+                  const isCurrent = currentPage === pageNum;
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => goToPage(pageNum)}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      className={`${TECH} grid h-11 w-11 cursor-pointer place-items-center rounded-[10px] border text-[14px] font-semibold tabular-nums transition-colors ${
+                        isCurrent
+                          ? 'border-[#0b0b0b] bg-[#0b0b0b] text-white'
+                          : 'border-[#e6e6e6] bg-white text-[#6b6b6b] hover:border-[#0b0b0b] hover:text-[#0b0b0b]'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={currentPage >= totalPages}
+                  aria-label="Next page"
+                  className="grid h-11 w-11 cursor-pointer place-items-center rounded-[10px] border border-[#e6e6e6] bg-white text-[#0b0b0b] transition-colors hover:border-[#0b0b0b] disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </nav>
+            )}
+          </>
+        ) : (
+          <div className="mb-10 mt-9 rounded-[10px] border border-[#e6e6e6] px-6 py-14 text-center">
+            <h2 className={`${HEAD} m-0 mb-2 text-[26px] font-normal uppercase`}>No products found</h2>
+            <p className="m-0 text-[#6b6b6b]">Try another filter, or clear them all.</p>
+            <button type="button" onClick={clearAllFilters} className={`${BTN_SOLID} mt-6 min-h-[52px] cursor-pointer px-6`}>
+              Clear all filters
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* 4. Filter menu (slides in from the left) */}
+      <div
+        aria-hidden="true"
+        onClick={closeDrawer}
+        className={`fixed inset-0 z-[84] bg-black/[0.28] transition-opacity duration-300 ${
+          drawerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      />
+      <div
+        id="shop-filter"
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Filter products"
+        aria-hidden={!drawerOpen}
+        tabIndex={-1}
+        className={`fixed bottom-0 left-0 top-0 z-[85] w-[min(410px,92vw)] overflow-y-auto border-r border-[#e6e6e6] bg-white px-6 pb-10 pt-[22px] shadow-[20px_0_60px_rgba(0,0,0,0.08)] outline-none transition-[transform,visibility] duration-[420ms] ease-[cubic-bezier(.2,.7,.2,1)] ${
+          drawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-[102%]'
+        }`}
+      >
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h2 className={`${HEAD} m-0 text-[24px] font-normal uppercase leading-none`}>{SHOP_TEXT.filter}</h2>
+          <button
+            type="button"
+            onClick={closeDrawer}
+            aria-label="Close"
+            className="grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-[#e6e6e6] bg-transparent text-[#0b0b0b]"
+          >
+            <X className="h-4 w-4" strokeWidth={1.6} />
+          </button>
+        </div>
+
+        {/* Quick picks */}
+        <div className={DSEC}>
+          <span className={`${DET} mb-3 block`}>Quick picks</span>
+          <div className="flex flex-wrap gap-2">
+            {FLAGS.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => handleFlagSelect(key)}
+                aria-pressed={currentFlag === key}
+                className={`${pillClass(currentFlag === key)} cursor-pointer`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Type */}
+        {subcategories.length > 1 && (
+          <div className={DSEC}>
+            <span className={`${DET} mb-3 block`}>Type</span>
+            <div className="flex flex-wrap gap-2">
+              {subcategories.map((sub) => (
+                <button
+                  key={sub}
+                  type="button"
+                  onClick={() => handleSubcategorySelect(sub)}
+                  aria-pressed={currentSubcategory === sub}
+                  className={`${pillClass(currentSubcategory === sub)} cursor-pointer`}
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Sort */}
+        <div className={DSEC}>
+          <label htmlFor="shop-sort" className={`${DET} mb-3 block`}>
+            Sort
+          </label>
+          <select
+            id="shop-sort"
+            value={currentSort}
+            onChange={handleSortChange}
+            className={`${DETAIL} w-full cursor-pointer rounded-[6px] border border-[#e6e6e6] bg-white px-3.5 py-3 text-[16px] text-[#0b0b0b] focus:border-[#0b0b0b] focus:outline-none`}
+          >
+            {SORTS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Categories */}
+        <div className={DSEC}>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className={`${HEAD} m-0 text-[20px] font-normal uppercase leading-none`}>Categories</h2>
+            <span className={DET}>{allCount || total} available</span>
+          </div>
+          <ul className="m-0 list-none border-t border-[#0b0b0b] p-0">
             {allCategories.map((cat) => {
               const isSelected = currentCategory.toLowerCase() === cat.name.toLowerCase();
               return (
-                <button
-                  key={cat.name}
-                  onClick={() => handleCategorySelect(cat.name)}
-                  className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-medium transition-colors ${
-                    isSelected
-                      ? 'border-[#13382B] bg-[#13382B] text-white'
-                      : 'border-[#E8DFD0] bg-white text-[#56645D] hover:border-[#13382B]/40'
-                  }`}
-                >
-                  {cat.name}
-                </button>
+                <li key={cat.name} className="border-b border-[#e6e6e6]">
+                  <button
+                    type="button"
+                    onClick={() => handleCategorySelect(cat.name)}
+                    aria-current={isSelected ? 'true' : undefined}
+                    className={`${TECH} flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent p-0 text-left text-[15px] ${
+                      isSelected ? 'font-semibold text-[#0b0b0b]' : 'font-medium text-[#6b6b6b]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`h-[5px] w-[5px] flex-none bg-[#0b0b0b] ${isSelected ? 'opacity-100' : 'opacity-0'}`}
+                      />
+                      {cat.name}
+                    </span>
+                    <small className={`${TECH} text-[13px] font-medium tabular-nums text-[#6b6b6b]`}>{cat.count}</small>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
 
-        {/* Top Control Bar */}
-        <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-[#EDE8E1] bg-white p-3 shadow-sm md:flex-row md:items-center md:justify-between">
-          {/* Dynamic Subcategory & Flag Pills */}
-          <div className="flex w-full items-center gap-2 overflow-x-auto scrollbar-none md:w-auto">
-            {/* Quick Flag Badges / Filters */}
-            <div className="flex items-center gap-1.5 border-r border-[#EDE8E1] pr-2.5">
-              <button
-                onClick={() => handleFlagSelect('bestseller')}
-                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-all ${
-                  currentFlag === 'bestseller'
-                    ? 'bg-amber-100 text-amber-900 border border-amber-300 shadow-xs'
-                    : 'bg-[#FAF8F5] text-amber-800/80 hover:bg-amber-50 border border-transparent'
-                }`}
-                title="Filter by formulations with Best Seller badge attached"
-              >
-                <span>★ Best Sellers</span>
-              </button>
-              <button
-                onClick={() => handleFlagSelect('featured')}
-                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-all ${
-                  currentFlag === 'featured'
-                    ? 'bg-purple-100 text-purple-900 border border-purple-300 shadow-xs'
-                    : 'bg-[#FAF8F5] text-purple-800/80 hover:bg-purple-50 border border-transparent'
-                }`}
-                title="Filter by formulations with Top Pick badge attached"
-              >
-                <span>✦ Top Picks</span>
-              </button>
-            </div>
-
-        
-          </div>
-
-          {/* Search & Sort Controls */}
-          <div className="flex w-full items-center justify-end gap-2 md:w-auto">
-            <form onSubmit={handleSearchSubmit} className="relative flex-1 md:w-60">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#687770]" />
-              <input
-                type="text"
-                placeholder="Search formulations..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="h-10 w-full rounded-full border border-[#EDE8E1] bg-[#FAF8F5] pl-10 pr-4 text-xs text-[#13382B] placeholder:text-[#8A968F] transition-colors focus:border-[#13382B] focus:bg-white focus:outline-none"
-              />
-            </form>
-
-            {/* Sort Select */}
-            <label className="relative flex h-10 items-center gap-2 rounded-full border border-[#EDE8E1] bg-[#FAF8F5] pl-4 pr-9 text-xs text-[#687770] transition-colors focus-within:border-[#13382B]">
-              <SlidersHorizontal className="h-3.5 w-3.5 flex-shrink-0" />
-              <span className="sr-only">Sort products</span>
-              <select
-                value={currentSort}
-                onChange={handleSortChange}
-                className="cursor-pointer appearance-none bg-transparent text-xs font-medium text-[#13382B] focus:outline-none"
-              >
-                <option value="popular">Popular</option>
-                <option value="newest">Newest Arrivals</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="rating">Top Rated</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3.5 h-3.5 w-3.5" />
-            </label>
-          </div>
+        {/* In stock only */}
+        <div className={DSEC}>
+          <label className="flex cursor-pointer items-center justify-between gap-4">
+            <span>
+              <b className={`${TECH} block text-[15px] font-semibold`}>In stock only</b>
+              <small className="block text-[13px] text-[#6b6b6b]">Hide sold-out products</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={inStockOnly}
+              onChange={(e) => setInStockOnly(e.target.checked)}
+              className="peer sr-only"
+            />
+            <i
+              aria-hidden="true"
+              className="relative h-6 w-11 flex-none rounded-full bg-[#e6e6e6] transition-colors duration-200 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.2)] after:transition-transform after:duration-200 after:content-[''] peer-checked:bg-[#0b0b0b] peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0b0b0b]"
+            />
+          </label>
         </div>
 
-        {/* Content Layout: Categories Sidebar + Product Grid */}
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          {/* Desktop Left Sidebar: Dynamic Categories & Filters */}
-          <aside className="hidden lg:col-span-3 lg:block">
-            <div className="sticky top-36 space-y-5">
-              {/* Dynamic Categories Box */}
-              <div className="rounded-2xl border border-[#EDE8E1] bg-white p-6 shadow-sm">
-                <div className="mb-4 flex items-end justify-between border-b border-[#EDE8E1] pb-4">
-                  <h3 className="font-serif text-xl font-normal text-[#13382B]">Categories</h3>
-                  <span className="text-[10px] uppercase tracking-[0.18em] text-[#687770]">{total} available</span>
-                </div>
-                <ul className="space-y-0.5 text-[13px]">
-                  {allCategories.map((cat) => {
-                    const isSelected = currentCategory.toLowerCase() === cat.name.toLowerCase();
-                    return (
-                      <li key={cat.name}>
-                        <button
-                          onClick={() => handleCategorySelect(cat.name)}
-                          className={`relative flex w-full items-center justify-between rounded-lg py-2.5 pl-4 pr-3 text-left transition-colors ${
-                            isSelected
-                              ? 'bg-[#EAF1EB] font-semibold text-[#13382B]'
-                              : 'text-[#56645D] hover:bg-[#FAF8F5] hover:text-[#13382B]'
-                          }`}
-                        >
-                          <span
-                            className={`absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#13382B] transition-opacity ${
-                              isSelected ? 'opacity-100' : 'opacity-0'
-                            }`}
-                          />
-                          <span className="flex items-center gap-2">
-                            {cat.name}
-                            {isSelected && <Check className="h-3.5 w-3.5 text-[#A68962]" />}
-                          </span>
-                          <span
-                            className={`min-w-[1.75rem] rounded-full px-2 py-0.5 text-center text-[10px] font-medium ${
-                              isSelected ? 'bg-[#13382B] text-white' : 'bg-[#FAF8F5] text-[#687770]'
-                            }`}
-                          >
-                            {cat.count}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+        {/* Brand box with the Innovation link */}
+        <div className="mt-1.5 rounded-[10px] border border-[#0b0b0b] p-5">
+          <h4 className={`${HEAD} m-0 mb-2.5 text-[18px] font-normal uppercase leading-[1.15]`}>
+            {SHOP_TEXT.guaranteeTitle}
+          </h4>
+          <p className="m-0 mb-3.5 text-[14px] text-[#6b6b6b]">{SHOP_TEXT.guaranteeText}</p>
+          <Link
+            to="/innovation"
+            onClick={() => setDrawerOpen(false)}
+            className={`${TECH} border-b border-[#0b0b0b] pb-0.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0b0b0b] no-underline`}
+          >
+            {SHOP_TEXT.guaranteeLink} →
+          </Link>
+        </div>
 
-              {/* In Stock Toggle */}
-              <div className="rounded-2xl border border-[#EDE8E1] bg-white p-5 shadow-sm">
-                <label className="flex cursor-pointer items-center justify-between gap-4">
-                  <span>
-                    <span className="block text-[13px] font-semibold text-[#13382B]">In Stock Only</span>
-                    <span className="block text-[11px] text-[#687770]">Hide sold-out formulations</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={inStockOnly}
-                    onChange={(e) => setInStockOnly(e.target.checked)}
-                    className="peer sr-only"
-                  />
-                  <span className="relative h-6 w-11 flex-shrink-0 rounded-full bg-[#E8DFD0] transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-[#13382B] peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-[#13382B] peer-focus-visible:ring-offset-2" />
-                </label>
-              </div>
-
-              {/* Botanical Guarantee Banner */}
-              <div className="relative overflow-hidden rounded-2xl bg-[#13382B] p-6 text-white shadow-sm">
-                <Sparkles className="absolute -right-3 -top-3 h-20 w-20 text-white/5" />
-                <div className="flex items-center gap-2 text-[#C5A880]">
-                  <Sparkles className="h-4 w-4" />
-                  <p className="font-serif text-base">Cellular Purity Guarantee</p>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-[#A2B997]">
-                  Zero parabens, artificial dyes, harsh sulfates, or mineral oils. Sustainably packaged in UV-protective glass.
-                </p>
-              </div>
-            </div>
-          </aside>
-
-          {/* Right Product Grid */}
-          <div className="lg:col-span-9">
-            {/* Results header */}
-            <div className="mb-6 flex flex-col gap-3 border-b border-[#EDE8E1] pb-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-[#687770]">
-                {loading ? (
-                  'Loading formulations…'
-                ) : (
-                  <>
-                    Showing <span className="font-semibold text-[#13382B]">{products.length}</span> of{' '}
-                    <span className="font-semibold text-[#13382B]">{total}</span> products
-                  </>
-                )}
-              </p>
-
-              {/* In Stock toggle for smaller screens */}
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#13382B] lg:hidden">
-                <input
-                  type="checkbox"
-                  checked={inStockOnly}
-                  onChange={(e) => setInStockOnly(e.target.checked)}
-                  className="h-4 w-4 cursor-pointer rounded text-[#13382B] focus:ring-[#13382B]"
-                />
-                In Stock Only
-              </label>
-            </div>
-
-            {/* Active Filters display */}
-            {hasActiveFilters && (
-              <div className="mb-6 flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#3F6352]">Filters</span>
-                {currentCategory !== 'All Products' && (
-                  <span className={filterChipClass}>
-                    {currentCategory}
-                    <button onClick={() => handleCategorySelect('All Products')} className={chipCloseClass} aria-label="Remove category filter">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                )}
-                {currentSubcategory && currentSubcategory !== 'All' && (
-                  <span className={filterChipClass}>
-                    {currentSubcategory}
-                    <button onClick={() => handleSubcategorySelect('All')} className={chipCloseClass} aria-label="Remove subcategory filter">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                )}
-                {currentSearch && (
-                  <span className={filterChipClass}>
-                    "{currentSearch}"
-                    <button
-                      onClick={() => {
-                        const p = new URLSearchParams(searchParams);
-                        p.delete('search');
-                        setSearchParams(p);
-                        setSearchInput('');
-                      }}
-                      className={chipCloseClass}
-                      aria-label="Remove search filter"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                )}
-                {currentFlag === 'bestseller' && (
-                  <span className={filterChipClass}>
-                    ★ Best Sellers
-                    <button
-                      onClick={() => handleFlagSelect('all')}
-                      className={chipCloseClass}
-                      aria-label="Remove best seller filter"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                )}
-                {currentFlag === 'featured' && (
-                  <span className={filterChipClass}>
-                    ✦ Top Picks
-                    <button
-                      onClick={() => handleFlagSelect('all')}
-                      className={chipCloseClass}
-                      aria-label="Remove top picks filter"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                )}
-                {inStockOnly && (
-                  <span className={filterChipClass}>
-                    In Stock Only
-                    <button onClick={() => setInStockOnly(false)} className={chipCloseClass} aria-label="Remove in-stock filter">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                )}
-                <button
-                  onClick={clearAllFilters}
-                  className="ml-1 text-[11px] font-semibold text-[#A68962] underline-offset-4 hover:text-[#13382B] hover:underline"
-                >
-                  Clear all
-                </button>
-              </div>
-            )}
-
-            {/* Products Grid */}
-            {loading ? (
-              <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-                {[...Array(6)].map((_, i) => (
-                  <div key={i} className="animate-pulse rounded-2xl border border-[#EDE8E1] bg-white p-4">
-                    <div className="aspect-square rounded-xl bg-[#F4F0EB]" />
-                    <div className="mt-4 h-3 w-1/3 rounded-full bg-[#F4F0EB]" />
-                    <div className="mt-3 h-4 w-3/4 rounded-full bg-[#F4F0EB]" />
-                    <div className="mt-3 h-4 w-1/4 rounded-full bg-[#F4F0EB]" />
-                  </div>
-                ))}
-              </div>
-            ) : products.length > 0 ? (
-              <>
-                <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-                  {products.map((product) => (
-                    <ProductCard key={product._id} product={product} />
-                  ))}
-                </div>
-
-                {/* Pagination Controls */}
-                {totalPages > 1 && (
-                  <div className="mt-16 flex items-center justify-center gap-2 border-t border-[#EDE8E1] pt-8">
-                    <button
-                      onClick={() => goToPage(currentPage - 1)}
-                      disabled={currentPage <= 1}
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-[#EDE8E1] bg-white text-[#13382B] transition-colors hover:border-[#13382B] disabled:pointer-events-none disabled:opacity-40"
-                      aria-label="Previous page"
-                    >
-                      <ChevronDown className="h-4 w-4 rotate-90" />
-                    </button>
-                    {[...Array(totalPages)].map((_, i) => {
-                      const pageNum = i + 1;
-                      return (
-                        <button
-                          key={pageNum}
-                          onClick={() => goToPage(pageNum)}
-                          aria-current={currentPage === pageNum ? 'page' : undefined}
-                          className={`h-10 w-10 rounded-full text-xs font-semibold transition-all ${
-                            currentPage === pageNum
-                              ? 'bg-[#13382B] text-white shadow-md'
-                              : 'border border-[#EDE8E1] bg-white text-[#56645D] hover:border-[#13382B] hover:text-[#13382B]'
-                          }`}
-                        >
-                          {pageNum}
-                        </button>
-                      );
-                    })}
-                    <button
-                      onClick={() => goToPage(currentPage + 1)}
-                      disabled={currentPage >= totalPages}
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-[#EDE8E1] bg-white text-[#13382B] transition-colors hover:border-[#13382B] disabled:pointer-events-none disabled:opacity-40"
-                      aria-label="Next page"
-                    >
-                      <ChevronDown className="h-4 w-4 -rotate-90" />
-                    </button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="rounded-2xl border border-[#EDE8E1] bg-white px-6 py-16 text-center shadow-sm">
-                <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#EAF1EB] text-[#13382B]">
-                  <Search className="h-7 w-7" />
-                </div>
-                <h3 className="font-serif text-2xl font-normal text-[#13382B]">
-                  No Skincare Formulations Found
-                </h3>
-                <p className="mx-auto mt-2 max-w-sm text-sm text-[#687770]">
-                  We couldn't find any products matching your current filters. Try resetting or selecting another category.
-                </p>
-                <button
-                  onClick={clearAllFilters}
-                  className="mt-7 rounded-full bg-[#13382B] px-7 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E4D3B]"
-                >
-                  Reset All Filters
-                </button>
-              </div>
-            )}
-          </div>
+        {/* Footer buttons */}
+        <div className="mt-5 flex gap-2.5">
+          <button type="button" onClick={clearAllFilters} className={`${BTN_OUTLINE} min-h-[48px] flex-1 cursor-pointer px-3`}>
+            Clear all
+          </button>
+          <button type="button" onClick={closeDrawer} className={`${BTN_SOLID} min-h-[48px] flex-1 cursor-pointer px-3`}>
+            {loading ? 'Show products' : `Show ${plural(total)}`}
+          </button>
         </div>
       </div>
     </div>

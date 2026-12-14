@@ -38,7 +38,7 @@ export const getAllContacts = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const contacts = await Contact.find().sort({ createdAt: -1 });
+    const contacts = await Contact.find().sort({ createdAt: -1 }).lean();
 
     res.status(200).json({
       success: true,

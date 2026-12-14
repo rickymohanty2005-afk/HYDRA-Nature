@@ -87,7 +87,7 @@ const AdminCustomersPage: React.FC = () => {
                   <tr key={customer._id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-hydra-dark flex items-center justify-center text-white text-sm font-semibold">
+                        <div className="w-9 h-9 rounded-full bg-[#85CED1] flex items-center justify-center text-[#0C241B] text-sm font-semibold">
                           {customer.name.charAt(0).toUpperCase()}
                         </div>
                         <span className="font-medium text-hydra-dark text-sm">{customer.name}</span>

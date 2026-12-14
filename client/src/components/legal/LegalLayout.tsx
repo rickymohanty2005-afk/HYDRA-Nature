@@ -128,7 +128,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({ icon, title, intro, up
               to={to}
               className={({ isActive }) =>
                 `flex-1 min-w-max inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
-                  isActive ? 'bg-[#13382B] text-white shadow-md' : 'text-gray-600 hover:bg-[#FAF8F5] hover:text-[#13382B]'
+                  isActive ? 'bg-[#85CED1] text-[#0C241B] shadow-md' : 'text-gray-600 hover:bg-[#FAF8F5] hover:text-[#13382B]'
                 }`
               }
             >
@@ -287,7 +287,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({ icon, title, intro, up
       <button
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         aria-label="Back to top"
-        className={`fixed bottom-6 right-6 z-30 w-11 h-11 rounded-full bg-[#13382B] text-white shadow-luxury-hover flex items-center justify-center transition-all print:hidden ${
+        className={`fixed bottom-6 right-6 z-30 w-11 h-11 rounded-full bg-[#85CED1] text-[#0C241B] shadow-luxury-hover flex items-center justify-center transition-all print:hidden ${
           showTop ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
