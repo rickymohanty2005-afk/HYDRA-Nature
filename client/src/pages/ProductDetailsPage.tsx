@@ -242,7 +242,26 @@ export const ProductDetailsPage: React.FC = () => {
         if (cancelled) return;
         if (data && data.product) {
           setProduct(data.product);
-          setRelatedProducts(data.relatedProducts || []);
+          let suggestions: Product[] = Array.isArray(data.relatedProducts) ? data.relatedProducts : [];
+          if (suggestions.length < 5) {
+            try {
+              const allRes = await productService.getAll({ limit: 12, sort: 'popular' });
+              const pool: Product[] = Array.isArray(allRes?.data) ? allRes.data : [];
+              const seen = new Set<string>([data.product._id, ...suggestions.map((p) => p._id)]);
+              for (const item of pool) {
+                if (suggestions.length >= 5) break;
+                if (item && item._id && !seen.has(item._id)) {
+                  seen.add(item._id);
+                  suggestions = [...suggestions, item];
+                }
+              }
+            } catch {
+              // Keep initial suggestions if fallback fetch fails
+            }
+          }
+          if (!cancelled) {
+            setRelatedProducts(suggestions.slice(0, 5));
+          }
           const validImages = (data.product.images || [])
             .map((img: string) => img?.trim())
             .filter(Boolean)
@@ -1273,9 +1292,10 @@ export const ProductDetailsPage: React.FC = () => {
                   <div className="relative aspect-square overflow-hidden rounded-[4px] bg-[#f3f3f1]">
                     {cover && (
                       <img
-                        src={getImageUrl(cover)}
+                        src={getImageUrl(cover, { width: 480 })}
                         alt={rel.name}
                         loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                       />
                     )}

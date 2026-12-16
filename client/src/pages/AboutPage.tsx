@@ -303,6 +303,7 @@ export const AboutPage: React.FC = () => {
   const filmRefs = useRef<(HTMLElement | null)[]>([]);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const ringRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const founderSectionRef = useRef<HTMLElement | null>(null);
   const lastPlayedRef = useRef<number>(-1);
 
   useEffect(() => {
@@ -366,7 +367,15 @@ export const AboutPage: React.FC = () => {
 
   const jumpToFilm = (idx: number) => {
     const el = filmRefs.current[idx];
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const scrollToNextSection = (idx: number) => {
+    if (idx < FILMS.length - 1) {
+      jumpToFilm(idx + 1);
+    } else {
+      founderSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handleFilmEnded = (idx: number) => {
@@ -579,17 +588,17 @@ export const AboutPage: React.FC = () => {
     );
   }
 
-  // ================= MAIN ABOUT US VIEW (FILMS + FOUNDER/5W2H + BLOG) =================
-  const latestPosts = PREDEFINED_BLOGS.slice(0, 3);
-
+  // ================= MAIN ABOUT US VIEW (3 FULL-FRAME VIDEO SECTIONS + FOUNDER/5W2H) =================
   return (
     <div
       className={`${DETAIL} w-full bg-[#FAF8F5] text-[#0b0b0b]`}
     >
-      {/* 1. FULL-SCREEN VIDEO SECTIONS (.film), played in order */}
-      <div>
+      {/* 1. THREE FULL-FRAME VIDEO SECTIONS (.film), smooth scrolling in order */}
+      <div className="scroll-smooth">
         {FILMS.map((film, idx) => {
           const isPaused = !!pausedFilms[film.id] || !!endedFilms[film.id];
+          const nextLabel =
+            idx < FILMS.length - 1 ? `Next: ${FILMS[idx + 1].short}` : 'About Us';
 
           return (
             <section
@@ -600,9 +609,11 @@ export const AboutPage: React.FC = () => {
                 filmRefs.current[idx] = el;
               }}
               style={{ backgroundColor: film.bg }}
-              className={`relative h-[78svh] min-h-[520px] scroll-mt-[64px] overflow-hidden sm:h-[calc(100svh-64px)] ${
-                film.light ? 'text-[#0b0b0b]' : 'text-white'
-              }`}
+              className={`relative w-full overflow-hidden ${
+                idx === 0
+                  ? 'h-[calc(100dvh-72px)] scroll-mt-[72px] sm:h-[calc(100dvh-78px)] sm:scroll-mt-[78px] lg:h-[calc(100dvh-84px)] lg:scroll-mt-[84px]'
+                  : 'h-[calc(100dvh-64px)] scroll-mt-[64px] sm:h-[calc(100dvh-68px)] sm:scroll-mt-[68px] lg:h-[calc(100dvh-72px)] lg:scroll-mt-[72px]'
+              } ${film.light ? 'text-[#0b0b0b]' : 'text-white'}`}
             >
               <video
                 ref={(el) => {
@@ -612,11 +623,11 @@ export const AboutPage: React.FC = () => {
                 aria-label={film.title}
                 muted
                 playsInline
-                preload="none"
+                preload={idx === 0 || idx === activeFilm || idx === activeFilm + 1 ? 'metadata' : 'none'}
                 onPlay={() => setEndedFilms((prev) => ({ ...prev, [film.id]: false }))}
                 onTimeUpdate={(e) => updateRing(idx, e.currentTarget)}
                 onEnded={() => handleFilmEnded(idx)}
-                className="absolute inset-0 h-full w-full object-cover"
+                className="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
               />
 
               {/* Scrim overlay (not needed on bright footage) */}
@@ -646,14 +657,14 @@ export const AboutPage: React.FC = () => {
                 </div>
 
                 {/* Top-right chapter list (.fl) */}
-                <ul className="absolute right-8 top-6 m-0 hidden list-none p-0 text-[12px] font-medium uppercase leading-[1.55] tracking-[0.05em] sm:block">
+                <ul className="absolute right-4 top-5 m-0 list-none p-0 text-[11px] font-medium uppercase leading-[1.6] tracking-[0.06em] sm:right-8 sm:top-6 sm:text-[12px]">
                   {FILMS.map((x, j) => (
                     <li key={x.id}>
                       <button
                         type="button"
                         onClick={() => jumpToFilm(j)}
-                        className={`flex items-center gap-2.5 uppercase transition-opacity ${
-                          j === idx ? 'opacity-100' : 'opacity-60 hover:opacity-90'
+                        className={`flex items-center gap-2 uppercase transition-opacity sm:gap-2.5 ${
+                          j === idx ? 'opacity-100' : 'opacity-55 hover:opacity-90'
                         }`}
                       >
                         <span
@@ -703,47 +714,76 @@ export const AboutPage: React.FC = () => {
                   )}
                 </button>
 
-                {/* Bottom-center dual rings (.frings) */}
-                <svg
-                  className="absolute bottom-6 left-1/2 h-[34px] w-[62px] -translate-x-1/2"
-                  viewBox="0 0 62 34"
-                  aria-hidden="true"
-                >
-                  <circle
-                    cx="17"
-                    cy="17"
-                    r="15.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeOpacity="0.55"
-                    strokeWidth="1"
-                  />
-                  <circle
-                    cx="45"
-                    cy="17"
-                    r="15.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeOpacity="0.55"
-                    strokeWidth="1"
-                  />
-                  <circle
-                    ref={(el) => {
-                      ringRefs.current[idx] = el;
-                    }}
-                    cx="45"
-                    cy="17"
-                    r="15.5"
-                    pathLength={100}
-                    transform="rotate(-90 45 17)"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeDasharray="100"
-                    strokeDashoffset="100"
-                    className="transition-[stroke-dashoffset] duration-300 ease-linear"
-                  />
-                </svg>
+                {/* Bottom-center dual rings (.frings) + attached smooth scroll-down arrow */}
+                <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2.5">
+                  <svg
+                    className="h-[30px] w-[56px]"
+                    viewBox="0 0 62 34"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="17"
+                      cy="17"
+                      r="15.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.55"
+                      strokeWidth="1"
+                    />
+                    <circle
+                      cx="45"
+                      cy="17"
+                      r="15.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.55"
+                      strokeWidth="1"
+                    />
+                    <circle
+                      ref={(el) => {
+                        ringRefs.current[idx] = el;
+                      }}
+                      cx="45"
+                      cy="17"
+                      r="15.5"
+                      pathLength={100}
+                      transform="rotate(-90 45 17)"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeDasharray="100"
+                      strokeDashoffset="100"
+                      className="transition-[stroke-dashoffset] duration-300 ease-linear"
+                    />
+                  </svg>
+
+                  <button
+                    type="button"
+                    onClick={() => scrollToNextSection(idx)}
+                    aria-label={`Scroll down to ${nextLabel}`}
+                    title={`Scroll down to ${nextLabel}`}
+                    className="group flex flex-col items-center gap-1 focus:outline-none"
+                  >
+                    <span className="text-[10px] font-medium uppercase tracking-[0.14em] opacity-80 transition-opacity group-hover:opacity-100">
+                      {nextLabel}
+                    </span>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full border border-current/70 bg-transparent transition-all duration-300 group-hover:translate-y-0.5 group-hover:border-current group-hover:bg-current/15">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4 animate-bounce"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14" />
+                        <path d="m19 12-7 7-7-7" />
+                      </svg>
+                    </span>
+                  </button>
+                </div>
               </div>
             </section>
           );
@@ -752,7 +792,8 @@ export const AboutPage: React.FC = () => {
 
       {/* 2. FOUNDER PICTURE (LEFT) + 5W2H ABOUT LINKS & BLOG TEASER (RIGHT) (.fs) */}
       <section
-        className={`${WRAP} grid grid-cols-1 items-stretch gap-[clamp(32px,7vw,140px)] pb-18 pt-20 md:grid-cols-2 md:pt-24`}
+        ref={founderSectionRef}
+        className={`${WRAP} grid scroll-mt-[64px] grid-cols-1 items-stretch gap-[clamp(32px,7vw,140px)] pb-18 pt-20 sm:scroll-mt-[68px] md:grid-cols-2 md:pt-24 lg:scroll-mt-[72px]`}
       >
         <div>
           <div className="relative aspect-[4/5] overflow-hidden rounded-[4px] bg-[#f3f3f1]">

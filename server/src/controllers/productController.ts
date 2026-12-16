@@ -247,15 +247,28 @@ export const getProductByIdOrSlug = async (req: Request, res: Response, next: Ne
       return next(new ApiError('Product not found', 404));
     }
 
-    // Related products from the same category
-    const relatedProducts = await Product.find({
+    // Related products: prioritize same category, then top up to 5 from other active products
+    const MIN_RELATED = 5;
+    let relatedProducts = await Product.find({
       category: product.category,
       _id: { $ne: product._id },
       isActive: true,
     })
-      .limit(4)
-      .sort({ rating: -1 })
+      .limit(MIN_RELATED)
+      .sort({ rating: -1, isBestSeller: -1 })
       .lean();
+
+    if (relatedProducts.length < MIN_RELATED) {
+      const excludeIds = [product._id, ...relatedProducts.map((p) => p._id)];
+      const extraProducts = await Product.find({
+        _id: { $nin: excludeIds },
+        isActive: true,
+      })
+        .limit(MIN_RELATED - relatedProducts.length)
+        .sort({ isBestSeller: -1, rating: -1, createdAt: -1 })
+        .lean();
+      relatedProducts = [...relatedProducts, ...extraProducts];
+    }
 
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
 

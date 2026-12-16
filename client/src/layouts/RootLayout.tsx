@@ -2,7 +2,6 @@ import React, { useEffect, lazy, Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
-import { WhatsAppButton } from '../components/common/whatsappbuttom';
 import { useAppDispatch, useAppSelector } from '../store';
 import { fetchWishlist } from '../store/wishlistSlice';
 
@@ -33,7 +32,6 @@ export const RootLayout: React.FC = () => {
         </Suspense>
       )}
       <Footer />
-      <WhatsAppButton />
     </div>
   );
 };

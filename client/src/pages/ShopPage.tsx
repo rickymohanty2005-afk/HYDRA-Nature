@@ -114,7 +114,7 @@ const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
     dispatch(toggleWishlistItem(product));
   };
 
-  const mainClass = `absolute inset-[10%] h-[80%] w-[80%] object-contain transition-transform duration-[600ms] ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-105 ${
+  const mainClass = `absolute inset-0 h-full w-full object-cover object-center transition-transform duration-[600ms] ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-105 ${
     isOutOfStock ? 'opacity-50 grayscale' : ''
   }`;
 
@@ -134,7 +134,7 @@ const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
           />
         ) : (
           <img
-            src={getImageUrl(coverImage) || FALLBACK_IMAGE}
+            src={getImageUrl(coverImage, { width: 520 }) || FALLBACK_IMAGE}
             alt={product.name}
             loading="lazy"
             decoding="async"
@@ -150,7 +150,7 @@ const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
         {/* Second picture fades in on hover (desktop only) */}
         {hoverImage && (
           <img
-            src={getImageUrl(hoverImage)}
+            src={getImageUrl(hoverImage, { width: 520 })}
             alt=""
             aria-hidden="true"
             loading="lazy"
@@ -159,7 +159,7 @@ const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
-            className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-[450ms] group-hover:opacity-100 [@media(hover:none)]:hidden"
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-0 transition-all duration-[450ms] group-hover:scale-105 group-hover:opacity-100 [@media(hover:none)]:hidden"
           />
         )}
 
@@ -417,9 +417,9 @@ const ShopPage: React.FC = () => {
 
   return (
     <div className={`${DETAIL} w-full bg-white pb-24 text-[#0b0b0b]`}>
-      {/* 1. Header row: filter button · headline · count */}
+      {/* 1. Header row: mobile = single-line headline + full-width attached filter bar; desktop = filter · centered headline · count */}
       <section
-        className={`${WRAP} grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 pt-[30px] min-[641px]:grid-cols-[auto_minmax(0,1fr)_auto]`}
+        className={`${WRAP} grid grid-cols-1 items-center gap-3 pt-5 min-[641px]:grid-cols-[1fr_auto_1fr] min-[641px]:gap-5 min-[641px]:pt-[30px]`}
       >
         <button
           ref={menuBtnRef}
@@ -427,19 +427,27 @@ const ShopPage: React.FC = () => {
           onClick={() => setDrawerOpen(true)}
           aria-expanded={drawerOpen}
           aria-controls="shop-filter"
-          className={`${TECH} inline-flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-[10px] border border-[#e6e6e6] bg-white pl-3 pr-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0b0b0b] transition-colors hover:border-[#0b0b0b]`}
+          className={`${TECH} order-2 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#e6e6e6] bg-white px-3.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0b0b0b] transition-colors hover:border-[#0b0b0b] min-[641px]:order-none min-[641px]:min-h-[46px] min-[641px]:w-auto min-[641px]:justify-start min-[641px]:justify-self-start min-[641px]:pl-3 min-[641px]:pr-4`}
         >
-          <MenuIcon />
-          <span>{SHOP_TEXT.filter}</span>
+          <span className="inline-flex items-center gap-2.5">
+            <MenuIcon />
+            <span>{SHOP_TEXT.filter}</span>
+          </span>
+          <span className={`${DET} min-[641px]:hidden`} aria-live="polite">
+            {countText}
+          </span>
         </button>
 
         <h1
-          className={`${HEAD} m-0 text-[20px] font-normal uppercase leading-[1.1] tracking-[0.02em] min-[641px]:overflow-hidden min-[641px]:text-ellipsis min-[641px]:whitespace-nowrap min-[641px]:text-[clamp(20px,2.4vw,34px)]`}
+          className={`${HEAD} order-1 m-0 whitespace-nowrap text-center text-[clamp(13px,4.1vw,18px)] font-normal uppercase leading-[1.15] tracking-[0.02em] min-[641px]:order-none min-[641px]:justify-self-center min-[641px]:overflow-hidden min-[641px]:text-ellipsis min-[641px]:text-center min-[641px]:text-[clamp(20px,2.4vw,34px)] min-[641px]:leading-[1.1]`}
         >
           {SHOP_TEXT.headline}
         </h1>
 
-        <p className={`${DET} col-span-full m-0 whitespace-nowrap min-[641px]:col-span-1 min-[641px]:text-right`} aria-live="polite">
+        <p
+          className={`${DET} m-0 hidden whitespace-nowrap min-[641px]:block min-[641px]:justify-self-end min-[641px]:text-right`}
+          aria-live="polite"
+        >
           {countText}
         </p>
       </section>

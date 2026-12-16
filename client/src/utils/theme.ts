@@ -18,7 +18,7 @@ const apply = (t: Theme) => {
   const root = document.documentElement;
   root.classList.toggle('dark', t === 'dark');
   root.style.colorScheme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0E1512' : '#13382B');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0A0A0C' : '#FFFFFF');
 };
 
 if (typeof window !== 'undefined') apply(current);
