@@ -1,6 +1,5 @@
 ﻿import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
 
 export const NIGHT_INGREDIENTS = ['Retinol', 'Peptides', 'Ceramide', 'Ylang Ylang Oil'];
 
@@ -11,10 +10,38 @@ export const NIGHT_RITUAL = [
 ];
 
 const SLIDES = [
-  { id: 1, src: '/images/home/banner1.webp', alt: 'Hydra Skincare Formulation Banner 1', link: '/shop', focus: 'center' },
-  { id: 2, src: '/images/home/banner2.jpeg', alt: 'Hydra Skincare Formulation Banner 2', link: '/shop', focus: 'center' },
-  { id: 3, src: '/images/home/banner3.jpeg', alt: 'Hydra Skincare Formulation Banner 3', link: '/shop', focus: 'center' },
-  { id: 4, src: '/images/home/banner4.webp', alt: 'Hydra Skincare Formulation Banner 4', link: '/shop', focus: 'center' },
+  {
+    id: 1,
+    src: '/images/home/banner1.webp',
+    mobileSrc: '/images/home/banner1-mobile.webp',
+    alt: 'Hydra Skincare Formulation Banner 1',
+    link: '/shop',
+    focus: 'center',
+  },
+  {
+    id: 2,
+    src: '/images/home/banner2.jpeg',
+    mobileSrc: '/images/home/banner2-mobile.jpeg',
+    alt: 'Hydra Skincare Formulation Banner 2',
+    link: '/shop',
+    focus: 'center',
+  },
+  {
+    id: 3,
+    src: '/images/home/banner3.jpeg',
+    mobileSrc: '/images/home/banner3-mobile.jpeg',
+    alt: 'Hydra Skincare Formulation Banner 3',
+    link: '/shop',
+    focus: 'center',
+  },
+  {
+    id: 4,
+    src: '/images/home/banner4.webp',
+    mobileSrc: '/images/home/banner4-mobile.webp',
+    alt: 'Hydra Skincare Formulation Banner 4',
+    link: '/shop',
+    focus: 'center',
+  },
 ];
 
 export const HomeHeroCarousel: React.FC = () => {
@@ -49,22 +76,25 @@ export const HomeHeroCarousel: React.FC = () => {
                 : 'scroll-mt-[64px] sm:scroll-mt-[68px] lg:scroll-mt-[72px] md:h-[calc(100dvh-68px)] lg:h-[calc(100dvh-72px)]'
             }`}
           >
-            <div className="relative aspect-video w-full overflow-hidden md:aspect-auto md:h-full">
+            <div className="relative aspect-[3/4] w-full overflow-hidden md:aspect-auto md:h-full">
               <Link
                 to={slide.link}
                 className="block h-full w-full focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#0b0b0b]"
                 aria-label={`Shop now: banner ${index + 1}`}
               >
-                <img
-                  src={slide.src}
-                  alt={slide.alt}
-                  style={{ objectPosition: slide.focus }}
-                  className="h-full w-full select-none object-cover"
-                  loading={isFirst ? 'eager' : 'lazy'}
-                  {...({ fetchpriority: isFirst ? 'high' : 'auto' } as React.ImgHTMLAttributes<HTMLImageElement>)}
-                  decoding="async"
-                  draggable={false}
-                />
+                <picture className="block h-full w-full">
+                  <source media="(max-width: 767px)" srcSet={slide.mobileSrc} />
+                  <img
+                    src={slide.src}
+                    alt={slide.alt}
+                    style={{ objectPosition: slide.focus }}
+                    className="h-full w-full select-none object-cover"
+                    loading={isFirst ? 'eager' : 'lazy'}
+                    {...({ fetchpriority: isFirst ? 'high' : 'auto' } as React.ImgHTMLAttributes<HTMLImageElement>)}
+                    decoding="async"
+                    draggable={false}
+                  />
+                </picture>
               </Link>
 
               {hasNext && (
@@ -73,9 +103,23 @@ export const HomeHeroCarousel: React.FC = () => {
                   onClick={() => scrollToBanner(index + 1)}
                   aria-label={`Scroll to banner ${index + 2}`}
                   title={`Next banner (${index + 2}/${SLIDES.length})`}
-                  className="absolute bottom-4 left-1/2 z-20 hidden h-10 w-10 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-white/60 bg-black/35 text-white backdrop-blur-md transition-all duration-200 hover:translate-y-0.5 hover:bg-black/60 md:flex"
+                  className="group absolute bottom-5 left-1/2 z-20 hidden -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 p-[5px] transition-all duration-300 hover:border-white/55 focus:outline-none md:flex"
                 >
-                  <ChevronDown className="h-5 w-5 animate-bounce" strokeWidth={1.8} />
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-white/90 bg-white/15 text-white backdrop-blur-sm transition-all duration-300 group-hover:scale-[1.03] group-hover:bg-white/25">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-y-0.5"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 6v12" />
+                      <path d="m7.5 13.5 4.5 4.5 4.5-4.5" />
+                    </svg>
+                  </span>
                 </button>
               )}
             </div>

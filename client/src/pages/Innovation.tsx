@@ -542,14 +542,17 @@ const RADIAL_LINES = [-150, -30, 150, 30].map((deg) => {
    both modes (the prototype keeps the orb white in night mode). */
 const Orb: React.FC<{ ing: Ingredient }> = ({ ing }) => (
   <div className="relative aspect-square w-full">
-    <div className="absolute inset-0 overflow-hidden rounded-full bg-white">
+    <div
+      className="absolute inset-0 overflow-hidden rounded-full bg-white dark:!bg-white"
+      style={{ backgroundColor: '#ffffff' }}
+    >
       <img
         src={ing.img ? ING_DIR + ing.img : FALLBACK_IMAGE}
         alt={ing.name}
         loading="lazy"
         decoding="async"
         draggable={false}
-        className="h-full w-full select-none object-cover mix-blend-multiply"
+        className="h-full w-full select-none object-cover mix-blend-multiply dark:brightness-100"
       />
     </div>
     <svg

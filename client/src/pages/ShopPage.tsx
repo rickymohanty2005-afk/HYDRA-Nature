@@ -25,7 +25,7 @@ const WRAP = 'mx-auto w-full max-w-[1440px] px-[max(4vw,16px)]';
 const FALLBACK_IMAGE = '/images/placeholder.svg';
 
 const SHOP_TEXT = {
-  headline: 'Where Hydration Meets Radiance.',
+  headline: 'Where Hydration Meets Radiance',
   filter: 'Filter',
   guaranteeTitle: 'Where Hydration Meets Radiance',
   guaranteeText:
@@ -62,9 +62,11 @@ const BTN_SOLID = `${BTN} bg-[#0b0b0b] text-white hover:bg-transparent hover:tex
 const GRID =
   'grid grid-cols-2 gap-x-[18px] gap-y-10 pb-8 pt-8 min-[561px]:grid-cols-3 min-[561px]:pt-[34px] min-[861px]:grid-cols-4 min-[861px]:gap-x-[clamp(16px,2.6vw,44px)] min-[861px]:gap-y-14 min-[1181px]:grid-cols-6';
 
-const MenuIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-none stroke-current stroke-[1.6]">
-    <path d="M4 7h16M4 12h16M4 17h16" />
+const ThreeDotsIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-current">
+    <circle cx="12" cy="5" r="1.75" />
+    <circle cx="12" cy="12" r="1.75" />
+    <circle cx="12" cy="19" r="1.75" />
   </svg>
 );
 
@@ -183,12 +185,12 @@ const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
           <Heart className={`h-[17px] w-[17px] ${isInWishlist ? 'fill-current' : ''}`} strokeWidth={1.5} />
         </button>
 
-        {/* Add to bag: shows on hover on desktop, always on touch screens */}
+        {/* Add to bag: desktop hover overlay only (mobile renders an outline button below the image) */}
         <button
           type="button"
           onClick={handleQuickAdd}
           disabled={isOutOfStock}
-          className={`${TECH} absolute bottom-2 left-2 right-2 z-[2] flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border-0 bg-[#0b0b0b] text-[12px] font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[250ms] [@media(hover:none)]:min-h-[36px] ${
+          className={`${TECH} absolute bottom-2 left-2 right-2 z-[2] hidden min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border-0 bg-[#0b0b0b] text-[12px] font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[250ms] min-[641px]:flex ${
             isOutOfStock
               ? 'cursor-not-allowed opacity-70'
               : 'cursor-pointer [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100'
@@ -207,22 +209,48 @@ const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
         </button>
       </div>
 
-      {/* Name */}
-      <h3 className={`${TECH} mb-1 mt-3.5 text-[14px] font-medium leading-[1.3] text-[#0b0b0b] min-[561px]:text-[15px]`}>
-        {product.name}
-      </h3>
+      {/* Mobile Add to bag button directly below product image */}
+      <button
+        type="button"
+        onClick={handleQuickAdd}
+        disabled={isOutOfStock}
+        className={`${TECH} mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#0b0b0b] bg-white text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0b0b0b] transition-colors active:bg-[#0b0b0b] active:text-white min-[641px]:hidden ${
+          isOutOfStock ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+        }`}
+      >
+        {added ? (
+          <>
+            <Check className="h-3.5 w-3.5" />
+            <span>Added</span>
+          </>
+        ) : isOutOfStock ? (
+          <span>Sold out</span>
+        ) : (
+          <span>Add to bag</span>
+        )}
+      </button>
 
-      {/* Size + price */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1">
-        <span className="text-[12px] uppercase tracking-[0.05em] text-[#6b6b6b]">
-          {product.size || product.category}
-        </span>
-        <span className={`${TECH} inline-flex items-baseline gap-2 whitespace-nowrap`}>
-          {hasDiscount && (
-            <s className="text-[13px] text-[#6b6b6b]">₹{product.originalPrice.toLocaleString('en-IN')}</s>
-          )}
-          <b className="text-[15px] font-semibold text-[#0b0b0b]">₹{product.price.toLocaleString('en-IN')}</b>
-        </span>
+      {/* Info: mobile = size/price then name; desktop = unchanged (name then size/price) */}
+      <div className="flex flex-col">
+        {/* Name */}
+        <h3
+          className={`${TECH} order-2 mb-0 mt-1.5 text-[13px] font-medium leading-[1.35] text-[#6b6b6b] min-[641px]:order-none min-[641px]:mb-1 min-[641px]:mt-3.5 min-[641px]:text-[15px] min-[641px]:leading-[1.3] min-[641px]:text-[#0b0b0b]`}
+        >
+          {product.name}
+        </h3>
+
+        {/* Size + price */}
+        <div className="order-1 mt-2.5 flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1 min-[641px]:order-none min-[641px]:mt-0">
+          <span className="text-[12px] uppercase tracking-[0.05em] text-[#6b6b6b]">
+            {product.size || product.category}
+          </span>
+          <span className={`${TECH} inline-flex items-baseline gap-2 whitespace-nowrap`}>
+            {hasDiscount && (
+              <s className="text-[13px] text-[#6b6b6b]">₹{product.originalPrice.toLocaleString('en-IN')}</s>
+            )}
+            <b className="text-[15px] font-semibold text-[#0b0b0b]">₹{product.price.toLocaleString('en-IN')}</b>
+          </span>
+        </div>
       </div>
     </Link>
   );
@@ -417,9 +445,9 @@ const ShopPage: React.FC = () => {
 
   return (
     <div className={`${DETAIL} w-full bg-white pb-24 text-[#0b0b0b]`}>
-      {/* 1. Header row: mobile = single-line headline + full-width attached filter bar; desktop = filter · centered headline · count */}
+      {/* 1. Header row: mobile = centered headline + lower borderless row (product count left · three-dots filter right); desktop = three-dots filter left · centered headline · count right */}
       <section
-        className={`${WRAP} grid grid-cols-1 items-center gap-3 pt-5 min-[641px]:grid-cols-[1fr_auto_1fr] min-[641px]:gap-5 min-[641px]:pt-[30px]`}
+        className={`${WRAP} grid grid-cols-2 items-center gap-y-4 pt-5 min-[641px]:grid-cols-[1fr_auto_1fr] min-[641px]:gap-5 min-[641px]:pt-[30px]`}
       >
         <button
           ref={menuBtnRef}
@@ -427,25 +455,20 @@ const ShopPage: React.FC = () => {
           onClick={() => setDrawerOpen(true)}
           aria-expanded={drawerOpen}
           aria-controls="shop-filter"
-          className={`${TECH} order-2 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#e6e6e6] bg-white px-3.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0b0b0b] transition-colors hover:border-[#0b0b0b] min-[641px]:order-none min-[641px]:min-h-[46px] min-[641px]:w-auto min-[641px]:justify-start min-[641px]:justify-self-start min-[641px]:pl-3 min-[641px]:pr-4`}
+          aria-label={SHOP_TEXT.filter}
+          className="order-3 inline-flex h-9 w-9 cursor-pointer items-center justify-center justify-self-end rounded-full border-0 bg-transparent p-0 text-[#0b0b0b] transition-colors hover:bg-[#f3f3f1] min-[641px]:order-none min-[641px]:h-10 min-[641px]:w-10 min-[641px]:justify-self-start"
         >
-          <span className="inline-flex items-center gap-2.5">
-            <MenuIcon />
-            <span>{SHOP_TEXT.filter}</span>
-          </span>
-          <span className={`${DET} min-[641px]:hidden`} aria-live="polite">
-            {countText}
-          </span>
+          <ThreeDotsIcon />
         </button>
 
         <h1
-          className={`${HEAD} order-1 m-0 whitespace-nowrap text-center text-[clamp(13px,4.1vw,18px)] font-normal uppercase leading-[1.15] tracking-[0.02em] min-[641px]:order-none min-[641px]:justify-self-center min-[641px]:overflow-hidden min-[641px]:text-ellipsis min-[641px]:text-center min-[641px]:text-[clamp(20px,2.4vw,34px)] min-[641px]:leading-[1.1]`}
+          className={`${HEAD} col-span-2 order-1 m-0 whitespace-nowrap text-center text-[clamp(13px,4.1vw,18px)] font-normal uppercase leading-[1.15] tracking-[0.02em] min-[641px]:col-span-1 min-[641px]:order-none min-[641px]:justify-self-center min-[641px]:overflow-hidden min-[641px]:text-ellipsis min-[641px]:text-center min-[641px]:text-[clamp(20px,2.4vw,34px)] min-[641px]:leading-[1.1]`}
         >
           {SHOP_TEXT.headline}
         </h1>
 
         <p
-          className={`${DET} m-0 hidden whitespace-nowrap min-[641px]:block min-[641px]:justify-self-end min-[641px]:text-right`}
+          className={`${DET} order-2 m-0 justify-self-start whitespace-nowrap pt-1 text-left min-[641px]:order-none min-[641px]:justify-self-end min-[641px]:pt-0 min-[641px]:text-right`}
           aria-live="polite"
         >
           {countText}

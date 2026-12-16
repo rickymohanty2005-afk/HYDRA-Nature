@@ -50,7 +50,7 @@ const FILMS: FilmSlide[] = [
     id: 1,
     roman: 'II.',
     short: 'Formula',
-    title: 'Korean formula, made for Indian skin',
+    title: 'Inspiration fusion skin care made for indian skin',
     video: '/images/video/Hydra24n%20Video-2.mp4',
     bg: '#8a1f3d',
   },
@@ -191,63 +191,6 @@ const ABOUT_PAGES: AboutSubPage[] = [
         k: 'How',
         h: 'How we keep it',
         p: 'Korean formula thinking with ingredients such as rice water, matcha, niacinamide and hyaluronic acid.',
-      },
-    ],
-  },
-  {
-    id: 'organization',
-    shortTitle: 'Organization',
-    title: 'About Organization',
-    lead: 'Zulynz Beauty Global Pvt Ltd is the beauty company behind Hydra 24n Professional Beauty.',
-    img: '/images/home/banner2.jpeg',
-    fit: 'cover',
-    badges: ['Startup India', 'Startup Odisha', 'Female founder', 'ISO Certified', 'FDA Approved'],
-    facts: [
-      { label: 'Company', value: 'Zulynz Beauty Global Pvt Ltd' },
-      { label: 'Brand', value: 'Hydra 24n Professional Beauty' },
-      { label: 'CIN', value: 'U96020OD2024PTC045226' },
-      { label: 'GSTIN', value: '21AACCZ3623K1ZF' },
-      { label: 'Email', value: 'care@hydra24n.com' },
-      { label: 'Phone', value: '+91 81179 69889' },
-      {
-        label: 'Corporate office',
-        value: 'Shop no 3, Sector - 30E, Near Gazania Banquet, Rohtak, HR - 124001 (India)',
-      },
-      {
-        label: 'Branch office',
-        value: 'Plot no. 4270, Ghatikia, Kalinga nagar, Khorda, Odisha - 751029',
-      },
-    ],
-    rows: [
-      {
-        k: 'What',
-        h: 'Our organization',
-        p: 'Zulynz Beauty Global Pvt Ltd creates and markets professional skincare. Hydra 24n is its first brand.',
-      },
-      {
-        k: 'Why',
-        h: 'Why we are here',
-        p: 'We don’t just manufacture products, we create confidence and serve solutions through innovation, care, quality, and excellence in every drop.',
-      },
-      {
-        k: 'Who',
-        h: 'Who we serve',
-        p: 'Customers who shop online, and salon professionals who use and recommend our products.',
-      },
-      {
-        k: 'Where',
-        h: 'Where we work',
-        p: 'Corporate office in Rohtak, Haryana. Branch office in Bhubaneswar, Odisha.',
-      },
-      {
-        k: 'When',
-        h: 'When we began',
-        p: 'Incorporated in 2024. Hydra 24n launched in November 2026.',
-      },
-      {
-        k: 'How',
-        h: 'How we work',
-        p: 'Online orders with cash on delivery or Razorpay, partner salons, and a transparent return policy.',
       },
     ],
   },
@@ -681,14 +624,14 @@ export const AboutPage: React.FC = () => {
 
                 {/* Middle-left Roman numeral (.fn) */}
                 <span
-                  className={`${HEAD} absolute left-4 top-1/2 -translate-y-1/2 text-[20px] sm:left-8`}
+                  className={`${HEAD} absolute left-3.5 top-1/2 -translate-y-1/2 text-[15px] sm:left-8 sm:text-[20px]`}
                 >
                   {film.roman}
                 </span>
 
                 {/* Center Title (.ftl) */}
                 <h2
-                  className={`${HEAD} absolute left-1/2 top-1/2 m-0 w-[min(82vw,900px)] -translate-x-1/2 -translate-y-1/2 text-center text-[clamp(22px,2.4vw,34px)] font-normal uppercase leading-[1.15] tracking-[0.02em] ${
+                  className={`${HEAD} absolute left-1/2 top-1/2 m-0 w-[min(64vw,260px)] -translate-x-1/2 -translate-y-1/2 text-center text-[14px] font-normal uppercase leading-[1.3] tracking-[0.03em] [text-wrap:balance] sm:w-[min(82vw,900px)] sm:text-[clamp(22px,2.4vw,34px)] sm:leading-[1.15] sm:tracking-[0.02em] ${
                     film.light ? '' : '[text-shadow:0_1px_18px_rgba(0,0,0,0.28)]'
                   }`}
                 >
@@ -700,7 +643,7 @@ export const AboutPage: React.FC = () => {
                   type="button"
                   onClick={() => togglePause(idx)}
                   aria-label={isPaused ? 'Play film' : 'Pause film'}
-                  className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-current bg-transparent transition-colors hover:bg-current/15 sm:right-7"
+                  className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-current bg-transparent transition-colors hover:bg-current/15 sm:right-7 sm:h-11 sm:w-11"
                 >
                   {isPaused ? (
                     <svg viewBox="0 0 12 12" className="h-3 w-3 fill-current">
@@ -714,73 +657,44 @@ export const AboutPage: React.FC = () => {
                   )}
                 </button>
 
-                {/* Bottom-center dual rings (.frings) + attached smooth scroll-down arrow */}
-                <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2.5">
-                  <svg
-                    className="h-[30px] w-[56px]"
-                    viewBox="0 0 62 34"
-                    aria-hidden="true"
-                  >
-                    <circle
-                      cx="17"
-                      cy="17"
-                      r="15.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeOpacity="0.55"
-                      strokeWidth="1"
-                    />
-                    <circle
-                      cx="45"
-                      cy="17"
-                      r="15.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeOpacity="0.55"
-                      strokeWidth="1"
-                    />
-                    <circle
-                      ref={(el) => {
-                        ringRefs.current[idx] = el;
-                      }}
-                      cx="45"
-                      cy="17"
-                      r="15.5"
-                      pathLength={100}
-                      transform="rotate(-90 45 17)"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      strokeDasharray="100"
-                      strokeDashoffset="100"
-                      className="transition-[stroke-dashoffset] duration-300 ease-linear"
-                    />
-                  </svg>
-
+                {/* attached smooth scroll-down arrow */}
+                <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 flex-col items-center">
                   <button
                     type="button"
                     onClick={() => scrollToNextSection(idx)}
                     aria-label={`Scroll down to ${nextLabel}`}
                     title={`Scroll down to ${nextLabel}`}
-                    className="group flex flex-col items-center gap-1 focus:outline-none"
+                    className="group flex cursor-pointer flex-col items-center gap-2 focus:outline-none"
                   >
-                    <span className="text-[10px] font-medium uppercase tracking-[0.14em] opacity-80 transition-opacity group-hover:opacity-100">
-                      {nextLabel}
-                    </span>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full border border-current/70 bg-transparent transition-all duration-300 group-hover:translate-y-0.5 group-hover:border-current group-hover:bg-current/15">
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="h-4 w-4 animate-bounce"
-                        aria-hidden="true"
+               
+                    <span
+                      className={`inline-flex items-center justify-center rounded-full border p-[5px] transition-all duration-300 ${
+                        film.light
+                          ? 'border-[#0b0b0b]/20 group-hover:border-[#0b0b0b]/45'
+                          : 'border-white/30 group-hover:border-white/55'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] backdrop-blur-sm transition-all duration-300 group-hover:scale-[1.03] ${
+                          film.light
+                            ? 'border-[#0b0b0b]/85 bg-[#0b0b0b]/10 text-[#0b0b0b] group-hover:bg-[#0b0b0b]/15'
+                            : 'border-white/90 bg-white/15 text-white group-hover:bg-white/25'
+                        }`}
                       >
-                        <path d="M12 5v14" />
-                        <path d="m19 12-7 7-7-7" />
-                      </svg>
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.75"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-y-0.5"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 6v12" />
+                          <path d="m7.5 13.5 4.5 4.5 4.5-4.5" />
+                        </svg>
+                      </span>
                     </span>
                   </button>
                 </div>

@@ -62,13 +62,13 @@ const prefetchRoute = (path: string) => {
 };
 
 const mobileLinks = [
-  { to: "/", label: "Home" },
+ 
   { to: "/about", label: "About" },
   { to: "/innovation", label: "Innovation" },
   { to: "/shop", label: "Shop" },
   { to: "/blog", label: "Blog" },
   { to: "/contact", label: "Contact" },
-  { to: "/career", label: "Career" },
+  
 ];
 
 export const Navbar: React.FC = () => {
@@ -88,6 +88,7 @@ export const Navbar: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const mobileDropdownRef = useRef<HTMLDivElement>(null);
 
   const totalCartCount = cartItems.reduce(
     (sum, item) => sum + item.quantity,
@@ -112,9 +113,12 @@ export const Navbar: React.FC = () => {
   // Click outside to close user dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
       if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
+        (!dropdownRef.current ||
+          !dropdownRef.current.contains(target)) &&
+        (!mobileDropdownRef.current ||
+          !mobileDropdownRef.current.contains(target))
       ) {
         setUserDropdownOpen(false);
       }
@@ -178,6 +182,89 @@ export const Navbar: React.FC = () => {
                 <Menu className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={1.6} />
               )}
             </button>
+
+            <div className="relative lg:hidden" ref={mobileDropdownRef}>
+              <button
+                onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                className={`${iconButtonClass} h-9 w-9 sm:h-10 sm:w-10`}
+                aria-label="User Account"
+              >
+                <User className={iconClass} strokeWidth={1.5} />
+              </button>
+
+              {userDropdownOpen && (
+                <div className="absolute left-0 top-full mt-3 w-56 rounded-xl border border-[#EDE8E1] bg-white py-2 shadow-xl z-50">
+                  {isAuthenticated && user ? (
+                    <>
+                      <div className="border-b border-gray-100 px-4 py-2">
+                        <p className="truncate text-xs font-semibold text-gray-900">
+                          {user.name}
+                        </p>
+                        <p className="truncate text-[11px] text-gray-500">
+                          {user.email}
+                        </p>
+                      </div>
+
+                      {user.role === "admin" && (
+                        <Link
+                          to="/admin"
+                          className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-black hover:bg-black/5"
+                        >
+                          <LayoutDashboard className="h-4 w-4" />
+                          <span>Admin Dashboard</span>
+                        </Link>
+                      )}
+
+                      <Link
+                        to="/profile"
+                        className="flex items-center gap-2 px-4 py-2 text-xs text-gray-700 hover:bg-[#FAF8F5]"
+                      >
+                        <User className="h-4 w-4 text-gray-500" />
+                        <span>My Account</span>
+                      </Link>
+
+                      <Link
+                        to="/orders"
+                        className="flex items-center gap-2 px-4 py-2 text-xs text-gray-700 hover:bg-[#FAF8F5]"
+                      >
+                        <Package className="h-4 w-4 text-gray-500" />
+                        <span>Order History</span>
+                      </Link>
+
+                      <Link
+                        to="/wishlist"
+                        className="flex items-center gap-2 px-4 py-2 text-xs text-gray-700 hover:bg-[#FAF8F5]"
+                      >
+                        <Heart className="h-4 w-4 text-gray-500" />
+                        <span>Wishlist ({wishlistItems.length})</span>
+                      </Link>
+
+                      <div className="my-1 border-t border-gray-100" />
+
+                      <button
+                        onClick={handleLogout}
+                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs text-red-600 hover:bg-red-50"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>Sign Out</span>
+                      </button>
+                    </>
+                  ) : (
+                    <div className="p-3 text-center">
+                      <p className="mb-2 text-xs text-gray-600">
+                        Welcome to Hydra Skincare
+                      </p>
+                      <Link
+                        to="/auth"
+                        className="block w-full rounded-lg bg-[#85CED1] py-2 text-xs font-semibold text-[#0C241B] transition-colors hover:bg-[#6FBEC2]"
+                      >
+                        Sign In / Register
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div className="hidden lg:flex items-center gap-5 xl:gap-8">
               {/* <Link to="/" className={navLinkClass(location.pathname === '/')}>
@@ -291,7 +378,7 @@ export const Navbar: React.FC = () => {
               )}
             </Link>
 
-            <div className="relative" ref={dropdownRef}>
+            <div className="relative hidden lg:block" ref={dropdownRef}>
               <button
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                 className={iconButtonClass}
@@ -458,12 +545,7 @@ export const Navbar: React.FC = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="min-w-0 flex-1 border-none bg-transparent text-sm text-black placeholder:text-black/45 focus:outline-none"
               />
-              <button
-                type="submit"
-                className="text-xs font-semibold uppercase tracking-[0.08em] text-black"
-              >
-                Go
-              </button>
+             
             </form>
 
             <nav aria-label="Mobile">
@@ -514,14 +596,7 @@ export const Navbar: React.FC = () => {
               </button>
             </div>
 
-            {!isAuthenticated && (
-              <Link
-                to="/auth"
-                className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-[#85CED1] text-[13px] font-semibold uppercase tracking-[0.08em] text-[#0C241B] transition-colors hover:bg-[#6FBEC2]"
-              >
-                Sign In / Register
-              </Link>
-            )}
+        
           </div>
         )}
       </nav>
