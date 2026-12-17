@@ -65,7 +65,7 @@ export const PREDEFINED_BLOGS: BlogItem[] = [
       name: 'Face Wash + Day + Night Combo',
       slug: 'radiance-combo',
       price: 1494,
-      image: '/images/home/banner2.jpeg',
+      image: '/images/herosection/upcoming-dekstop.webp',
       tag: '30% off',
     },
     sections: [
@@ -189,7 +189,7 @@ export const PREDEFINED_BLOGS: BlogItem[] = [
       name: 'Brightening Facial Kit',
       slug: 'facial-kit',
       price: 2999,
-      image: '/images/home/banner1.webp',
+      image: '/images/herosection/launching-dekstop.webp',
       tag: 'New',
     },
     sections: [

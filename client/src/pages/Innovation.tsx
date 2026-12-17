@@ -4,15 +4,14 @@ import { productService } from '../services/productService';
 import { Product } from '../types';
 import { getImageUrl } from '../utils/imageUrl';
 
-
-const SHOW_PCT = false;
+/* Only the key ingredients named on the front of each product's label are
+   shown. No percentages and no water base. */
 
 type Origin = 'Plant-based extract' | 'Nature-derived' | 'Science-based' | '';
 
 interface Ingredient {
   layout: 'radial' | 'left' | 'right';
   name: string;
-  pct: string; // hidden while SHOW_PCT is false
   img: string; // file in /images/innovation/ingridant/
   sub: string; // INCI / chemical name
   origin: Origin;
@@ -31,8 +30,6 @@ interface Formula {
   tagline: string;
   intro: string;
   madeFor: string;
-  water: string; // kept from the filed formula, not shown on the page
-  hyd: { name: string; pct: string }[];
   ingredients: Ingredient[];
 }
 
@@ -58,10 +55,10 @@ const ING_DIR = '/images/innovation/ingridant/';
 const INNOVATION = {
   title: 'Innovation',
   tagline: 'A Fusion Skincare Made with Love',
-  intro: 'Every Hydra 24n formula starts with hydration. Here is each one, with its hydrating and hero ingredients.',
-  formulasTitle: 'The formulas',
-  note: 'Percentages are taken from the product formulas as filed with the Food and Drugs Administration, Haryana. Only hero and hydrating ingredients are shown. Botanicals are named by their INCI names and grouped as plant-based extract, nature-derived or science-based.',
-  noteNoPct: 'Hero and hydrating ingredients are taken from the product formulas as filed with the Food and Drugs Administration, Haryana. Botanicals are named by their INCI names and grouped as plant-based extract, nature-derived or science-based.',
+  intro:
+    'Every Hydra 24n formula starts with hydration. Here is each one, with the ingredients on its label that hydrate, repair the skin barrier and lock in moisture.',
+  formulasTitle: 'The formulas for hydration, barrier repair and moisture lock',
+  note: 'Ingredients shown are the key ingredients named on the front of each product’s label. Botanicals are named by their INCI names and grouped as plant-based extract, nature-derived or science-based.',
 };
 
 const LABELS = {
@@ -72,8 +69,6 @@ const LABELS = {
   shop: 'Shop this product',
   hyd: 'Hydration profile',
   made: 'Designed for',
-  water: 'Water base',
-  hydi: 'Hydrating ingredients',
   found: 'Found in',
   product: 'Product',
   hero: 'Hero ingredient',
@@ -83,7 +78,6 @@ const LABELS = {
   soon: 'Coming soon',
 };
 
-/* Face wash heroes as in the licence endorsement (Annexure A). */
 const FORMULAS: Formula[] = [
   {
     id: "ur-face-wash",
@@ -91,33 +85,31 @@ const FORMULAS: Formula[] = [
     query: "Ultra Radiance Face Wash",
     img: "/images/innovation/fw.webp",
     tagline: "Cleanser · Hydration",
-    intro: "A gentle daily cleanser that washes away sweat, oil and everyday grime without leaving skin tight. Niacinamide leads, with sodium hyaluronate and sodium PCA to keep skin feeling soft.",
+    intro: "A gentle daily cleanser that washes away sweat, oil and everyday grime without leaving skin tight. Niacinamide leads, with hyaluronic acid, willow bark extract and glutathione for a brighter, fresher feel.",
     madeFor: "All skin types",
-    water: "72.4%",
-    hyd: [{ name: "Glycerin", pct: "2%" }],
     ingredients: [
       {
-        layout: "radial", name: "Niacinamide", pct: "0.1%",
+        layout: "radial", name: "Niacinamide",
         img: "ingr_niacinamide.webp",
         sub: "C₆H₆N₂O",
         origin: "Science-based", role: "Hero ingredient · Vitamin B3",
         why: "Part of the face wash’s daily care for an even-looking complexion.",
         benefit: "Supports an even-looking, radiant complexion.",
         works: "A form of vitamin B3, well known in skincare for supporting the skin barrier.",
-        with: "Sodium hyaluronate, glutathione",
+        with: "Hyaluronic acid, glutathione",
       },
       {
-        layout: "left", name: "Sodium Hyaluronate", pct: "0.1%",
+        layout: "left", name: "Hyaluronic Acid",
         img: "ingr_hyaluronic-acid.webp",
-        sub: "Hyaluronic acid salt",
+        sub: "(C₁₄H₂₁NO₁₁)ₙ",
         origin: "Science-based", role: "Hydration",
         why: "Helps the cleanse feel gentle, not tight.",
         benefit: "Skin feels soft and comfortable after washing.",
         works: "Holds water at the skin’s surface.",
-        with: "Sodium PCA",
+        with: "Niacinamide",
       },
       {
-        layout: "right", name: "Willow Bark Extract", pct: "0.1%",
+        layout: "right", name: "Willow Bark Extract",
         img: "ingr_willow-bark-extract.webp",
         sub: "Salix alba bark extract",
         origin: "Plant-based extract", role: "Fresh feel",
@@ -127,24 +119,14 @@ const FORMULAS: Formula[] = [
         with: "Niacinamide",
       },
       {
-        layout: "left", name: "Glutathione", pct: "0.1%",
+        layout: "left", name: "Glutathione",
         img: "ingr_glutathione.webp",
         sub: "C₁₀H₁₇N₃O₆S",
         origin: "Science-based", role: "Antioxidant",
         why: "Adds antioxidant care to your daily cleanse.",
         benefit: "Supports a radiant-looking complexion.",
-        works: "An antioxidant tripeptide that the body also makes naturally.",
+        works: "An antioxidant that the body also makes naturally.",
         with: "Niacinamide",
-      },
-      {
-        layout: "right", name: "Sodium PCA", pct: "0.3%",
-        img: "Sodium PCA.webp",
-        sub: "Sodium pyrrolidone carboxylate",
-        origin: "Science-based", role: "Moisture",
-        why: "Part of the skin’s own natural moisturising factor.",
-        benefit: "Helps skin stay comfortable and soft after cleansing.",
-        works: "Draws water to the skin’s surface and helps hold it there.",
-        with: "Sodium hyaluronate",
       },
     ],
   },
@@ -153,61 +135,39 @@ const FORMULAS: Formula[] = [
     name: "Ultra Radiance Day Cream",
     query: "Day Cream",
     img: "/images/innovation/day.webp",
-    tagline: "Moisturiser · Hydration",
-    intro: "A light day cream that keeps skin hydrated and comfortable through Indian heat. Ayurvedic ashwagandha leads, with ceramide, hyaluronate and a peptide complex.",
+    tagline: "Moisturiser · Barrier care",
+    intro: "A light day cream for smooth, comfortable skin through Indian heat. Ayurvedic ashwagandha leads, with ceramide and sunflower oil to strengthen the skin barrier and keep hydration in.",
     madeFor: "All skin types",
-    water: "68.6%",
-    hyd: [{ name: "Glycerin", pct: "3%" }, { name: "Sodium PCA", pct: "1.5%" }, { name: "Sodium hyaluronate", pct: "1%" }],
     ingredients: [
       {
-        layout: "radial", name: "Ashwagandha", pct: "1%",
+        layout: "radial", name: "Ashwagandha",
         img: "ingr_ashwagandha.webp",
         sub: "Withania somnifera root extract",
         origin: "Plant-based extract", role: "Hero ingredient · Ayurvedic root",
         why: "An Ayurvedic root native to India, chosen for skin that faces heat, sun and a busy day.",
         benefit: "Helps skin look firmer, rested and calm.",
-        works: "Listed in the formula as a skin-firming agent. The root extract is known for its antioxidants.",
-        with: "Ceramide NP, peptide complex",
+        works: "A root known in Ayurveda. The extract is known for its antioxidants.",
+        with: "Ceramide, sunflower oil",
       },
       {
-        layout: "left", name: "Ceramide NP", pct: "1%",
-        img: "ingr_ceramide-np.webp",
-        sub: "Ceramide NP · skin-identical lipid",
-        origin: "Science-based", role: "Barrier",
+        layout: "left", name: "Ceramide",
+        img: "ingr_ceramide.webp",
+        sub: "Skin-identical lipid",
+        origin: "Science-based", role: "Barrier repair · Moisture lock",
         why: "Supports the skin barrier so hydration stays in.",
         benefit: "Helps strengthen the skin barrier, so skin feels smoother and more comfortable.",
         works: "Fills the gaps between skin cells, like mortar between bricks, so less water escapes.",
-        with: "Sodium hyaluronate",
+        with: "Sunflower oil",
       },
       {
-        layout: "right", name: "Sodium Hyaluronate", pct: "1%",
-        img: "ingr_hyaluronic-acid.webp",
-        sub: "Hyaluronic acid salt",
-        origin: "Science-based", role: "Hydration",
-        why: "The hydration core of the Ultra Radiance range.",
-        benefit: "Helps keep skin hydrated through the day.",
-        works: "Holds water at the skin’s surface.",
-        with: "Ceramide NP",
-      },
-      {
-        layout: "left", name: "Peptide Complex", pct: "1%",
-        img: "ingr_peptide-complex.webp",
-        sub: "Palmitoyl tripeptide-1 · palmitoyl tetrapeptide-7",
-        origin: "Science-based", role: "Firming",
-        why: "Adds firming care to a daily moisturiser.",
-        benefit: "Helps skin look firmer and smoother.",
-        works: "Signal peptides: short chains of amino acids used in skincare for a firmer look.",
-        with: "Ashwagandha",
-      },
-      {
-        layout: "right", name: "Sunflower & Jojoba Oils", pct: "",
-        img: "ingr_sunflower-jojoba-oils.webp",
-        sub: "Helianthus annuus seed oil · Simmondsia chinensis seed oil",
-        origin: "Plant-based extract", role: "Nourishment",
-        why: "Nourish without a heavy feel.",
+        layout: "right", name: "Sunflower Oil",
+        img: "ingr_sunflower-oil.webp",
+        sub: "Helianthus annuus seed oil",
+        origin: "Plant-based extract", role: "Moisture lock",
+        why: "Nourishes and helps seal moisture in, without a heavy feel.",
         benefit: "Skin feels soft, smooth and supple.",
-        works: "Sunflower seed oil is rich in linoleic acid; jojoba is a liquid wax similar to skin’s own oils. Native to the Americas.",
-        with: "Ceramide NP",
+        works: "Sunflower seed oil is rich in linoleic acid, a fatty acid the skin barrier uses.",
+        with: "Ceramide",
       },
     ],
   },
@@ -217,59 +177,47 @@ const FORMULAS: Formula[] = [
     query: "Night Cream",
     img: "/images/innovation/night.webp",
     tagline: "Night cream · Renewal",
-    intro: "An overnight cream that works while you sleep: retinol and Ayurvedic bakuchi for renewal, with ceramide and peptides for the skin barrier and a firmer look.",
+    intro: "An overnight cream that works while you sleep: retinol and peptides for renewal and a smoother look, with ceramide for the skin barrier and ylang ylang oil for a calm evening ritual.",
     madeFor: "All skin types",
-    water: "79.4%",
-    hyd: [{ name: "Glycerin", pct: "3%" }, { name: "Sodium PCA", pct: "0.7%" }, { name: "Panthenol", pct: "0.25%" }],
     ingredients: [
       {
-        layout: "radial", name: "Retinol", pct: "0.2%",
+        layout: "radial", name: "Retinol",
         img: "ingr_retinol.webp",
         sub: "C₂₀H₃₀O · Vitamin A",
         origin: "Science-based", role: "Hero ingredient · Vitamin A",
         why: "The night-time renewal active.",
-        benefit: "Helps improve the look of fine lines and texture over time.",
-        works: "Vitamin A that supports the skin’s natural renewal while you sleep.",
-        with: "Bakuchi, ceramide NP, peptide complex",
+        benefit: "Helps improve the look of fine lines and skin texture over time.",
+        works: "Vitamin A that supports the skin’s natural renewal while you sleep. Use sunscreen during the day.",
+        with: "Peptides, ceramide",
       },
       {
-        layout: "left", name: "Bakuchi", pct: "2%",
-        img: "ingr_bakuchi.webp",
-        sub: "Psoralea corylifolia fruit extract",
-        origin: "Plant-based extract", role: "Ayurvedic botanical · babchi",
-        why: "A traditional Ayurvedic plant that works alongside retinol at night.",
-        benefit: "Helps skin look firmer and more even.",
-        works: "Native to India and used in Ayurveda. A natural source of bakuchiol. Use sunscreen during the day.",
-        with: "Retinol",
-      },
-      {
-        layout: "right", name: "Ceramide NP", pct: "1%",
-        img: "ingr_ceramide-np.webp",
-        sub: "Skin-identical lipid",
-        origin: "Science-based", role: "Barrier repair",
-        why: "Supports the barrier while you sleep.",
-        benefit: "Skin feels softer and more comfortable by morning.",
-        works: "Fills the gaps between skin cells so less water escapes overnight.",
-        with: "Panthenol",
-      },
-      {
-        layout: "left", name: "Peptide Complex", pct: "1%",
-        img: "ingr_peptide-complex.webp",
-        sub: "Palmitoyl tripeptide-1 · palmitoyl tetrapeptide-7",
+        layout: "left", name: "Peptides",
+        img: "ingr_peptides.webp",
+        sub: "Amino-acid chains",
         origin: "Science-based", role: "Firming",
         why: "Adds firming care overnight.",
         benefit: "Helps skin look firmer and smoother.",
-        works: "Signal peptides: short chains of amino acids used in skincare for a firmer look.",
+        works: "Short chains of amino acids, used in skincare for a firmer, smoother look.",
         with: "Retinol",
       },
       {
-        layout: "right", name: "Ylang Ylang Oil", pct: "0.1%",
+        layout: "right", name: "Ceramide",
+        img: "ingr_ceramide.webp",
+        sub: "Skin-identical lipid",
+        origin: "Science-based", role: "Barrier repair · Moisture lock",
+        why: "Supports the barrier while you sleep.",
+        benefit: "Skin feels softer and more comfortable by morning.",
+        works: "Fills the gaps between skin cells so less water escapes overnight.",
+        with: "Retinol, peptides",
+      },
+      {
+        layout: "left", name: "Ylang Ylang Oil",
         img: "ingr_ylang-ylang-oil.webp",
         sub: "Cananga odorata flower oil",
         origin: "Plant-based extract", role: "Balancing oil",
         why: "Adds a calming evening scent.",
         benefit: "Helps skin feel balanced, not oily.",
-        works: "A floral essential oil listed in the formula for oil control. Native to Southeast Asia.",
+        works: "A floral essential oil from the ylang ylang flower. Native to Southeast Asia.",
         with: "",
       },
     ],
@@ -280,25 +228,23 @@ const FORMULAS: Formula[] = [
     query: "Face Serum",
     img: "/images/innovation/serum.webp",
     tagline: "Serum · Hydration and glow",
-    intro: "A light serum led by niacinamide, layered with hyaluronate and rice bran for hydration and glow.",
+    intro: "A light serum led by niacinamide, layered with hyaluronic acid, rice bran extract and jojoba oil for hydration and glow.",
     madeFor: "All skin types",
-    water: "82.5%",
-    hyd: [{ name: "Sodium hyaluronate", pct: "3%" }, { name: "Glycerin", pct: "2%" }, { name: "Rice bran extract", pct: "2%" }],
     ingredients: [
       {
-        layout: "radial", name: "Niacinamide", pct: "5%",
+        layout: "radial", name: "Niacinamide",
         img: "ingr_niacinamide.webp",
         sub: "C₆H₆N₂O · Vitamin B3",
         origin: "Science-based", role: "Hero ingredient · Vitamin B3",
         why: "The hero of the serum.",
         benefit: "Supports an even-looking, radiant complexion.",
-        works: "Vitamin B3 that strengthens the skin barrier and helps even out tone.",
-        with: "Sodium hyaluronate, rice bran",
+        works: "Vitamin B3 that helps strengthen the skin barrier and even out the look of skin tone.",
+        with: "Hyaluronic acid, rice bran extract",
       },
       {
-        layout: "left", name: "Sodium Hyaluronate", pct: "3%",
+        layout: "left", name: "Hyaluronic Acid",
         img: "ingr_hyaluronic-acid.webp",
-        sub: "Hyaluronic acid salt",
+        sub: "(C₁₄H₂₁NO₁₁)ₙ",
         origin: "Science-based", role: "Hydration",
         why: "Gives the serum its hydrating feel.",
         benefit: "Hydrates for a plumper-looking feel.",
@@ -306,7 +252,7 @@ const FORMULAS: Formula[] = [
         with: "Niacinamide",
       },
       {
-        layout: "right", name: "Rice Bran Extract", pct: "2%",
+        layout: "right", name: "Rice Bran Extract",
         img: "ingr_rice-bran-extract.webp",
         sub: "Oryza sativa bran extract",
         origin: "Plant-based extract", role: "Hydration · Glow",
@@ -316,14 +262,14 @@ const FORMULAS: Formula[] = [
         with: "Niacinamide",
       },
       {
-        layout: "left", name: "Jojoba & Sweet Almond Oils", pct: "",
-        img: "ingr_jojoba-sweet-almond-oils.webp",
-        sub: "Simmondsia chinensis seed oil · Prunus amygdalus dulcis oil",
-        origin: "Plant-based extract", role: "Moisture",
-        why: "A touch of plant oil to keep skin soft.",
+        layout: "left", name: "Jojoba Oil",
+        img: "ingr_jojoba-oil.webp",
+        sub: "Simmondsia chinensis seed oil",
+        origin: "Plant-based extract", role: "Moisture lock",
+        why: "A touch of plant oil to keep moisture in.",
         benefit: "Soft skin without a greasy feel.",
-        works: "Light plant oils that moisturise and balance.",
-        with: "",
+        works: "Jojoba is a liquid wax, similar to the skin’s own oils. Native to the Americas.",
+        with: "Hyaluronic acid",
       },
     ],
   },
@@ -333,43 +279,41 @@ const FORMULAS: Formula[] = [
     query: "Sunscreen",
     img: "/images/innovation/sun.webp",
     tagline: "Sunscreen · SPF 50 PA+++",
-    intro: "A milky, broad-spectrum SPF 50 PA+++ sunscreen with hydrating botanicals, light enough for humid days.",
+    intro: "A milky, broad-spectrum SPF 50 PA+++ sunscreen with watermelon, vitamin E, rice water and milk extract, light enough for humid days.",
     madeFor: "All skin types",
-    water: "70.8%",
-    hyd: [{ name: "Glycerin", pct: "1%" }, { name: "Sodium hyaluronate", pct: "1%" }, { name: "Watermelon extract", pct: "1%" }, { name: "Rice water", pct: "1%" }, { name: "Milk extract", pct: "1%" }],
     ingredients: [
       {
-        layout: "radial", name: "Broad-Spectrum UV Filters", pct: "",
+        layout: "radial", name: "Broad-Spectrum UV Filters",
         img: "ingr_uv-filters.webp",
-        sub: "UVA + UVB filter system",
+        sub: "UVA + UVB protection",
         origin: "Science-based", role: "Hero · SPF 50 PA+++",
         why: "The core of the sunscreen: protection from both UVA and UVB rays.",
         benefit: "Helps protect skin from sunburn and tanning when used as directed.",
         works: "A blend of UVA and UVB filters that absorb UV rays.",
-        with: "Watermelon, sodium hyaluronate",
+        with: "Watermelon, vitamin E",
       },
       {
-        layout: "left", name: "Watermelon", pct: "1%",
+        layout: "left", name: "Watermelon",
         img: "ingr_watermelon.webp",
         sub: "Citrullus lanatus fruit extract",
         origin: "Plant-based extract", role: "Hydration",
         why: "Keeps the milky texture light and hydrating for Indian heat.",
         benefit: "Helps keep skin hydrated and refreshed.",
-        works: "A water-rich fruit extract that works in the formula as a hydrating agent.",
-        with: "Sodium hyaluronate, rice water",
+        works: "A water-rich fruit extract used in skincare to hydrate.",
+        with: "Rice water, milk extract",
       },
       {
-        layout: "right", name: "Sodium Hyaluronate", pct: "1%",
-        img: "ingr_hyaluronic-acid.webp",
-        sub: "Hyaluronic acid salt",
-        origin: "Science-based", role: "Hydration",
-        why: "Keeps skin comfortable under SPF.",
-        benefit: "Helps keep skin hydrated.",
-        works: "Holds water at the skin’s surface.",
+        layout: "right", name: "Vitamin E",
+        img: "ingr_vitamin-e.webp",
+        sub: "Tocopherol · C₂₉H₅₀O₂",
+        origin: "Nature-derived", role: "Antioxidant · Conditioning",
+        why: "A conditioning antioxidant.",
+        benefit: "Conditions and softens.",
+        works: "A fat-soluble antioxidant that conditions skin.",
         with: "Watermelon",
       },
       {
-        layout: "left", name: "Rice Water", pct: "1%",
+        layout: "left", name: "Rice Water",
         img: "ingr_rice-water.webp",
         sub: "Oryza sativa (rice) water",
         origin: "Plant-based extract", role: "Hydration",
@@ -379,7 +323,7 @@ const FORMULAS: Formula[] = [
         with: "Milk extract",
       },
       {
-        layout: "right", name: "Milk Extract", pct: "1%",
+        layout: "right", name: "Milk Extract",
         img: "ingr_milk-extract.webp",
         sub: "Lac (milk) extract",
         origin: "Nature-derived", role: "Hydration",
@@ -387,16 +331,6 @@ const FORMULAS: Formula[] = [
         benefit: "Gentle hydration and a soft finish.",
         works: "Milk proteins and lipids that condition skin.",
         with: "Rice water",
-      },
-      {
-        layout: "left", name: "Vitamin E", pct: "0.1%",
-        img: "ingr_vitamin-e.webp",
-        sub: "Tocopherol · C₂₉H₅₀O₂",
-        origin: "Nature-derived", role: "Conditioning",
-        why: "A conditioning antioxidant.",
-        benefit: "Conditions and softens.",
-        works: "A fat-soluble antioxidant that conditions skin.",
-        with: "",
       },
     ],
   },
@@ -406,70 +340,38 @@ const FORMULAS: Formula[] = [
     query: "Toner",
     img: "/images/innovation/toner.webp",
     tagline: "Toner · Matcha",
-    intro: "A refreshing mist of Japanese matcha and green tea, with fermented rice and witch hazel, for skin that faces city air every day.",
+    intro: "A refreshing mist of Japanese matcha tea and green tea, with dragon fruit, for skin that faces city air every day.",
     madeFor: "All skin types",
-    water: "88.9%",
-    hyd: [{ name: "Glycerin", pct: "3%" }, { name: "Fermented rice complex", pct: "1%" }, { name: "Panthenol", pct: "1%" }, { name: "Sodium PCA", pct: "0.5%" }],
     ingredients: [
       {
-        layout: "radial", name: "Matcha", pct: "1%",
+        layout: "radial", name: "Matcha Tea",
         img: "ingr_matcha.webp",
         sub: "Camellia sinensis (matcha) leaf extract",
         origin: "Plant-based extract", role: "Hero ingredient · Japanese green tea",
-        why: "The heart of the Matcha project. Matcha comes from the Japanese green tea tradition.",
-        benefit: "Soothes and refreshes skin that faces city air every day.",
+        why: "The heart of the Matcha range. Matcha comes from the Japanese green tea tradition.",
+        benefit: "Refreshes skin that faces city air every day, with antioxidant protection.",
         works: "Rich in polyphenols such as EGCG, antioxidants well known in skincare.",
-        with: "Green tea, witch hazel",
+        with: "Green tea, dragon fruit",
       },
       {
-        layout: "left", name: "Green Tea", pct: "1%",
+        layout: "right", name: "Green Tea",
         img: "ingr_green-tea.webp",
         sub: "Camellia sinensis (green) leaf extract",
-        origin: "Plant-based extract", role: "Soothing",
+        origin: "Plant-based extract", role: "Soothing · Antioxidant",
         why: "Doubles the green tea care.",
         benefit: "Soothes and calms.",
-        works: "Listed in the formula as a soothing agent.",
-        with: "Matcha",
+        works: "Green tea leaf is rich in antioxidant polyphenols.",
+        with: "Matcha tea",
       },
       {
-        layout: "right", name: "Fermented Rice Complex", pct: "1%",
-        img: "ingr_fermented-rice-complex.webp",
-        sub: "Oryza sativa (rice) extract · saccharomyces ferment lysate filtrate",
-        origin: "Plant-based extract", role: "Hydration",
-        why: "A classic of Korean and Japanese skincare.",
-        benefit: "Helps hydrate for a smooth, glowing look.",
-        works: "Rice extract fermented with yeast. Listed in the formula as a hydrating agent.",
-        with: "Panthenol",
-      },
-      {
-        layout: "left", name: "Witch Hazel", pct: "1%",
-        img: "ingr_witch-hazel.webp",
-        sub: "Hamamelis virginiana extract",
-        origin: "Plant-based extract", role: "Soothing",
-        why: "Helps skin feel clean and balanced.",
-        benefit: "Refreshes and soothes.",
-        works: "Listed in the formula as a soothing agent. Native to North America.",
-        with: "Matcha",
-      },
-      {
-        layout: "right", name: "Panthenol", pct: "1%",
-        img: "ingr_panthenol.webp",
-        sub: "Pro-vitamin B5 · D-panthenol",
-        origin: "Nature-derived", role: "Moisture",
-        why: "Adds comfort after cleansing.",
-        benefit: "Moisturises and comforts.",
-        works: "Pro-vitamin B5, listed in the formula as a moisturising agent.",
-        with: "Fermented rice complex",
-      },
-      {
-        layout: "left", name: "Dragon Fruit", pct: "0.5%",
+        layout: "left", name: "Dragon Fruit",
         img: "ingr_dragon-fruit.webp",
         sub: "Hylocereus undatus fruit extract",
-        origin: "Plant-based extract", role: "Soothing",
+        origin: "Plant-based extract", role: "Hydration · Soothing",
         why: "A fresh fruit finish.",
-        benefit: "Soothes and refreshes a dull look.",
-        works: "Listed in the formula as a soothing agent. Native to Central America.",
-        with: "",
+        benefit: "Helps hydrate and refresh a dull look.",
+        works: "A juicy fruit extract used in skincare to hydrate and soothe. Native to Central America.",
+        with: "Matcha tea",
       },
     ],
   },
@@ -478,19 +380,10 @@ const FORMULAS: Formula[] = [
 /* ============================== HELPERS ============================== */
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const pctNum = (v: string) => {
-  const n = parseFloat(String(v || '').replace(',', '.'));
-  return Number.isNaN(n) ? 0 : n;
-};
-const hydTotal = (list: { pct: string }[]) => {
-  const t = list.reduce((a, x) => a + pctNum(x.pct), 0);
-  return t ? `${Math.round(t * 100) / 100}%` : '';
-};
 const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
 /* Table, hero column: plant botanical names are left out; a science-based
-   INCI name is shown (today only Sodium PCA, "Sodium pyrrolidone carboxylate"),
-   as in the prototype. */
+   INCI name is shown when there is one, as in the prototype. */
 const botan = (sub: string) =>
   String(sub || '')
     .split(' · ')
@@ -634,9 +527,6 @@ const IngredientSection: React.FC<{
         {ing.name}
       </h3>
       <div className={`flex flex-wrap items-baseline gap-4 ${radial ? `mb-0 ${center}` : 'mb-[26px]'}`}>
-        {SHOW_PCT && ing.pct && (
-          <span className={`${TECH} text-[clamp(34px,3.6vw,54px)] font-medium leading-none tracking-[-0.01em]`}>{ing.pct}</span>
-        )}
         {ing.sub && <span className={`${TECH} text-[15px] font-medium ${MUTE}`}>{ing.sub}</span>}
       </div>
     </>
@@ -697,38 +587,16 @@ const IngredientSection: React.FC<{
 };
 
 /* ========================= HYDRATION PROFILE ========================= */
-/* As in the prototype: "Designed for" on the left, the hydrating
-   ingredients on the right. No water base block. */
+/* As in the prototype: the "Designed for" block only. No ingredient lists,
+   no water base block, no percentages. */
 
 const HydrationProfile: React.FC<{ f: Formula }> = ({ f }) => {
-  if (!f.hyd.length && !f.madeFor) return null;
+  if (!f.madeFor) return null;
   return (
-    <section
-      className={`${WRAP} grid grid-cols-1 items-start gap-[6vw] border-t ${LINE} py-[clamp(48px,6vw,88px)] min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]`}
-    >
-      <div>
-        <span className={DET}>{LABELS.hyd}</span>
-        <h2 className={`${HEAD} mb-4 mt-2.5 text-[clamp(30px,3.4vw,50px)] font-normal uppercase leading-none`}>{LABELS.made}</h2>
-        {f.madeFor && <p className={LEAD}>{f.madeFor}</p>}
-      </div>
-      <div className="grid grid-cols-1 gap-8 min-[641px]:grid-cols-2">
-        {f.hyd.length > 0 && (
-          <div className={`border-t ${INKB} pt-4`}>
-            {SHOW_PCT && (
-              <b className={`${TECH} block text-[clamp(44px,5vw,76px)] font-medium leading-none tracking-[-0.02em]`}>{hydTotal(f.hyd)}</b>
-            )}
-            <span className={`${DET} mb-3.5 mt-2 block`}>{LABELS.hydi}</span>
-            <ul className="m-0 list-none p-0">
-              {f.hyd.map((h) => (
-                <li key={h.name} className={`${TECH} flex justify-between gap-3 border-b ${LINE} py-[9px] text-[15px] font-medium`}>
-                  <span>{h.name}</span>
-                  {SHOW_PCT && <b className="font-semibold">{h.pct}</b>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+    <section className={`${WRAP} border-t ${LINE} py-[clamp(48px,6vw,88px)]`}>
+      <span className={DET}>{LABELS.hyd}</span>
+      <h2 className={`${HEAD} mb-4 mt-2.5 text-[clamp(30px,3.4vw,50px)] font-normal uppercase leading-none`}>{LABELS.made}</h2>
+      <p className={LEAD}>{f.madeFor}</p>
     </section>
   );
 };
@@ -791,10 +659,10 @@ export const Innovation: React.FC = () => {
   };
 
   const n = FORMULAS.length;
-  const COLS = 'min-[901px]:grid-cols-[minmax(0,1.5fr)_minmax(0,.8fr)_minmax(0,1.3fr)_minmax(0,1.9fr)]';
+  /* Product · Designed for · Hero ingredients */
+  const COLS = 'min-[901px]:grid-cols-[minmax(0,1.5fr)_minmax(0,.8fr)_minmax(0,1.9fr)]';
   const mobileLabel = `${DETAIL} mb-1.5 block text-[11px] font-medium not-italic uppercase tracking-[0.09em] ${MUTE} min-[901px]:hidden`;
   const soon = <em className={`${TECH} text-[13px] font-medium not-italic ${MUTE}`}>{LABELS.soon}</em>;
-
   return (
     <div className={`${DETAIL} w-full ${BG} ${INK}`}>
       {/* 1. Title + tagline */}
@@ -819,14 +687,13 @@ export const Innovation: React.FC = () => {
       {/* 3. The formulas: all products at a glance. A row jumps to the
             formula's first hero ingredient picture. */}
       <section id="formulas" className={`${WRAP} ${SCROLL} pb-[clamp(56px,7vw,104px)]`}>
-        <h2 className={`${HEAD} m-0 mb-[22px] text-[clamp(30px,3.4vw,50px)] font-normal uppercase leading-none`}>
+        <h2 className={`${HEAD} m-0 mb-[22px] text-[clamp(30px,3.4vw,50px)] font-normal uppercase leading-none [text-wrap:balance]`}>
           {INNOVATION.formulasTitle}
         </h2>
         <div className={`border-t ${INKB}`}>
-          <div aria-hidden="true" className={`${DET} hidden border-b ${LINE} px-2.5 py-3 min-[901px]:grid ${COLS} min-[901px]:gap-7`}>
+          <div aria-hidden="true" className={`${DET} hidden border-b ${LINE} px-2.5 py-3 min-[901px]:grid ${COLS} min-[901px]:gap-6`}>
             <span>{LABELS.product}</span>
             <span>{LABELS.made}</span>
-            <span>{LABELS.hydi}</span>
             <span>{LABELS.ings}</span>
           </div>
           {FORMULAS.map((f, j) => {
@@ -837,7 +704,7 @@ export const Innovation: React.FC = () => {
                 type="button"
                 onClick={() => scrollToId(target)}
                 aria-label={`${f.name}: see its ingredients`}
-                className={`group grid w-full cursor-pointer grid-cols-2 gap-x-5 gap-y-3.5 border-0 border-b ${LINE} bg-transparent px-1 py-5 text-left text-inherit transition-colors hover:bg-[#f3f3f1] dark:hover:bg-[#171717] ${COLS} min-[901px]:items-center min-[901px]:gap-7 min-[901px]:px-2.5 min-[901px]:py-[18px]`}
+                className={`group grid w-full cursor-pointer grid-cols-2 gap-x-5 gap-y-3.5 border-0 border-b ${LINE} bg-transparent px-1 py-5 text-left text-inherit transition-colors hover:bg-[#f3f3f1] dark:hover:bg-[#171717] ${COLS} min-[901px]:items-center min-[901px]:gap-6 min-[901px]:px-2.5 min-[901px]:py-[18px]`}
               >
                 <span className="col-span-2 flex items-center gap-4 min-[901px]:col-span-1">
                   <img
@@ -846,7 +713,7 @@ export const Innovation: React.FC = () => {
                     loading="lazy"
                     decoding="async"
                     onError={onImgError(f)}
-                    className={`h-[68px] w-[68px] flex-none rounded-[5px] ${TILE} object-contain p-[5px] group-hover:bg-white dark:group-hover:bg-[#0b0b0b]`}
+                    className={`h-[68px] w-[68px] flex-none rounded-[5px] ${TILE} object-cover`}
                   />
                   <span>
                     <span className={`${DET} mb-[5px] block`}>
@@ -859,25 +726,6 @@ export const Innovation: React.FC = () => {
                   <i className={mobileLabel}>{LABELS.made}</i>
                   {f.madeFor}
                 </span>
-                <span>
-                  <i className={mobileLabel}>{LABELS.hydi}</i>
-                  {f.hyd.length ? (
-                    SHOW_PCT ? (
-                      <>
-                        <b className={`${TECH} mb-2 block text-[28px] font-medium leading-none tracking-[-0.01em]`}>{hydTotal(f.hyd)}</b>
-                        <small className={`${TECH} block text-[12px] font-medium leading-[1.45] ${MUTE}`}>
-                          {f.hyd.map((h) => `${h.name} ${h.pct}`).join(' · ')}
-                        </small>
-                      </>
-                    ) : (
-                      <small className={`${TECH} block text-[15px] font-medium leading-[1.45] ${MUTE}`}>
-                        {f.hyd.map((h) => h.name).join(' · ')}
-                      </small>
-                    )
-                  ) : (
-                    soon
-                  )}
-                </span>
                 <span className="col-span-2 min-[901px]:col-span-1">
                   <i className={mobileLabel}>{LABELS.ings}</i>
                   {f.ingredients.length ? (
@@ -888,7 +736,6 @@ export const Innovation: React.FC = () => {
                           <li key={x.name + i}>
                             <b className="font-semibold">{x.name}</b>
                             {bn && <i className={MUTE}> {bn}</i>}
-                            {SHOW_PCT && x.pct && <span className="whitespace-nowrap font-semibold"> {x.pct}</span>}
                           </li>
                         );
                       })}
@@ -911,19 +758,20 @@ export const Innovation: React.FC = () => {
         );
         return (
           <React.Fragment key={f.id}>
-            {/* Product intro */}
+            {/* Product intro (product photos have white backgrounds: they
+                blend into the grey tile, which stays light in dark mode) */}
             <section
               id={`f-${f.id}`}
               className={`${WRAP} ${SCROLL} grid grid-cols-1 items-center gap-[5vw] border-t ${INKB} pb-[72px] pt-[clamp(56px,7vw,104px)] min-[901px]:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]`}
             >
-              <div className={`relative aspect-square overflow-hidden rounded-[4px] ${TILE}`}>
+              <div className="relative aspect-square overflow-hidden rounded-[4px] bg-[#f3f3f1]">
                 <img
                   src={f.img}
                   alt={f.name}
                   loading="lazy"
                   decoding="async"
                   onError={onImgError(f)}
-                  className="absolute inset-[8%] h-[84%] w-[84%] object-contain"
+                  className="absolute inset-[8%] h-[84%] w-[84%] object-contain mix-blend-multiply"
                 />
               </div>
               <div>
@@ -954,7 +802,6 @@ export const Innovation: React.FC = () => {
                           className={`${TECH} min-h-[40px] cursor-pointer rounded-full border ${LINE} ${BG} px-3.5 text-[13px] font-medium ${INK} hover:border-[#0b0b0b] dark:hover:border-[#f2f2f2]`}
                         >
                           {ing.name}
-                          {SHOW_PCT && ing.pct ? ` · ${ing.pct}` : ''}
                         </button>
                       ))}
                     </div>
@@ -1000,7 +847,7 @@ export const Innovation: React.FC = () => {
 
       {/* 5. Note */}
       <div className={`${WRAP} pt-7`}>
-        <p className={`m-0 pb-10 pt-2 text-[13px] ${MUTE}`}>{SHOW_PCT ? INNOVATION.note : INNOVATION.noteNoPct}</p>
+        <p className={`m-0 pb-10 pt-2 text-[13px] ${MUTE}`}>{INNOVATION.note}</p>
       </div>
     </div>
   );

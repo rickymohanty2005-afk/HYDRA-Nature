@@ -237,31 +237,13 @@ export const ProductDetailsPage: React.FC = () => {
     const loadProductData = async () => {
       if (!slug) return;
       setLoading(true);
+      setProduct(null);
+      setReviews([]);
       try {
         const data = await productService.getByIdOrSlug(slug);
         if (cancelled) return;
         if (data && data.product) {
           setProduct(data.product);
-          let suggestions: Product[] = Array.isArray(data.relatedProducts) ? data.relatedProducts : [];
-          if (suggestions.length < 5) {
-            try {
-              const allRes = await productService.getAll({ limit: 12, sort: 'popular' });
-              const pool: Product[] = Array.isArray(allRes?.data) ? allRes.data : [];
-              const seen = new Set<string>([data.product._id, ...suggestions.map((p) => p._id)]);
-              for (const item of pool) {
-                if (suggestions.length >= 5) break;
-                if (item && item._id && !seen.has(item._id)) {
-                  seen.add(item._id);
-                  suggestions = [...suggestions, item];
-                }
-              }
-            } catch {
-              // Keep initial suggestions if fallback fetch fails
-            }
-          }
-          if (!cancelled) {
-            setRelatedProducts(suggestions.slice(0, 5));
-          }
           const validImages = (data.product.images || [])
             .map((img: string) => img?.trim())
             .filter(Boolean)
@@ -269,12 +251,49 @@ export const ProductDetailsPage: React.FC = () => {
           setActiveImage(validImages[0] || '');
           setQuantity(1);
 
-          try {
-            const revs = await reviewService.getByProduct(data.product._id);
-            if (!cancelled) setReviews(revs || []);
-          } catch {
-            if (!cancelled) setReviews([]);
-          }
+          const initialSuggestions: Product[] = Array.isArray(data.relatedProducts)
+            ? data.relatedProducts
+            : [];
+          setRelatedProducts(initialSuggestions.slice(0, 5));
+          // Render main product immediately without blocking on reviews or extra suggestions
+          setLoading(false);
+
+          const fallbackSuggestionsPromise =
+            initialSuggestions.length < 5
+              ? productService
+                  .getAll({ limit: 12, sort: 'popular' })
+                  .then((allRes) => {
+                    if (cancelled) return;
+                    let suggestions = [...initialSuggestions];
+                    const pool: Product[] = Array.isArray(allRes?.data) ? allRes.data : [];
+                    const seen = new Set<string>([
+                      data.product._id,
+                      ...suggestions.map((p) => p._id),
+                    ]);
+                    for (const item of pool) {
+                      if (suggestions.length >= 5) break;
+                      if (item && item._id && !seen.has(item._id)) {
+                        seen.add(item._id);
+                        suggestions.push(item);
+                      }
+                    }
+                    setRelatedProducts(suggestions.slice(0, 5));
+                  })
+                  .catch(() => {
+                    // Keep initial suggestions if fallback fetch fails
+                  })
+              : Promise.resolve();
+
+          const reviewsPromise = reviewService
+            .getByProduct(data.product._id)
+            .then((revs) => {
+              if (!cancelled) setReviews(revs || []);
+            })
+            .catch(() => {
+              if (!cancelled) setReviews([]);
+            });
+
+          await Promise.allSettled([fallbackSuggestionsPromise, reviewsPromise]);
         }
       } catch (err) {
         if (!cancelled) console.error('Error fetching product details:', err);
@@ -351,6 +370,9 @@ export const ProductDetailsPage: React.FC = () => {
     .filter((a) => a?.name?.trim())
     .slice(0, 4);
 
+  const cartThumbnail =
+    (product.images || []).find((img) => img?.trim() && !isVideoUrl(img)) || primaryImage;
+
   const handleAddToCart = () => {
     dispatch(
       addToCart({
@@ -359,7 +381,7 @@ export const ProductDetailsPage: React.FC = () => {
         name: product.name,
         price: product.price,
         originalPrice: product.originalPrice || product.price,
-        image: primaryImage,
+        image: cartThumbnail,
         size: product.size || '',
         quantity,
       })
@@ -375,7 +397,7 @@ export const ProductDetailsPage: React.FC = () => {
         name: product.name,
         price: product.price,
         originalPrice: product.originalPrice || product.price,
-        image: primaryImage,
+        image: cartThumbnail,
         size: product.size || '',
         quantity,
       })
@@ -417,6 +439,7 @@ export const ProductDetailsPage: React.FC = () => {
       navigate('/auth');
       return;
     }
+    imagePreviews.forEach((url) => URL.revokeObjectURL(url));
     if (userExistingReview) {
       setReviewRating(userExistingReview.rating || 5);
       setReviewTitle(userExistingReview.title || '');
@@ -669,6 +692,10 @@ export const ProductDetailsPage: React.FC = () => {
                   onPointerEnter={() => setIsHoverZoom(false)}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (!isAuthenticated) {
+                      navigate('/auth');
+                      return;
+                    }
                     dispatch(toggleWishlistItem(product));
                   }}
                   aria-label={isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}

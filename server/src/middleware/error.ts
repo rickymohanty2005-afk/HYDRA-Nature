@@ -51,6 +51,10 @@ export const errorHandler = (
   const statusCode = error.statusCode || 500;
   const message = error.message || 'Internal Server Error';
 
+  if (res.headersSent) {
+    return next(err);
+  }
+
   res.status(statusCode).json({
     success: false,
     message,

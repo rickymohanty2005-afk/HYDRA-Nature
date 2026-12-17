@@ -44,6 +44,16 @@ export const toggleWishlistItem = createAsyncThunk(
   }
 );
 
+export const clearWishlistItems = createAsyncThunk(
+  'wishlist/clearWishlistItems',
+  async (_, { getState }) => {
+    const state = getState() as { wishlist: WishlistState };
+    await Promise.allSettled(
+      state.wishlist.items.map((item) => wishlistService.removeFromWishlist(item._id))
+    );
+  }
+);
+
 const wishlistSlice = createSlice({
   name: 'wishlist',
   initialState,
@@ -53,18 +63,39 @@ const wishlistSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    builder.addCase(fetchWishlist.pending, (state) => {
+      state.loading = true;
+      state.error = null;
+    });
     builder.addCase(fetchWishlist.fulfilled, (state, action) => {
       state.items = action.payload;
       state.loading = false;
+      state.error = null;
+    });
+    builder.addCase(fetchWishlist.rejected, (state, action) => {
+      state.loading = false;
+      state.error = (action.payload as string) || 'Failed to load wishlist';
     });
     builder.addCase(toggleWishlistItem.fulfilled, (state, action) => {
       if (action.payload.action === 'removed') {
         state.items = state.items.filter((i) => i._id !== action.payload.productId);
       } else if (action.payload.action === 'added' && action.payload.product) {
-        state.items.push(action.payload.product);
+        if (!state.items.some((i) => i._id === action.payload.product!._id)) {
+          state.items.push(action.payload.product);
+        }
       }
     });
+    builder.addCase(clearWishlistItems.fulfilled, (state) => {
+      state.items = [];
+      state.loading = false;
+      state.error = null;
+    });
     builder.addCase(logoutUser.fulfilled, (state) => {
+      state.items = [];
+      state.loading = false;
+      state.error = null;
+    });
+    builder.addCase(logoutUser.rejected, (state) => {
       state.items = [];
       state.loading = false;
       state.error = null;

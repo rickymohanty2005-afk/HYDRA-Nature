@@ -96,8 +96,34 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/change-password', authLimiter);
 app.use('/api/auth/forgot-password', authLimiter);
 app.use('/api/auth/reset-password', authLimiter);
+
+const couponLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: env.NODE_ENV === 'production' ? 30 : 200,
+  message: {
+    success: false,
+    message: 'Too many coupon attempts. Please try again later.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api/coupons/validate', couponLimiter);
+
+const resumeUploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: env.NODE_ENV === 'production' ? 5 : 50,
+  message: {
+    success: false,
+    message: 'Too many resume uploads from this IP. Please try again later.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api/careers/upload-resume', resumeUploadLimiter);
 
 // Gzip compression for JSON API responses > 1KB
 app.use('/api', jsonCompression);

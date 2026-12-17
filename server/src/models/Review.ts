@@ -60,5 +60,6 @@ const ReviewSchema = new Schema<IReview>(
 
 ReviewSchema.index({ product: 1, isApproved: 1, createdAt: -1 });
 ReviewSchema.index({ product: 1, user: 1 });
+ReviewSchema.index({ isApproved: 1, createdAt: -1 });
 
 export const Review = mongoose.model<IReview>('Review', ReviewSchema);

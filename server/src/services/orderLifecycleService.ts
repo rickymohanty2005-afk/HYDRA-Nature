@@ -107,7 +107,7 @@ export const priceCart = async (items: CartLine[], couponCode?: string): Promise
   let appliedCode: string | undefined;
   if (couponCode) {
     const coupon = await Coupon.findOne({
-      code: String(couponCode).toUpperCase(),
+      code: String(couponCode).trim().toUpperCase(),
       isActive: true,
       expiresAt: { $gt: new Date() },
     });
@@ -252,6 +252,17 @@ export const markOrderPaid = async (
 ): Promise<IOrder> => {
   if (order.paymentStatus === 'paid') return order;
 
+  // Atomically claim the transition to paid so concurrent webhook + verify calls cannot race
+  const claimed = await Order.findOneAndUpdate(
+    { _id: order._id, paymentStatus: { $ne: 'paid' } },
+    { $set: { paymentStatus: 'paid' } },
+    { new: false }
+  );
+  if (!claimed) {
+    const fresh = await Order.findById(order._id);
+    return fresh || order;
+  }
+
   const method = details.method || (await fetchPaymentMethod(details.paymentId)) || 'upi';
 
   order.paymentStatus = 'paid';
@@ -369,6 +380,16 @@ export const cancelOrder = async (
         : 'This order has already been shipped and can no longer be cancelled.',
       400
     );
+  }
+
+  // Atomically claim cancellation in DB so concurrent cancel requests / expiry cron cannot double-restock or double-refund
+  const claimed = await Order.findOneAndUpdate(
+    { _id: order._id, status: { $ne: 'cancelled' } },
+    { $set: { status: 'cancelled' } },
+    { new: false }
+  );
+  if (!claimed) {
+    throw new ApiError('This order is already cancelled.', 400);
   }
 
   order.status = 'cancelled';

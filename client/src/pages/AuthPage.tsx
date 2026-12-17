@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import {
   Mail,
   Lock,
@@ -104,11 +104,14 @@ const Field: React.FC<FieldProps> = ({ id, label, icon: Icon, labelAction, trail
 
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const dispatch = useAppDispatch();
 
   const { isAuthenticated, user, loading, error } = useAppSelector((state) => state.auth);
-  const rawRedirect = searchParams.get('redirect') || '/';
+  const fromState = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const fromPath = fromState?.pathname ? `${fromState.pathname}${fromState.search || ''}` : '';
+  const rawRedirect = searchParams.get('redirect') || fromPath || '/';
   // Only allow same-site paths ("//evil.com" and "/\evil.com" would leave the site)
   const redirectPath =
     rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.startsWith('/\\')

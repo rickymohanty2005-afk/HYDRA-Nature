@@ -99,6 +99,7 @@ export const Navbar: React.FC = () => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -212,6 +213,16 @@ export const Navbar: React.FC = () => {
                         >
                           <LayoutDashboard className="h-4 w-4" />
                           <span>Admin Dashboard</span>
+                        </Link>
+                      )}
+
+                      {user.role === "sales_manager" && (
+                        <Link
+                          to="/admin/sales-portal"
+                          className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-black hover:bg-black/5"
+                        >
+                          <LayoutDashboard className="h-4 w-4" />
+                          <span>Sales Portal</span>
                         </Link>
                       )}
 
@@ -407,6 +418,16 @@ export const Navbar: React.FC = () => {
                         >
                           <LayoutDashboard className="w-4 h-4" />
                           <span>Admin Dashboard</span>
+                        </Link>
+                      )}
+
+                      {user.role === "sales_manager" && (
+                        <Link
+                          to="/admin/sales-portal"
+                          className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-black hover:bg-black/5"
+                        >
+                          <LayoutDashboard className="w-4 h-4" />
+                          <span>Sales Portal</span>
                         </Link>
                       )}
 

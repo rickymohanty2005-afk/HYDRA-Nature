@@ -1,6 +1,7 @@
 import React, { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { Toaster } from 'react-hot-toast';
 
 import { AppDispatch } from './store';
 import { checkAuth } from './store/authSlice';
@@ -78,6 +79,7 @@ const App: React.FC = () => {
 
   return (
     <ErrorBoundary>
+    <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
     <BrowserRouter>
       <Suspense fallback={<PageLoader />}>
       <Routes>

@@ -101,7 +101,6 @@ const SalesStoreSchema = new Schema<ISalesStore>(
 );
 
 SalesStoreSchema.index({ managerUserId: 1 });
-SalesStoreSchema.index({ storeNo: 1 });
 
 export interface ISalesStoreInvoiceItem {
   warehouseId: string;

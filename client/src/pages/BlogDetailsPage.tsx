@@ -160,7 +160,11 @@ export const BlogDetailsPage: React.FC = () => {
             decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
             onError={(e) => {
-              (e.target as HTMLImageElement).src = '/images/home/banner1.webp';
+              const img = e.currentTarget;
+              if (!img.dataset.fallbackApplied) {
+                img.dataset.fallbackApplied = '1';
+                img.src = '/images/herosection/launching-dekstop.webp';
+              }
             }}
           />
         </div>
@@ -289,7 +293,11 @@ export const BlogDetailsPage: React.FC = () => {
                     style={{ objectPosition: rel.coverPosition }}
                     alt={rel.title}
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/images/home/banner1.webp';
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/images/herosection/launching-dekstop.webp';
+                      }
                     }}
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />

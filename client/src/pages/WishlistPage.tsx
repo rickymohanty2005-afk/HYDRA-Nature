@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Heart, ShoppingBag, ArrowRight } from 'lucide-react';
 import { ProductCard } from '../components/common/ProductCard';
 import { useAppDispatch, useAppSelector } from '../store';
-import { clearWishlist } from '../store/wishlistSlice';
+import { clearWishlistItems } from '../store/wishlistSlice';
 
 export const WishlistPage: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -39,7 +39,7 @@ export const WishlistPage: React.FC = () => {
             My Saved Wishlist ({items.length})
           </h1>
           <button
-            onClick={() => dispatch(clearWishlist())}
+            onClick={() => dispatch(clearWishlistItems())}
             className="text-xs text-red-600 hover:underline"
           >
             Clear Wishlist

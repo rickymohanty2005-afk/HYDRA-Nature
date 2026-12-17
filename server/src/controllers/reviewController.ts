@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { AuthRequest } from '../middleware/auth';
 import { Review } from '../models/Review';
 import { Product } from '../models/Product';
+import { Order } from '../models/Order';
 import { ApiError } from '../utils/apiError';
 
 /**
@@ -10,19 +11,20 @@ import { ApiError } from '../utils/apiError';
  * Only APPROVED reviews are factored into the product's public rating.
  */
 export const updateProductRatingStats = async (productId: string | mongoose.Types.ObjectId) => {
-  const approvedReviews = await Review.find({ product: productId, isApproved: true });
-  const product = await Product.findById(productId);
-  if (product) {
-    if (approvedReviews.length > 0) {
-      const avg = approvedReviews.reduce((sum, r) => sum + r.rating, 0) / approvedReviews.length;
-      product.rating = Number(avg.toFixed(1));
-      product.reviewCount = approvedReviews.length;
-    } else {
-      product.rating = 5.0;
-      product.reviewCount = 0;
-    }
-    await product.save();
-  }
+  const objectId =
+    typeof productId === 'string' && mongoose.Types.ObjectId.isValid(productId)
+      ? new mongoose.Types.ObjectId(productId)
+      : productId;
+
+  const [stats] = await Review.aggregate([
+    { $match: { product: objectId, isApproved: true } },
+    { $group: { _id: '$product', avgRating: { $avg: '$rating' }, count: { $sum: 1 } } },
+  ]);
+
+  const rating = stats && stats.count > 0 ? Number(stats.avgRating.toFixed(1)) : 5.0;
+  const reviewCount = stats ? stats.count : 0;
+
+  await Product.updateOne({ _id: objectId }, { $set: { rating, reviewCount } });
 };
 
 /**
@@ -73,6 +75,10 @@ export const getProductReviews = async (
         .lean(),
       Review.countDocuments({ product: targetProductId }),
     ]);
+
+    if (!req.user) {
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    }
 
     res.status(200).json({
       success: true,
@@ -170,7 +176,12 @@ export const createReview = async (
     }
 
     // Check 10 reviews maximum limit per product
-    const currentReviewCount = await Review.countDocuments({ product: product._id });
+    const [currentReviewCount, hasDeliveredOrder] = await Promise.all([
+      Review.countDocuments({ product: product._id }),
+      req.user?._id
+        ? Order.exists({ user: req.user._id, 'items.productId': product._id, status: 'delivered' })
+        : Promise.resolve(null),
+    ]);
     if (currentReviewCount >= 10) {
       return next(
         new ApiError(
@@ -189,7 +200,7 @@ export const createReview = async (
       comment: comment.trim(),
       images: finalImages,
       isApproved: false,
-      verifiedPurchase: true,
+      verifiedPurchase: Boolean(hasDeliveredOrder),
     });
 
     await updateProductRatingStats(product._id);
@@ -256,12 +267,50 @@ export const getAllReviewsAdmin = async (
       filter.isApproved = false;
     }
 
-    let reviewsQuery = Review.find(filter)
-      .populate('user', 'name email avatar phone')
-      .populate('product', 'name images price category slug')
-      .sort({ createdAt: -1 });
-
-    const reviews = await reviewsQuery;
+    const [reviews, totalAll, totalApproved, totalPending, productStats] = await Promise.all([
+      Review.find(filter)
+        .populate('user', 'name email avatar phone')
+        .populate('product', 'name images price category slug')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Review.countDocuments({}),
+      Review.countDocuments({ isApproved: true }),
+      Review.countDocuments({ isApproved: false }),
+      Review.aggregate([
+        {
+          $group: {
+            _id: '$product',
+            totalReviews: { $sum: 1 },
+            approvedReviews: { $sum: { $cond: ['$isApproved', 1, 0] } },
+            pendingReviews: { $sum: { $cond: ['$isApproved', 0, 1] } },
+            avgRating: { $avg: '$rating' },
+          },
+        },
+        {
+          $lookup: {
+            from: 'products',
+            localField: '_id',
+            foreignField: '_id',
+            as: 'productDetails',
+          },
+        },
+        { $unwind: '$productDetails' },
+        {
+          $project: {
+            _id: 1,
+            totalReviews: 1,
+            approvedReviews: 1,
+            pendingReviews: 1,
+            avgRating: { $round: ['$avgRating', 1] },
+            productName: '$productDetails.name',
+            productImage: { $arrayElemAt: ['$productDetails.images', 0] },
+            productCategory: '$productDetails.category',
+            productSlug: '$productDetails.slug',
+          },
+        },
+        { $sort: { totalReviews: -1 } },
+      ]),
+    ]);
 
     // Filter by search term if provided
     let filteredReviews = reviews;
@@ -282,47 +331,6 @@ export const getAllReviewsAdmin = async (
         );
       });
     }
-
-    // Overall metrics for admin dashboard
-    const totalAll = await Review.countDocuments({});
-    const totalApproved = await Review.countDocuments({ isApproved: true });
-    const totalPending = await Review.countDocuments({ isApproved: false });
-
-    // Distinct products with review counts
-    const productStats = await Review.aggregate([
-      {
-        $group: {
-          _id: '$product',
-          totalReviews: { $sum: 1 },
-          approvedReviews: { $sum: { $cond: ['$isApproved', 1, 0] } },
-          pendingReviews: { $sum: { $cond: ['$isApproved', 0, 1] } },
-          avgRating: { $avg: '$rating' },
-        },
-      },
-      {
-        $lookup: {
-          from: 'products',
-          localField: '_id',
-          foreignField: '_id',
-          as: 'productDetails',
-        },
-      },
-      { $unwind: '$productDetails' },
-      {
-        $project: {
-          _id: 1,
-          totalReviews: 1,
-          approvedReviews: 1,
-          pendingReviews: 1,
-          avgRating: { $round: ['$avgRating', 1] },
-          productName: '$productDetails.name',
-          productImage: { $arrayElemAt: ['$productDetails.images', 0] },
-          productCategory: '$productDetails.category',
-          productSlug: '$productDetails.slug',
-        },
-      },
-      { $sort: { totalReviews: -1 } },
-    ]);
 
     res.status(200).json({
       success: true,
@@ -365,8 +373,9 @@ export const toggleApproveReview = async (
 
     await review.save();
 
-    // Recalculate product rating with new approval status
-    await updateProductRatingStats(review.product);
+    // Recalculate product rating with new approval status (extract _id because product is populated)
+    const productId = (review.product as any)?._id || review.product;
+    await updateProductRatingStats(productId);
 
     res.status(200).json({
       success: true,

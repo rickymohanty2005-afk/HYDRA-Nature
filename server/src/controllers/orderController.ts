@@ -392,7 +392,6 @@ export const createCODOrder = async (req: AuthRequest, res: Response, next: Next
 
 export const getMyOrders = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    await expireStalePendingPayments({ user: req.user?._id });
     const orders = await Order.find({ user: req.user?._id }).sort({ createdAt: -1 }).lean();
 
     res.status(200).json({
@@ -408,7 +407,6 @@ export const getMyOrders = async (req: AuthRequest, res: Response, next: NextFun
 export const getOrderById = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
-    await expireStalePendingPayments({ _id: id });
     const order = await Order.findById(id).populate('user', 'name email phone');
 
     if (!order) return next(new ApiError('Order not found', 404));
@@ -1308,13 +1306,14 @@ export const shiprocketWebhook = async (req: Request, res: Response): Promise<vo
 
     const { awb, current_status, shipment_status, etd, location } = req.body || {};
 
-    if (!awb) {
+    if (!awb || typeof awb !== 'string') {
       res.status(200).json({ success: true, message: 'Webhook received successfully' });
       return;
     }
 
-    const courierStatus: string = current_status || shipment_status || '';
-    const order = await Order.findOne({ $or: [{ trackingNumber: awb }, { 'shiprocket.awbCode': awb }] });
+    const cleanAwb = awb.trim();
+    const courierStatus: string = String(current_status || shipment_status || '');
+    const order = await Order.findOne({ $or: [{ trackingNumber: cleanAwb }, { 'shiprocket.awbCode': cleanAwb }] });
     if (!order) {
       console.warn(`[Shiprocket Webhook] No order found for AWB: ${awb}`);
       res.sendStatus(200);

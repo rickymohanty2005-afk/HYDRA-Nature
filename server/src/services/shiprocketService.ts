@@ -42,6 +42,7 @@ class ShiprocketService {
           email: env.SHIPROCKET_EMAIL,
           password: env.SHIPROCKET_PASSWORD,
         }),
+        signal: AbortSignal.timeout(10000),
       });
 
       if (!response.ok) {
@@ -95,6 +96,7 @@ class ShiprocketService {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${tok}`,
         },
+        signal: AbortSignal.timeout(10000),
       };
       if (body && method !== 'GET') {
         opts.body = JSON.stringify(body);
@@ -340,10 +342,17 @@ class ShiprocketService {
             },
           ],
         };
-      } catch (err) {
-        console.error('[Shiprocket] Live flow failed — switching to simulation mode:', err);
-        // Fall through to simulation
+      } catch (err: any) {
+        console.error('[Shiprocket] Live flow failed:', err);
+        if (env.NODE_ENV === 'production') {
+          throw new Error(err?.message || 'Shiprocket shipment creation failed in production');
+        }
+        // Fall through to simulation in non-production environments
       }
+    }
+
+    if (env.NODE_ENV === 'production') {
+      throw new Error('Shiprocket credentials are not configured for production');
     }
 
     // ── Simulation (dev / no credentials / API error) ──────────────────────

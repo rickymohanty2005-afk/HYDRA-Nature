@@ -157,6 +157,11 @@ export const CartPage: React.FC = () => {
                       </button>
                       <span className="px-3 text-xs font-bold text-gray-900">{item.quantity}</span>
                       <button
+                        disabled={
+                          typeof item.product?.stock === 'number' &&
+                          item.product.stock > 0 &&
+                          item.quantity >= item.product.stock
+                        }
                         onClick={() =>
                           dispatch(
                             updateQuantity({
@@ -166,7 +171,7 @@ export const CartPage: React.FC = () => {
                             })
                           )
                         }
-                        className="p-1.5 text-gray-600 hover:text-black"
+                        className="p-1.5 text-gray-600 hover:text-black disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -213,7 +218,11 @@ export const CartPage: React.FC = () => {
                       {couponCode} (-₹{discount})
                     </span>
                     <button
-                      onClick={() => dispatch(removeCoupon())}
+                      onClick={() => {
+                        dispatch(removeCoupon());
+                        setCouponSuccess('');
+                        setCouponError('');
+                      }}
                       className="text-xs text-red-600 hover:underline"
                     >
                       Remove

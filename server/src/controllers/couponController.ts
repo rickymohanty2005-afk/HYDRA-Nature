@@ -103,8 +103,12 @@ export const createCoupon = async (
       return next(new ApiError('Coupon code is required', 400));
     }
 
-    if (discountValue === undefined || discountValue === null || Number(discountValue) <= 0) {
+    const normalizedType = discountType || 'percentage';
+    if (discountValue === undefined || discountValue === null || isNaN(Number(discountValue)) || Number(discountValue) <= 0) {
       return next(new ApiError('Discount value is required and must be greater than 0', 400));
+    }
+    if (normalizedType === 'percentage' && Number(discountValue) > 100) {
+      return next(new ApiError('Percentage discount cannot exceed 100%', 400));
     }
 
     // maxUses is mandatory
@@ -118,8 +122,8 @@ export const createCoupon = async (
       return next(new ApiError('Max uses is a mandatory field and must be at least 1', 400));
     }
 
-    if (!expiresAt) {
-      return next(new ApiError('Expiry date is required', 400));
+    if (!expiresAt || isNaN(new Date(expiresAt).getTime())) {
+      return next(new ApiError('A valid expiry date is required', 400));
     }
 
     const existing = await Coupon.findOne({ code: code.toUpperCase().trim() });
@@ -185,7 +189,17 @@ export const updateCoupon = async (
     }
 
     if (discountType !== undefined) coupon.discountType = discountType;
-    if (discountValue !== undefined) coupon.discountValue = Number(discountValue);
+    if (discountValue !== undefined) {
+      const val = Number(discountValue);
+      if (isNaN(val) || val <= 0) {
+        return next(new ApiError('Discount value must be greater than 0', 400));
+      }
+      const effectiveType = discountType ?? coupon.discountType;
+      if (effectiveType === 'percentage' && val > 100) {
+        return next(new ApiError('Percentage discount cannot exceed 100%', 400));
+      }
+      coupon.discountValue = val;
+    }
     if (minOrderValue !== undefined || minOrderAmount !== undefined) {
       coupon.minOrderValue = Number(minOrderValue ?? minOrderAmount ?? 0);
     }
@@ -198,7 +212,13 @@ export const updateCoupon = async (
       }
       coupon.maxUses = Number(maxUses);
     }
-    if (expiresAt !== undefined) coupon.expiresAt = new Date(expiresAt);
+    if (expiresAt !== undefined) {
+      const parsedDate = new Date(expiresAt);
+      if (isNaN(parsedDate.getTime())) {
+        return next(new ApiError('Invalid expiry date', 400));
+      }
+      coupon.expiresAt = parsedDate;
+    }
     if (isActive !== undefined) coupon.isActive = Boolean(isActive);
 
     await coupon.save();

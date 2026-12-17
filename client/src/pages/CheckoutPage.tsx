@@ -84,9 +84,11 @@ export const CheckoutPage: React.FC = () => {
   const [couponError, setCouponError] = useState('');
   const [couponSuccess, setCouponSuccess] = useState('');
   const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
 
-  // Fetch active store coupons for quick-apply suggestions
+  // Only admins can call GET /api/coupons; skip for regular customers to avoid 403 noise
   React.useEffect(() => {
+    if (user?.role !== 'admin') return;
     let isMounted = true;
     const loadCoupons = async () => {
       try {
@@ -99,14 +101,19 @@ export const CheckoutPage: React.FC = () => {
           setAvailableCoupons(valid.slice(0, 3));
         }
       } catch {
-        // Graceful fallback if public coupon endpoint requires admin or fails
+        // Ignore coupon list error
       }
     };
     loadCoupons();
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user?.role]);
+
+  // Clear pendingOrderId if cart or coupon changes so a fresh order is created with updated items
+  React.useEffect(() => {
+    setPendingOrderId(null);
+  }, [items, couponCode]);
 
   const handleApplyCoupon = async (
     e?: React.FormEvent | React.MouseEvent | React.KeyboardEvent,
@@ -276,9 +283,14 @@ export const CheckoutPage: React.FC = () => {
     }
 
     try {
-      // 1. Create Order on Server (generates Order in DB + Razorpay gateway order)
-      const orderInitRes = await orderService.createRazorpayOrder(items, couponCode || undefined, address);
+      // 1. Reuse existing pending order on retry, or create a new Order on Server
+      const orderInitRes = pendingOrderId
+        ? await orderService.retryOrderPayment(pendingOrderId)
+        : await orderService.createRazorpayOrder(items, couponCode || undefined, address);
       const { order: createdOrder, razorpayOrder, keyId } = orderInitRes.data;
+      if (createdOrder?._id) {
+        setPendingOrderId(createdOrder._id);
+      }
       const rzpOrder = razorpayOrder;
 
       // 2. Always require a real Razorpay gateway order — never auto-confirm without payment
@@ -742,7 +754,7 @@ export const CheckoutPage: React.FC = () => {
           <div className="lg:col-span-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
             <div className="bg-white rounded-3xl p-6 border border-[#EDE8E1] shadow-sm space-y-4">
               <h3 className="font-serif text-xl font-bold text-[#13382B] border-b border-gray-100 pb-4">
-                Order Review ({items.length} items)
+                Order Review ({items.reduce((sum, item) => sum + item.quantity, 0)} items)
               </h3>
 
               {/* Items List */}

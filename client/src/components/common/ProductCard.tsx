@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { Heart, ShoppingBag, Check, Star, Sparkles, Award } from 'lucide-react';
 import { Product } from '../../types';
 import { useAppDispatch, useAppSelector } from '../../store';
@@ -15,6 +16,8 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const wishlistItems = useAppSelector((state) => state.wishlist.items);
   const isInWishlist = wishlistItems.some((i) => i._id === product._id);
   const [added, setAdded] = useState(false);
@@ -38,7 +41,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         price: product.price,
         originalPrice: product.originalPrice,
         image: coverImage,
-        size: product.size || '50ml',
+        size: product.size || '',
         quantity: 1,
       })
     );
@@ -50,6 +53,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const handleToggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAuthenticated) {
+      toast('Please sign in to save items to your wishlist');
+      navigate('/auth');
+      return;
+    }
     dispatch(toggleWishlistItem(product));
   };
 

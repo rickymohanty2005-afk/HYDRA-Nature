@@ -144,7 +144,11 @@ export const BlogPage: React.FC = () => {
                     alt={article.title}
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/images/home/banner1.webp';
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/images/herosection/launching-dekstop.webp';
+                      }
                     }}
                   />
                 </div>

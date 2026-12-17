@@ -55,7 +55,11 @@ export const registerUser = createAsyncThunk(
 );
 
 export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
-  await authService.logout();
+  try {
+    await authService.logout();
+  } catch {
+    // Always clear client auth state even if logout API fails or session expired
+  }
 });
 
 const authSlice = createSlice({
@@ -126,6 +130,12 @@ const authSlice = createSlice({
 
     // Logout
     builder.addCase(logoutUser.fulfilled, (state) => {
+      state.user = null;
+      state.isAuthenticated = false;
+      state.loading = false;
+      state.error = null;
+    });
+    builder.addCase(logoutUser.rejected, (state) => {
       state.user = null;
       state.isAuthenticated = false;
       state.loading = false;

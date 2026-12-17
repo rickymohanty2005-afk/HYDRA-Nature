@@ -74,21 +74,45 @@ const saveCouponToStorage = (code: string | null, discount: number) => {
   }
 };
 
+const normalizeSize = (size?: string): string => (size || '').trim() || 'Standard';
+
+const getMaxStock = (item: CartItem): number | undefined => {
+  const stock = item.product?.stock;
+  return typeof stock === 'number' && stock > 0 ? stock : undefined;
+};
+
+const clearStaleCoupon = (state: CartState) => {
+  if (state.couponCode || state.discount > 0) {
+    state.couponCode = null;
+    state.discount = 0;
+    saveCouponToStorage(null, 0);
+  }
+};
+
 const cartSlice = createSlice({
   name: 'cart',
   initialState,
   reducers: {
     addToCart: (state, action: PayloadAction<CartItem>) => {
+      const normalizedSize = normalizeSize(action.payload.size);
       const existing = state.items.find(
-        (i) => i.productId === action.payload.productId && i.size === action.payload.size
+        (i) => i.productId === action.payload.productId && normalizeSize(i.size) === normalizedSize
       );
 
       if (existing) {
-        existing.quantity += action.payload.quantity;
+        const nextQty = existing.quantity + action.payload.quantity;
+        const maxStock = getMaxStock(action.payload) ?? getMaxStock(existing);
+        existing.quantity = maxStock ? Math.min(nextQty, maxStock) : nextQty;
+        if (action.payload.product) existing.product = action.payload.product;
       } else {
-        state.items.push(action.payload);
+        const maxStock = getMaxStock(action.payload);
+        const clampedQty = maxStock
+          ? Math.min(Math.max(1, action.payload.quantity), maxStock)
+          : Math.max(1, action.payload.quantity);
+        state.items.push({ ...action.payload, size: normalizedSize, quantity: clampedQty });
       }
 
+      clearStaleCoupon(state);
       saveCartToStorage(state.items);
       const totals = calculateTotals(state.items, state.discount);
       state.subtotal = totals.subtotal;
@@ -98,10 +122,12 @@ const cartSlice = createSlice({
     },
 
     removeFromCart: (state, action: PayloadAction<{ productId: string; size?: string }>) => {
+      const normalizedSize = normalizeSize(action.payload.size);
       state.items = state.items.filter(
-        (i) => !(i.productId === action.payload.productId && i.size === action.payload.size)
+        (i) => !(i.productId === action.payload.productId && normalizeSize(i.size) === normalizedSize)
       );
 
+      clearStaleCoupon(state);
       saveCartToStorage(state.items);
       const totals = calculateTotals(state.items, state.discount);
       state.subtotal = totals.subtotal;
@@ -114,19 +140,22 @@ const cartSlice = createSlice({
       state,
       action: PayloadAction<{ productId: string; quantity: number; size?: string }>
     ) => {
+      const normalizedSize = normalizeSize(action.payload.size);
       const item = state.items.find(
-        (i) => i.productId === action.payload.productId && i.size === action.payload.size
+        (i) => i.productId === action.payload.productId && normalizeSize(i.size) === normalizedSize
       );
       if (item) {
         if (action.payload.quantity <= 0) {
           state.items = state.items.filter(
-            (i) => !(i.productId === action.payload.productId && i.size === action.payload.size)
+            (i) => !(i.productId === action.payload.productId && normalizeSize(i.size) === normalizedSize)
           );
         } else {
-          item.quantity = action.payload.quantity;
+          const maxStock = getMaxStock(item);
+          item.quantity = maxStock ? Math.min(action.payload.quantity, maxStock) : action.payload.quantity;
         }
       }
 
+      clearStaleCoupon(state);
       saveCartToStorage(state.items);
       const totals = calculateTotals(state.items, state.discount);
       state.subtotal = totals.subtotal;

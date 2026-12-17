@@ -427,25 +427,33 @@ export const transferWarehouseOnlineStock = async (
       unitPrice = 0,
     } = req.body;
 
+    if (direction !== 'WH_TO_ONLINE' && direction !== 'ONLINE_TO_WH') {
+      return next(new ApiError('Invalid transfer direction. Must be WH_TO_ONLINE or ONLINE_TO_WH.', 400));
+    }
+
     const qty = Math.max(1, Math.floor(Number(quantity) || 0));
     if (!onlineProductId || !mongoose.Types.ObjectId.isValid(String(onlineProductId))) {
       return next(new ApiError('Valid online product ID is required for transfer', 400));
     }
 
-    const onlineProduct = await Product.findById(onlineProductId);
+    const isToOnline = direction === 'WH_TO_ONLINE';
+    const onlineProduct = await Product.findOneAndUpdate(
+      isToOnline ? { _id: onlineProductId } : { _id: onlineProductId, stock: { $gte: qty } },
+      { $inc: { stock: isToOnline ? qty : -qty } },
+      { new: true }
+    );
     if (!onlineProduct) {
-      return next(new ApiError('Online product not found', 404));
+      const exists = await Product.exists({ _id: onlineProductId });
+      if (!exists) {
+        return next(new ApiError('Online product not found', 404));
+      }
+      return next(new ApiError('Insufficient online stock for this transfer', 409));
     }
 
-    const prevOnlineStock = onlineProduct.stock || 0;
-    const nextOnlineStock =
-      direction === 'WH_TO_ONLINE' ? prevOnlineStock + qty : Math.max(0, prevOnlineStock - qty);
-
-    onlineProduct.stock = nextOnlineStock;
-    await onlineProduct.save();
+    const nextOnlineStock = onlineProduct.stock;
+    const prevOnlineStock = isToOnline ? nextOnlineStock - qty : nextOnlineStock + qty;
 
     const today = new Date().toISOString().slice(0, 10);
-    const isToOnline = direction === 'WH_TO_ONLINE';
 
     const [orderDoc, ledgerDoc] = await Promise.all([
       OfflineStockOrderModel.create({

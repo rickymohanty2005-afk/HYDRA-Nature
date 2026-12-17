@@ -64,4 +64,7 @@ const JobApplicationSchema = new Schema<IJobApplication>(
   }
 );
 
+JobApplicationSchema.index({ status: 1, createdAt: -1 });
+JobApplicationSchema.index({ career: 1, createdAt: -1 });
+
 export const JobApplication = mongoose.model<IJobApplication>('JobApplication', JobApplicationSchema);

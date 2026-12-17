@@ -11,11 +11,12 @@ export const register = async (req: Request, res: Response, next: NextFunction):
   try {
     const { name, email, password, phone } = req.body;
 
-    if (!name || !email || !password) {
+    if (!name || typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
       return next(new ApiError('Please provide name, email and password', 400));
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const normalizedEmail = email.trim().toLowerCase();
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return next(new ApiError('An account with this email already exists', 400));
     }
@@ -23,7 +24,7 @@ export const register = async (req: Request, res: Response, next: NextFunction):
     // Explicitly enforce 'customer' role on public registration
     const user = await User.create({
       name,
-      email: email.toLowerCase(),
+      email: normalizedEmail,
       password,
       phone,
       role: 'customer',
@@ -40,13 +41,17 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
       return next(new ApiError('Please provide email and password', 400));
     }
 
-    // Check if credentials match configured environment admin
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Check if credentials match configured environment admin (non-production convenience only;
+    // in production, ensureAdminUser() seeds the bcrypt-hashed admin account at startup)
     if (
-      email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase() &&
+      env.NODE_ENV !== 'production' &&
+      normalizedEmail === env.ADMIN_EMAIL.toLowerCase() &&
       password === env.ADMIN_PASSWORD
     ) {
       let adminUser = await User.findOne({ email: env.ADMIN_EMAIL.toLowerCase() });
@@ -65,7 +70,7 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
     }
 
     // Regular database user lookup
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
 
     if (!user) {
       return next(new ApiError('Invalid email or password', 401));
@@ -125,7 +130,12 @@ export const updateProfile = async (req: AuthRequest, res: Response, next: NextF
     if (name) fieldsToUpdate.name = name;
     if (phone !== undefined) fieldsToUpdate.phone = phone;
     if (avatar) fieldsToUpdate.avatar = avatar;
-    if (addresses) fieldsToUpdate.addresses = addresses;
+    if (addresses !== undefined) {
+      if (!Array.isArray(addresses) || addresses.length > 4) {
+        return next(new ApiError('You can save at most 4 addresses', 400));
+      }
+      fieldsToUpdate.addresses = addresses;
+    }
 
     const user = await User.findByIdAndUpdate(req.user?._id, fieldsToUpdate, {
       new: true,

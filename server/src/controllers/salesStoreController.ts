@@ -527,12 +527,15 @@ export const deleteSalesStoreInvoice = async (
     }
 
     // Ensure sales_manager can only delete invoices belonging to their own store
-    if (
-      req.user?.role === 'sales_manager' &&
-      req.user.assignedStoreId &&
-      String(invoice.storeId) !== String(req.user.assignedStoreId)
-    ) {
-      return next(new ApiError('Not authorized to delete another store invoice', 403));
+    if (req.user?.role === 'sales_manager') {
+      let managerStoreId = req.user.assignedStoreId ? String(req.user.assignedStoreId) : '';
+      if (!managerStoreId) {
+        const ownStore = await SalesStoreModel.findOne({ managerUserId: req.user._id }).select('_id').lean();
+        managerStoreId = ownStore ? String(ownStore._id) : '';
+      }
+      if (!managerStoreId || String(invoice.storeId) !== managerStoreId) {
+        return next(new ApiError('Not authorized to delete another store invoice', 403));
+      }
     }
 
     const store = await SalesStoreModel.findById(invoice.storeId);

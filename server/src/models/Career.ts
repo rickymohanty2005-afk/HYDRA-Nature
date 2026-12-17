@@ -88,4 +88,6 @@ CareerSchema.pre('validate', function (next) {
   next();
 });
 
+CareerSchema.index({ isActive: 1, department: 1, createdAt: -1 });
+
 export const Career = mongoose.model<ICareer>('Career', CareerSchema);

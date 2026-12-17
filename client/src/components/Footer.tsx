@@ -1,30 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-/*
-  Hydra 24n footer, laid out like the website prototype's footer (Dec 17 version).
 
-  Desktop (761px and wider):
-  - The top row spans the full page width (same side padding as the header).
-  - Left: the Shipping / We accept block, mirrored so it faces the centre: truck icon to the
-    right of "Shipping", all text right-aligned, payment tiles in ONE row packed to the right,
-    order Razorpay, Google Pay, Visa, Maestro, PhonePe.
-  - Centre: round social icons, stacked, nudged 12px left to line up with the logo's wave mark.
-  - Right: Dedicated support, Get in touch and Careers, against the right edge.
-  - The two side blocks are sized (left min(100% - 24px, 520px), right min(100%, 544px)) so the
-    gap on each side of the social icons is the same.
-  - The logo, motto and policies row keep a 1216px width, centred.
-
-  Phone (up to 760px): three narrow columns side by side, icons above the headings, payment
-  tiles stacked in the original order (Google Pay last), right column right-aligned.
-
-  Light and dark use Tailwind's dark: classes.
-*/
 
 const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
 const BODY = "font-['Inter',system-ui,-apple-system,'Segoe_UI',sans-serif]";
 const TECH = "font-['Chakra_Petch','Segoe_UI',system-ui,sans-serif]";
-const COL_TITLE = `${HEAD} block text-[20px] font-normal uppercase leading-[1.1] tracking-[0.02em] max-[760px]:text-[15px]`;
+const COL_TITLE = `${HEAD} block text-[17px] font-normal uppercase leading-[1.15] tracking-[0.04em] max-[760px]:text-[13px]`;
 
 /* Line icons from the prototype (24 x 24, drawn with currentColor) */
 const Icon: React.FC<{ children: React.ReactNode; className?: string; strokeWidth?: number }> = ({
@@ -90,7 +72,7 @@ const ICONS = {
 const socialLinks: { href: string; label: string; icon: keyof typeof ICONS }[] = [
   { href: 'https://www.instagram.com/hydra24n?xtok=ZDB5MHNxZm9pdmEz', label: 'Instagram', icon: 'instagram' },
   { href: 'https://linkedin.com', label: 'LinkedIn', icon: 'linkedin' }, // PLACEHOLDER: add the Hydra 24n LinkedIn page link
-  { href: '#', label: 'X', icon: 'x' }, // PLACEHOLDER: add the Hydra 24n X (Twitter) profile link
+  { href: 'https://x.com', label: 'X', icon: 'x' }, // PLACEHOLDER: add the Hydra 24n X (Twitter) profile link
   { href: 'https://wa.me/918117969889', label: 'WhatsApp', icon: 'whatsapp' },
 ];
 
@@ -132,8 +114,8 @@ const policiesRight = [
 /* ------------------------------ Pieces ------------------------------ */
 
 const IconBadge: React.FC<{ icon: keyof typeof ICONS }> = ({ icon }) => (
-  <span className="grid h-[42px] w-[42px] flex-none place-items-center rounded-full bg-[#0b0b0b] text-white dark:bg-[#f2f2f2] dark:text-[#0b0b0b] max-[760px]:h-[34px] max-[760px]:w-[34px]">
-    <Icon className="h-[18px] w-[18px] max-[760px]:h-[15px] max-[760px]:w-[15px]">{ICONS[icon]}</Icon>
+  <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-sm max-[760px]:h-[30px] max-[760px]:w-[30px]">
+    <Icon className="h-[16px] w-[16px] max-[760px]:h-[13px] max-[760px]:w-[13px]">{ICONS[icon]}</Icon>
   </span>
 );
 
@@ -149,14 +131,14 @@ const Heading: React.FC<{ icon: keyof typeof ICONS; title: string; subtitle: str
   mirror = false,
 }) => (
   <div
-    className={`mb-[26px] flex items-center gap-3 max-[760px]:mb-5 max-[760px]:flex-col max-[760px]:gap-2 ${
+    className={`mb-4 flex items-center gap-2.5 max-[760px]:mb-3.5 max-[760px]:flex-col max-[760px]:gap-1.5 ${
       right ? 'max-[760px]:items-end' : 'max-[760px]:items-start'
     } ${mirror ? 'min-[761px]:flex-row-reverse' : ''}`}
   >
     <IconBadge icon={icon} />
     <div>
       <b className={COL_TITLE}>{title}</b>
-      <span className="mt-[3px] block text-[13px] font-medium text-[#6b6b6b] dark:text-[#9a9aa6] max-[760px]:text-[11px]">
+      <span className="mt-0.5 block text-[12px] font-medium text-white/80 max-[760px]:text-[10.5px]">
         {subtitle}
       </span>
     </div>
@@ -170,7 +152,7 @@ const PolicyLinks: React.FC<{ items: { to: string; label: string }[]; label: str
 }) => (
   <nav
     aria-label={label}
-    className={`flex flex-wrap gap-x-[18px] gap-y-1.5 text-[#6b6b6b] dark:text-[#9a9aa6] max-[760px]:flex-col ${
+    className={`flex flex-wrap gap-x-4 gap-y-1 text-white/80 max-[760px]:flex-col ${
       right ? 'justify-end text-right max-[760px]:items-end' : ''
     }`}
   >
@@ -178,7 +160,7 @@ const PolicyLinks: React.FC<{ items: { to: string; label: string }[]; label: str
       <Link
         key={p.to}
         to={p.to}
-        className="text-inherit no-underline hover:text-[#0b0b0b] hover:underline dark:hover:text-[#f4f4f6]"
+        className="text-inherit no-underline transition-colors hover:text-white hover:underline"
       >
         {p.label}
       </Link>
@@ -189,46 +171,98 @@ const PolicyLinks: React.FC<{ items: { to: string; label: string }[]; label: str
 /* ------------------------------- Footer ------------------------------- */
 
 export const Footer: React.FC = () => {
+  const footerRef = useRef<HTMLElement | null>(null);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const saveData =
+      typeof navigator !== 'undefined' &&
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+
+    if (prefersReducedMotion || saveData) return;
+
+    const el = footerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShouldLoadVideo(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadVideo(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '250px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <footer
-      className={`${BODY} relative mt-6 border-t border-[#e6e6e6] bg-[#f7f7f5] px-[max(4vw,16px)] pb-[26px] pt-14 text-[#0b0b0b] dark:border-[#26262e] dark:bg-[#0a0a0c] dark:text-[#f4f4f6] max-[760px]:px-3.5 max-[760px]:pb-[92px] max-[760px]:pt-9`}
+      ref={footerRef}
+      className={`${BODY} relative isolate mt-6 overflow-hidden border-t border-white/20 bg-[#031629] px-[max(4vw,16px)] pb-5 pt-9 text-white max-[760px]:px-3.5 max-[760px]:pb-20 max-[760px]:pt-7`}
     >
-      {/* Phone: 1216px max. Desktop: the top row uses the full width; logo and policies stay at 1216px. */}
-      <div className="mx-auto max-w-[1216px] min-[761px]:max-w-none">
+      {/* Full-bleed fitted background video (lazy-loaded only when footer enters viewport) */}
+      <video
+        src={shouldLoadVideo ? '/images/video/footer.mp4' : undefined}
+        autoPlay={shouldLoadVideo}
+        loop
+        muted
+        playsInline
+        preload={shouldLoadVideo ? 'metadata' : 'none'}
+        poster="/images/video/footer-poster.webp"
+        disablePictureInPicture
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-20 h-full w-full select-none object-cover object-center"
+      />
+      {/* Subtle transparent tint so the water texture shines through while keeping all text crisp */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#031629]/35 via-[#031629]/25 to-[#02101f]/50 dark:from-[#020d1a]/45 dark:via-[#020d1a]/35 dark:to-[#010913]/60"
+      />
+
+      {/* Unified container width so all three bands align cleanly on left, center, and right axes */}
+      <div className="relative z-10 mx-auto max-w-[1216px] [text-shadow:0_1px_6px_rgba(2,14,28,0.45)]">
         {/* Three columns: shipping and payments | social | support, contact and careers */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-[clamp(18px,5vw,90px)] max-[760px]:gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-[clamp(20px,4.5vw,64px)] min-[761px]:items-center max-[760px]:gap-x-3">
           {/* Left: shipping, We accept (mirrored on desktop) */}
-          <div className="min-[761px]:w-[min(100%_-_24px,520px)] min-[761px]:justify-self-start min-[761px]:text-right">
+          <div className="w-full min-[761px]:max-w-[490px] min-[761px]:justify-self-end min-[761px]:text-right">
             <Heading icon="truck" title="Shipping" subtitle="Across India" mirror />
             <h4 className={`${COL_TITLE} m-0`}>We Accept</h4>
             <small
-              className={`${TECH} mb-3.5 mt-1 flex items-center gap-1.5 text-[13px] font-medium text-[#6b6b6b] dark:text-[#9a9aa6] max-[760px]:text-[11px] min-[761px]:flex-row-reverse min-[761px]:justify-start`}
+              className={`${TECH} mb-3 mt-1 flex items-center gap-1.5 text-[12px] font-medium text-white/80 max-[760px]:text-[10.5px] min-[761px]:flex-row-reverse min-[761px]:justify-start`}
             >
-              <Icon className="h-[13px] w-[13px] flex-none" strokeWidth={2}>
+              <Icon className="h-[12px] w-[12px] flex-none" strokeWidth={2}>
                 {ICONS.shield}
               </Icon>
               100% secure payments
             </small>
-            <div className="flex flex-wrap gap-2.5 max-[760px]:flex-col max-[760px]:gap-2 min-[761px]:justify-end">
+            <div className="flex flex-wrap gap-2 max-[760px]:flex-col max-[760px]:gap-1.5 min-[761px]:justify-end">
               {paymentMethods.map(({ name, image, alt, phoneOrder }) => (
                 <span
                   key={name}
-                  className={`grid h-[46px] w-[92px] place-items-center overflow-hidden rounded-[9px] border border-[#e6e6e6] bg-white dark:border-white/15 max-[760px]:h-[38px] max-[760px]:w-[76px] ${phoneOrder}`}
+                  className={`grid h-[38px] w-[78px] place-items-center overflow-hidden rounded-[8px] border border-white/30 bg-white/90 shadow-sm backdrop-blur-sm max-[760px]:h-[32px] max-[760px]:w-[68px] ${phoneOrder}`}
                 >
                   <img
                     src={image}
                     alt={alt}
                     loading="lazy"
                     decoding="async"
-                    className="h-7 w-16 object-contain max-[760px]:h-6 max-[760px]:w-[54px]"
+                    className="h-6 w-14 object-contain max-[760px]:h-5 max-[760px]:w-[48px]"
                   />
                 </span>
               ))}
             </div>
           </div>
 
-          {/* Centre: round social icons, stacked (nudged 12px left on desktop to line up with the logo's wave) */}
-          <div className="flex flex-col items-center gap-3.5 min-[761px]:-translate-x-3">
+          {/* Centre: round social icons, dead-centred to align with logo and copyright */}
+          <div className="flex flex-col items-center gap-2.5">
             {socialLinks.map(({ href, label, icon }) => (
               <a
                 key={label}
@@ -236,30 +270,30 @@ export const Footer: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={label}
-                className="grid h-[50px] w-[50px] place-items-center rounded-full border border-[#0b0b0b]/[0.16] bg-[#f7f7f5] text-[#0b0b0b] no-underline transition-colors duration-200 hover:bg-[#0b0b0b] hover:text-white dark:border-white/[0.16] dark:bg-[#0a0a0c] dark:text-[#f4f4f6] dark:hover:bg-[#f4f4f6] dark:hover:text-[#0a0a0c] max-[760px]:h-10 max-[760px]:w-10"
+                className="grid h-[42px] w-[42px] place-items-center rounded-full border border-white/30 bg-white/10 text-white no-underline backdrop-blur-sm transition-colors duration-200 hover:border-white hover:bg-white hover:text-[#06243d] max-[760px]:h-9 max-[760px]:w-9"
               >
-                <Icon className="h-[19px] w-[19px] max-[760px]:h-4 max-[760px]:w-4">{ICONS[icon]}</Icon>
+                <Icon className="h-[17px] w-[17px] max-[760px]:h-3.5 max-[760px]:w-3.5">{ICONS[icon]}</Icon>
               </a>
             ))}
           </div>
 
-          {/* Right: dedicated support, Get in touch, Careers (against the right edge on desktop) */}
-          <div className="max-[760px]:text-right min-[761px]:w-[min(100%,544px)] min-[761px]:justify-self-end">
+          {/* Right: dedicated support, Get in touch, Careers */}
+          <div className="w-full max-[760px]:text-right min-[761px]:max-w-[490px] min-[761px]:justify-self-start">
             <Heading icon="headset" title="Dedicated support" subtitle="Help with orders, products and returns" right />
-            <h4 className={`${COL_TITLE} m-0 mb-2`}>Get In Touch</h4>
+            <h4 className={`${COL_TITLE} m-0 mb-1.5`}>Get In Touch</h4>
             <dl className="m-0">
-              <div className="border-b border-[#e6e6e6] py-3 dark:border-[#26262e]">
-                <dt className={`${TECH} text-[13px] font-bold uppercase tracking-[0.04em] max-[760px]:text-[11px]`}>Email</dt>
-                <dd className="ml-0 mt-1 text-[14.5px] font-medium leading-[1.5] text-[#3c3c3c] dark:text-[#c8c8d2] max-[760px]:text-[12px]">
-                  <a href={`mailto:${EMAIL}`} className="text-inherit no-underline [overflow-wrap:anywhere] hover:underline">
+              <div className="border-b border-white/20 py-2">
+                <dt className={`${TECH} text-[11.5px] font-bold uppercase tracking-[0.06em] text-white max-[760px]:text-[10px]`}>Email</dt>
+                <dd className="ml-0 mt-0.5 text-[13px] font-medium leading-[1.45] text-white/90 max-[760px]:text-[11px]">
+                  <a href={`mailto:${EMAIL}`} className="text-inherit no-underline [overflow-wrap:anywhere] hover:text-white hover:underline">
                     {EMAIL}
                   </a>
                 </dd>
               </div>
               {offices.map((o) => (
-                <div key={o.label} className="border-b border-[#e6e6e6] py-3 dark:border-[#26262e]">
-                  <dt className={`${TECH} text-[13px] font-bold uppercase tracking-[0.04em] max-[760px]:text-[11px]`}>{o.label}</dt>
-                  <dd className="ml-0 mt-1 text-[14.5px] font-medium leading-[1.5] text-[#3c3c3c] dark:text-[#c8c8d2] max-[760px]:text-[12px]">
+                <div key={o.label} className="border-b border-white/20 py-2">
+                  <dt className={`${TECH} text-[11.5px] font-bold uppercase tracking-[0.06em] text-white max-[760px]:text-[10px]`}>{o.label}</dt>
+                  <dd className="ml-0 mt-0.5 text-[13px] font-medium leading-[1.45] text-white/90 max-[760px]:text-[11px]">
                     {o.address}
                   </dd>
                 </div>
@@ -267,38 +301,38 @@ export const Footer: React.FC = () => {
             </dl>
             <Link
               to="/career"
-              className={`${HEAD} mt-[18px] inline-flex items-center gap-2.5 border-b border-[#0b0b0b] pb-1 text-[20px] uppercase leading-[1.1] tracking-[0.02em] text-inherit no-underline dark:border-[#f4f4f6] max-[760px]:text-[15px]`}
+              className={`${HEAD} mt-3 inline-flex items-center gap-2 border-b border-white/80 pb-0.5 text-[16px] uppercase leading-[1.15] tracking-[0.04em] text-white no-underline transition-colors hover:border-white max-[760px]:text-[13px]`}
             >
               Careers
-              <Icon className="h-[15px] w-[15px]" strokeWidth={1.8}>
+              <Icon className="h-[14px] w-[14px]" strokeWidth={1.8}>
                 {ICONS.arrow}
               </Icon>
             </Link>
           </div>
         </div>
 
-        {/* Logo and motto (1216px wide, centred) */}
-        <div className="mx-auto mt-11 flex max-w-[1216px] flex-col items-center border-t border-[#e6e6e6] pt-10 text-center dark:border-[#26262e] max-[760px]:mt-[30px] max-[760px]:pt-[30px]">
+        {/* Logo and motto (centred) */}
+        <div className="mt-6 flex flex-col items-center border-t border-white/20 pt-6 text-center max-[760px]:mt-5 max-[760px]:pt-5">
           <Link to="/" aria-label="Hydra 24n home" className="inline-flex">
             <img
               src="/images/home/Logo.png"
               alt="Hydra 24n Professional Beauty"
               loading="lazy"
               decoding="async"
-              className="h-[115px] w-[200px] object-contain [filter:brightness(0)] dark:[filter:brightness(0)_invert(1)] max-[760px]:h-[86px] max-[760px]:w-[150px]"
+              className="h-[78px] w-[150px] object-contain [filter:brightness(0)_invert(1)_drop-shadow(0_2px_10px_rgba(0,0,0,0.35))] max-[760px]:h-[64px] max-[760px]:w-[124px]"
             />
           </Link>
-          <p className="m-0 mt-[18px] max-w-[46ch] text-[15.5px] font-medium leading-[1.55] text-[#3c3c3c] dark:text-[#c8c8d2] max-[760px]:text-[14px]">
+          <p className="m-0 mt-3 max-w-[52ch] text-[13.5px] font-medium leading-[1.5] text-white/90 max-[760px]:text-[12px]">
             We don't just manufacture products, we create confidence and serve solutions through innovation, care,
             quality, and excellence in every drop
           </p>
         </div>
 
-        {/* Policies, with the copyright in the middle (below them on phone), 1216px wide */}
-        <div className="mx-auto mt-[34px] grid max-w-[1216px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-5 gap-y-2.5 border-t border-[#e6e6e6] pt-[18px] text-[13px] font-medium dark:border-[#26262e] max-[760px]:grid-cols-2 max-[760px]:text-[12px]">
+        {/* Policies, with the copyright in the middle (below them on phone) */}
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-5 gap-y-2 border-t border-white/20 pt-4 text-[12px] font-medium max-[760px]:mt-4 max-[760px]:grid-cols-2 max-[760px]:pt-3.5 max-[760px]:text-[11px]">
           <PolicyLinks items={policiesLeft} label="Policies" />
           <span
-            className={`${TECH} text-center text-[12px] text-[#6b6b6b] dark:text-[#9a9aa6] max-[760px]:col-span-2 max-[760px]:row-start-2`}
+            className={`${TECH} text-center text-[11.5px] text-white/75 max-[760px]:col-span-2 max-[760px]:row-start-2 max-[760px]:text-[10.5px]`}
           >
             © {new Date().getFullYear()} HYDRA24n. All rights reserved.
           </span>

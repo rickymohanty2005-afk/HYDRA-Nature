@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store';
@@ -22,6 +22,20 @@ export const CartDrawer: React.FC = () => {
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState('');
   const [couponSuccess, setCouponSuccess] = useState('');
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') dispatch(toggleCartDrawer(false));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isCartOpen, dispatch]);
 
   if (!isCartOpen) return null;
 
@@ -171,6 +185,11 @@ export const CartDrawer: React.FC = () => {
                           {item.quantity}
                         </span>
                         <button
+                          disabled={
+                            typeof item.product?.stock === 'number' &&
+                            item.product.stock > 0 &&
+                            item.quantity >= item.product.stock
+                          }
                           onClick={() =>
                             dispatch(
                               updateQuantity({
@@ -180,7 +199,7 @@ export const CartDrawer: React.FC = () => {
                               })
                             )
                           }
-                          className="p-1 text-gray-600 hover:text-black"
+                          className="p-1 text-gray-600 hover:text-black disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -207,7 +226,11 @@ export const CartDrawer: React.FC = () => {
                     <span>Coupon: <strong>{couponCode}</strong> (-₹{discount})</span>
                   </div>
                   <button
-                    onClick={() => dispatch(removeCoupon())}
+                    onClick={() => {
+                      dispatch(removeCoupon());
+                      setCouponSuccess('');
+                      setCouponError('');
+                    }}
                     className="text-xs text-red-600 hover:underline"
                   >
                     Remove

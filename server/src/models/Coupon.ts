@@ -64,4 +64,6 @@ const CouponSchema = new Schema<ICoupon>(
   }
 );
 
+CouponSchema.index({ createdAt: -1 });
+
 export const Coupon = mongoose.model<ICoupon>('Coupon', CouponSchema);

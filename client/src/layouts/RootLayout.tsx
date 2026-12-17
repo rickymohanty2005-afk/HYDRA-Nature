@@ -1,5 +1,5 @@
 import React, { useEffect, lazy, Suspense } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { useAppDispatch, useAppSelector } from '../store';
@@ -11,8 +11,13 @@ const CartDrawer = lazy(() =>
 
 export const RootLayout: React.FC = () => {
   const dispatch = useAppDispatch();
+  const { pathname } = useLocation();
   const { isAuthenticated } = useAppSelector((state) => state.auth);
   const isCartOpen = useAppSelector((state) => state.cart.isCartOpen);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname]);
 
   useEffect(() => {
     if (isAuthenticated) {

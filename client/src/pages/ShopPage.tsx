@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { X, Heart, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { productService, ProductQueryParams } from '../services/productService';
 import { Product } from '../types';
@@ -74,6 +75,8 @@ const ThreeDotsIcon = () => (
 
 const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const wishlistItems = useAppSelector((state) => state.wishlist.items);
   const isInWishlist = wishlistItems.some((i) => i._id === product._id);
   const [added, setAdded] = useState(false);
@@ -102,7 +105,7 @@ const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
         price: product.price,
         originalPrice: product.originalPrice || product.price,
         image: coverImage,
-        size: product.size || '50ml',
+        size: product.size || '',
         quantity: 1,
       })
     );
@@ -113,6 +116,11 @@ const ProductTile: React.FC<{ product: Product }> = ({ product }) => {
   const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAuthenticated) {
+      toast('Please sign in to save items to your wishlist');
+      navigate('/auth');
+      return;
+    }
     dispatch(toggleWishlistItem(product));
   };
 
@@ -303,13 +311,21 @@ const ShopPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     const catQuery = currentCategory !== 'All Products' ? currentCategory : undefined;
     productService
       .getSubcategories(catQuery)
       .then((subs) => {
-        setSubcategories(Array.isArray(subs) && subs.length > 0 ? ['All', ...subs] : FALLBACK_SUBCATEGORIES);
+        if (!cancelled) {
+          setSubcategories(Array.isArray(subs) && subs.length > 0 ? ['All', ...subs] : FALLBACK_SUBCATEGORIES);
+        }
       })
-      .catch(() => setSubcategories(FALLBACK_SUBCATEGORIES));
+      .catch(() => {
+        if (!cancelled) setSubcategories(FALLBACK_SUBCATEGORIES);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [currentCategory]);
 
   useEffect(() => {
@@ -713,7 +729,14 @@ const ShopPage: React.FC = () => {
             <input
               type="checkbox"
               checked={inStockOnly}
-              onChange={(e) => setInStockOnly(e.target.checked)}
+              onChange={(e) => {
+                setInStockOnly(e.target.checked);
+                if (currentPage !== 1) {
+                  const nextParams = new URLSearchParams(searchParams);
+                  nextParams.delete('page');
+                  setSearchParams(nextParams);
+                }
+              }}
               className="peer sr-only"
             />
             <i

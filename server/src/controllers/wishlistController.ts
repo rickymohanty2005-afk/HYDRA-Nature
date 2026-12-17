@@ -11,7 +11,7 @@ export const getWishlist = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const user = await User.findById(req.user?._id).populate('wishlist');
+    const user = await User.findById(req.user?._id).select('wishlist').populate('wishlist').lean();
     if (!user) {
       return next(new ApiError('User not found', 404));
     }
@@ -32,32 +32,32 @@ export const addToWishlist = async (
 ): Promise<void> => {
   try {
     const { productId } = req.body;
+    if (!productId || !mongoose.Types.ObjectId.isValid(String(productId))) {
+      return next(new ApiError('Valid product ID is required', 400));
+    }
 
-    const product = await Product.findById(productId);
-    if (!product) {
+    const productExists = await Product.exists({ _id: productId });
+    if (!productExists) {
       return next(new ApiError('Product not found', 404));
     }
 
-    const user = await User.findById(req.user?._id);
-    if (!user) {
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user?._id,
+      { $addToSet: { wishlist: new mongoose.Types.ObjectId(String(productId)) } },
+      { new: true }
+    )
+      .select('wishlist')
+      .populate('wishlist')
+      .lean();
+
+    if (!updatedUser) {
       return next(new ApiError('User not found', 404));
     }
-
-    const alreadyInWishlist = user.wishlist.some(
-      (id) => id.toString() === productId.toString()
-    );
-
-    if (!alreadyInWishlist) {
-      user.wishlist.push(new mongoose.Types.ObjectId(productId));
-      await user.save();
-    }
-
-    const updatedUser = await User.findById(req.user?._id).populate('wishlist');
 
     res.status(200).json({
       success: true,
       message: 'Product added to wishlist',
-      data: updatedUser?.wishlist,
+      data: updatedUser.wishlist,
     });
   } catch (error) {
     next(error);
@@ -71,23 +71,27 @@ export const removeFromWishlist = async (
 ): Promise<void> => {
   try {
     const { productId } = req.params;
-
-    const user = await User.findById(req.user?._id);
-    if (!user) {
-      return next(new ApiError('User not found', 404));
+    if (!productId || !mongoose.Types.ObjectId.isValid(String(productId))) {
+      return next(new ApiError('Valid product ID is required', 400));
     }
 
-    user.wishlist = user.wishlist.filter(
-      (id) => id.toString() !== productId.toString()
-    );
-    await user.save();
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user?._id,
+      { $pull: { wishlist: new mongoose.Types.ObjectId(String(productId)) } },
+      { new: true }
+    )
+      .select('wishlist')
+      .populate('wishlist')
+      .lean();
 
-    const updatedUser = await User.findById(req.user?._id).populate('wishlist');
+    if (!updatedUser) {
+      return next(new ApiError('User not found', 404));
+    }
 
     res.status(200).json({
       success: true,
       message: 'Product removed from wishlist',
-      data: updatedUser?.wishlist,
+      data: updatedUser.wishlist,
     });
   } catch (error) {
     next(error);

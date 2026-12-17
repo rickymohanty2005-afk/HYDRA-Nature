@@ -59,7 +59,7 @@ export const updateContactStatus = async (
     const { id } = req.params;
     const { status } = req.body;
 
-    const contact = await Contact.findByIdAndUpdate(id, { status }, { new: true });
+    const contact = await Contact.findByIdAndUpdate(id, { status }, { new: true, runValidators: true });
     if (!contact) {
       return next(new ApiError('Inquiry not found', 404));
     }
