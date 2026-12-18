@@ -1,4 +1,4 @@
-import React, { useEffect, lazy, Suspense } from 'react';
+import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Toaster } from 'react-hot-toast';
@@ -70,9 +70,22 @@ const PageLoader: React.FC = () => <HydraLoader label="Loading page" />;
 const App: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
 
+  // Intro splash: show the Hydra loading animation for 5s on first open,
+  // then reveal the site.
+  const [booting, setBooting] = useState(true);
+
   useEffect(() => {
     dispatch(checkAuth());
   }, [dispatch]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setBooting(false), 5000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (booting) {
+    return <HydraLoader fullscreen label="Loading" />;
+  }
 
   return (
     <ErrorBoundary>

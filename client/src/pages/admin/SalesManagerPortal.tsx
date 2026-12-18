@@ -26,6 +26,7 @@ import {
 } from '../../services/salesStoreService';
 import { downloadStoreVisitInvoicePdf } from '../../utils/invoiceGenerator';
 import { getTodayISO } from '../../utils/stockSync';
+import { HydraLoader } from '../../components/common/HydraLoader';
 
 interface InvoiceLineDraft {
   key: string; // `${warehouseId}::${batchNo}`
@@ -338,10 +339,7 @@ export const SalesManagerPortal: React.FC = () => {
 
   if (loading && !store) {
     return (
-      <div className="p-12 text-center text-xs text-[#687770]">
-        <div className="w-8 h-8 border-4 border-[#85CED1] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        Loading your Sales / Store Dashboard...
-      </div>
+      <HydraLoader label="Loading your Sales / Store Dashboard" />
     );
   }
 

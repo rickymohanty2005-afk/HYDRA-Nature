@@ -23,6 +23,7 @@ import {
 import { productService } from '../../services/productService';
 import { Product, KeyActive } from '../../types';
 import { getImageUrl, isVideoUrl } from '../../utils/imageUrl';
+import { HydraLoader } from '../../components/common/HydraLoader';
 import {
   getMergedWarehouseCatalog,
   getOfflineStockByProductMap,
@@ -945,9 +946,8 @@ export const AdminProductsPage: React.FC = () => {
             <tbody className="divide-y divide-[#F1ECE5]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-stone-400">
-                    <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-[#13382B]" />
-                    Loading products…
+                  <td colSpan={7}>
+                    <HydraLoader label="Loading products" />
                   </td>
                 </tr>
               ) : filteredProducts.length > 0 ? (

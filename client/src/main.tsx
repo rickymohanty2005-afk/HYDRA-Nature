@@ -16,19 +16,3 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </Provider>
   </React.StrictMode>,
 )
-
-// Fade out the instant brand splash (index.html) once React has painted the app.
-const hideSplash = () => {
-  const splash = document.getElementById('hydra-splash')
-  if (!splash) return
-  // Two frames so the first app paint lands before the splash starts fading.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      splash.classList.add('hs-hide')
-      const done = () => splash.remove()
-      splash.addEventListener('transitionend', done, { once: true })
-      setTimeout(done, 800) // fallback if transitionend never fires
-    })
-  )
-}
-hideSplash()

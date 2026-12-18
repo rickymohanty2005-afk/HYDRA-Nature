@@ -29,6 +29,7 @@ import { adminService } from '../../services/adminService';
 import { productService } from '../../services/productService';
 import { StoreVisitInvoice, StoreVisitItem, Product } from '../../types';
 import { downloadStoreVisitInvoicePdf } from '../../utils/invoiceGenerator';
+import { HydraLoader } from '../../components/common/HydraLoader';
 import { getImageUrl } from '../../utils/imageUrl';
 import {
   getMergedWarehouseCatalog,
@@ -1196,10 +1197,7 @@ export const Adminvisitinvoice: React.FC = () => {
 
           {/* Invoices List / Table */}
           {loadingInvoices ? (
-            <div className="p-12 text-center text-xs text-gray-400 flex items-center justify-center gap-2">
-              <RefreshCw className="w-4 h-4 animate-spin text-[#2E6B48]" />
-              <span>Loading walk-in invoices archive...</span>
-            </div>
+            <HydraLoader label="Loading walk-in invoices archive" />
           ) : invoices.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">

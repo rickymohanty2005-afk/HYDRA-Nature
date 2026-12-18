@@ -39,6 +39,7 @@ import {
 import { productService } from '../../services/productService';
 import { adminService } from '../../services/adminService';
 import { stockService } from '../../services/stockService';
+import { HydraLoader } from '../../components/common/HydraLoader';
 import { SalesStorePanel } from './SalesStorePanel';
 import { Product } from '../../types';
 import { getImageUrl } from '../../utils/imageUrl';
@@ -2334,10 +2335,7 @@ export const Stockmanagment: React.FC = () => {
           {activeTab === 'inventory' && (
             <div className="bg-white rounded-2xl border border-[#EDE8E1] shadow-sm overflow-hidden">
               {loading ? (
-                <div className="p-12 text-center text-xs text-[#687770]">
-                  <div className="w-8 h-8 border-4 border-[#85CED1] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                  Loading online inventory & HSN records...
-                </div>
+                <HydraLoader label="Loading online inventory & HSN records" />
               ) : filteredOnlineRows.length === 0 ? (
                 <div className="p-12 text-center">
                   <Boxes className="w-10 h-10 text-[#85CED1] mx-auto mb-3" />

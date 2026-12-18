@@ -23,6 +23,7 @@ import {
   Receipt,
 } from 'lucide-react';
 import { salesStoreService, SalesStore } from '../../services/salesStoreService';
+import { HydraLoader } from '../../components/common/HydraLoader';
 import {
   MergedWarehouseItem,
   getTodayISO,
@@ -346,10 +347,7 @@ export const SalesStorePanel: React.FC<SalesStorePanelProps> = ({
 
       {/* Stores List */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-[#EDE8E1] p-12 text-center text-xs text-[#687770]">
-          <div className="w-8 h-8 border-4 border-[#85CED1] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          Loading Sales / Stores...
-        </div>
+        <HydraLoader label="Loading Sales / Stores" />
       ) : stores.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#EDE8E1] p-12 text-center">
           <Store className="w-10 h-10 text-[#85CED1] mx-auto mb-3" />
