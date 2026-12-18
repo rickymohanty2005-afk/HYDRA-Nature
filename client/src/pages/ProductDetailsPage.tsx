@@ -707,31 +707,6 @@ export const ProductDetailsPage: React.FC = () => {
                 {/* Prev / Next arrows */}
                 {productImages.length > 1 && (
                   <>
-                    <button
-                      type="button"
-                      onPointerEnter={() => setIsHoverZoom(false)}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        goPrevImage();
-                      }}
-                      aria-label="Previous picture"
-                      className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#e6e6e6] bg-white/85 text-[#0b0b0b] transition-colors hover:border-[#0b0b0b]"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onPointerEnter={() => setIsHoverZoom(false)}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        goNextImage();
-                      }}
-                      aria-label="Next picture"
-                      className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#e6e6e6] bg-white/85 text-[#0b0b0b] transition-colors hover:border-[#0b0b0b]"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-
                     {/* Auto-play / Pause pill (.gauto) */}
                     <button
                       type="button"

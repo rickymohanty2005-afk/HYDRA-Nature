@@ -112,6 +112,10 @@ const HERO_WHEEL_LOCK_MS = 740;
 const HERO_TOUCH_LOCK_MS = 680;
 const HERO_SWIPE_PX = 40;
 
+/* The arrow in the round down button glides gently up and down (matches the About page reels) */
+const HERO_NUDGE_KEYFRAMES =
+  '@keyframes heroNudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}';
+
 /* One shared observer plays a clip only while its banner is mostly on screen. */
 let videoObserver: IntersectionObserver | null = null;
 const getVideoObserver = () => {
@@ -543,6 +547,7 @@ export const HomeHeroCarousel: React.FC = memo(() => {
       className="w-full overflow-x-clip overscroll-x-none bg-white text-[#0b0b0b] dark:bg-[#0a0a0c] dark:text-[#f4f4f6]"
       aria-label="Hydra Skincare featured banners"
     >
+      <style>{HERO_NUDGE_KEYFRAMES}</style>
       {BANNERS.map((banner, index) => {
         const isFirst = index === 0;
         const isLast = index === BANNERS.length - 1;
@@ -596,14 +601,13 @@ export const HomeHeroCarousel: React.FC = memo(() => {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.75"
+                  strokeWidth="1.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="h-[13px] w-[13px] transition-transform duration-300 group-hover:translate-y-0.5 md:h-[14px] md:w-[14px]"
+                  className="h-[14px] w-[14px] motion-safe:animate-[heroNudge_2.2s_ease-in-out_infinite] md:h-[15px] md:w-[15px]"
                   aria-hidden="true"
                 >
-                  <path d="M12 6v12" />
-                  <path d="m7.5 13.5 4.5 4.5 4.5-4.5" />
+                  <path d="M12 5v13M6.5 12.5L12 18l5.5-5.5" />
                 </svg>
               </button>
             </div>

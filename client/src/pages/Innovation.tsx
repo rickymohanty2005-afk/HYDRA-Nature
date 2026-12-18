@@ -42,7 +42,6 @@ const MUTE = 'text-[#6b6b6b] dark:text-[#9a9a9a]';
 const LINE = 'border-[#e6e6e6] dark:border-[#262626]';
 const INKB = 'border-[#0b0b0b] dark:border-[#f2f2f2]';
 const BG = 'bg-white dark:bg-[#0b0b0b]';
-const TILE = 'bg-[#f3f3f1] dark:bg-[#171717]';
 const DET = `${DETAIL} text-[12px] font-medium uppercase leading-[1.4] tracking-[0.09em] ${MUTE}`;
 const WRAP = 'mx-auto w-full max-w-[1440px] px-[max(4vw,16px)]';
 const LEAD = 'm-0 max-w-[32em] text-[clamp(18px,1.6vw,22px)] leading-[1.5]';
@@ -435,17 +434,14 @@ const RADIAL_LINES = [-150, -30, 150, 30].map((deg) => {
    both modes (the prototype keeps the orb white in night mode). */
 const Orb: React.FC<{ ing: Ingredient }> = ({ ing }) => (
   <div className="relative aspect-square w-full">
-    <div
-      className="absolute inset-0 overflow-hidden rounded-full bg-white dark:!bg-white"
-      style={{ backgroundColor: '#ffffff' }}
-    >
+    <div className="hx-photo-tile hx-photo-tile--white absolute inset-0 isolate overflow-hidden rounded-full">
       <img
         src={ing.img ? ING_DIR + ing.img : FALLBACK_IMAGE}
         alt={ing.name}
         loading="lazy"
         decoding="async"
         draggable={false}
-        className="h-full w-full select-none object-cover mix-blend-multiply dark:brightness-100"
+        className="hx-photo h-full w-full select-none object-cover"
       />
     </div>
     <svg
@@ -713,7 +709,7 @@ export const Innovation: React.FC = () => {
                     loading="lazy"
                     decoding="async"
                     onError={onImgError(f)}
-                    className={`h-[68px] w-[68px] flex-none rounded-[5px] ${TILE} object-cover`}
+                    className="hx-photo hx-photo-tile h-[68px] w-[68px] flex-none rounded-[5px] object-cover object-center"
                   />
                   <span>
                     <span className={`${DET} mb-[5px] block`}>
@@ -764,14 +760,14 @@ export const Innovation: React.FC = () => {
               id={`f-${f.id}`}
               className={`${WRAP} ${SCROLL} grid grid-cols-1 items-center gap-[5vw] border-t ${INKB} pb-[72px] pt-[clamp(56px,7vw,104px)] min-[901px]:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]`}
             >
-              <div className="relative aspect-square overflow-hidden rounded-[4px] bg-[#f3f3f1]">
+              <div className="hx-photo-tile relative isolate aspect-square overflow-hidden rounded-[4px]">
                 <img
                   src={f.img}
                   alt={f.name}
                   loading="lazy"
                   decoding="async"
                   onError={onImgError(f)}
-                  className="absolute inset-[8%] h-[84%] w-[84%] object-contain mix-blend-multiply"
+                  className="hx-photo absolute inset-0 block h-full w-full object-cover object-center"
                 />
               </div>
               <div>
@@ -844,6 +840,22 @@ export const Innovation: React.FC = () => {
           </React.Fragment>
         );
       })}
+
+      {/* Product and ingredient photos: always shown at full brightness on a
+          light tile, in day and night mode. !important keeps any global
+          dark-theme rule (dark backgrounds, filters, blend modes, opacity)
+          from putting a dark layer over them. */}
+      <style>{`
+        .hx-photo-tile { background-color: #f3f3f1 !important; }
+        .hx-photo-tile--white { background-color: #ffffff !important; }
+        .hx-photo {
+          mix-blend-mode: normal !important;
+          filter: none !important;
+          opacity: 1 !important;
+          background-color: transparent !important;
+        }
+        .hx-photo-tile::before, .hx-photo-tile::after { content: none !important; }
+      `}</style>
 
       {/* 5. Note */}
       <div className={`${WRAP} pt-7`}>
