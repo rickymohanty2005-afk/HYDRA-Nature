@@ -38,8 +38,8 @@ type Banner = {
 const BANNERS: Banner[] = [
   {
     id: 1,
-    src: `${HERO}/launching-dekstop.webp`,
-    mobileSrc: `${HERO}/launching-mob.webp`,
+    src: `${HERO}/launching-dekstop.png`,
+    mobileSrc: `${HERO}/launching-mob.png`,
     alt: 'Hydra 24n launching ceremony',
     caption: 'HYDRA 24n launching ceremony clips',
     linkLabel: 'Shop page',
@@ -48,8 +48,8 @@ const BANNERS: Banner[] = [
   },
   {
     id: 2,
-    src: `${HERO}/Christmas-dekstop.webp`,
-    mobileSrc: `${HERO}/Christmas-mob.webp`,
+    src: `${HERO}/Christmas-dekstop.png`,
+    mobileSrc: `${HERO}/Christmas-mob.png`,
     alt: 'Hydra 24n Christmas offer, 25% off',
     caption: 'Christmas offer: 25% off',
     linkLabel: 'Shop the offer',
@@ -58,8 +58,8 @@ const BANNERS: Banner[] = [
   },
   {
     id: 3,
-    src: `${HERO}/upcoming-dekstop.webp`,
-    mobileSrc: `${HERO}/upcoming-mob.webp`,
+    src: `${HERO}/upcoming-dekstop.png`,
+    mobileSrc: `${HERO}/upcoming-mob.png`,
     alt: 'Hydra 24n bestsellers and upcoming products',
     caption: 'Bestsellers and upcoming products',
     linkLabel: 'Shop bestsellers',
@@ -68,8 +68,8 @@ const BANNERS: Banner[] = [
   },
   {
     id: 4,
-    src: `${HERO}/upcoming2-dekstop.webp`,
-    mobileSrc: `${HERO}/upcoming2-mob.webp`,
+    src: `${HERO}/upcoming2-dekstop.png`,
+    mobileSrc: `${HERO}/upcoming2-mob.png`,
     alt: 'Hydra 24n upcoming products',
     caption: 'Coming soon to Hydra 24n',
     linkLabel: 'Explore upcoming',

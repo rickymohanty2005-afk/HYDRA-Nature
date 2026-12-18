@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
@@ -43,15 +43,15 @@ const FILMS: FilmSlide[] = [
     short: 'Radiance',
     title: 'Where Hydration Meets Radiance',
     video: '/images/video/Hydra24n%20video-1.mp4',
-    bg: '#0a5fb0',
+    bg: '#0b5fae',
   },
   {
     id: 1,
     roman: '2.',
-    short: 'Formula',
-    title: 'Inspiration fusion skin care made for indian skin',
+    short: 'Inspiration',
+    title: 'Fusion skincare, made for Indian skin',
     video: '/images/video/Hydra24n%20Video-2.mp4',
-    bg: '#8a1f3d',
+    bg: '#c9d8b0',
   },
   {
     id: 2,
@@ -59,8 +59,7 @@ const FILMS: FilmSlide[] = [
     short: 'Climate',
     title: 'Designed for Indian climate, weather and lifestyle',
     video: '/images/video/Hydra24n%20Video-3.mp4',
-    bg: '#ffffff',
-    light: true,
+    bg: '#1a1410',
   },
 ];
 
@@ -232,52 +231,327 @@ const ABOUT_PAGES: AboutSubPage[] = [
   },
 ];
 
+/* ---------------------------------------------------------------------------------------------
+   Header geometry. The header bar shrinks once the page is scrolled past 20px; the reels must
+   fit exactly below it in either state.
+--------------------------------------------------------------------------------------------- */
+interface HeaderMetrics {
+  topH: number; // header height at the top of the page (bar + border)
+  scrolledH: number; // header height once scrolled
+  firstTop: number; // where the first film starts on the page, with the header at full height
+  pad: number; // extra top padding the page needs when the header overlays it
+  shift: number; // how much an in-flow (sticky) header shrinks the page above the films (0 if fixed)
+  border: number; // header bottom border
+}
+
+const fallbackBars = (w: number) => ({
+  top: w >= 1024 ? 84 : w >= 640 ? 78 : 72,
+  scrolled: w >= 1024 ? 72 : w >= 640 ? 68 : 64,
+});
+
+const initialMetrics = (): HeaderMetrics => {
+  const bars = fallbackBars(typeof window !== 'undefined' ? window.innerWidth : 1024);
+  const topH = bars.top + 1;
+  const scrolledH = bars.scrolled + 1;
+  return { topH, scrolledH, firstTop: topH, pad: 0, shift: topH - scrolledH, border: 1 };
+};
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scrollBehavior = (): ScrollBehavior => (prefersReducedMotion() ? 'auto' : 'smooth');
+const REELS_SNAP = 'y proximity'; // as in the prototype
+
+/* Static parts of the film section styles (kept out of render). Film heights use svh, as in the
+   prototype: the height stays the same while the phone's address bar shows or hides. */
+const FIRST_FILM_STYLE: React.CSSProperties = {
+  // --reels-comp: while a sticky header shrinks, the first film grows by the same amount, so
+  // nothing below it moves and every snap point stays put. Its snap point is FIRST_FILM_SNAP.
+  height: 'calc(100svh - var(--reels-first-top) + var(--reels-comp, 0px))',
+};
+/* The first film snaps by its bottom edge (always exactly one screen down the page), which
+   doesn't move while the header resizes, so the browser never sees its snap point change.
+   The marker sits right after the film, outside it: the film clips its overflow, which would
+   make the marker belong to the film instead of to the page. */
+const FIRST_FILM_SNAP: React.CSSProperties = { scrollSnapAlign: 'end', scrollSnapStop: 'always' };
+const FILM_STYLE: React.CSSProperties = {
+  height: 'calc(100svh - var(--reels-scrolled-h))',
+  scrollMarginTop: '0px',
+  scrollSnapAlign: 'start',
+  scrollSnapStop: 'always',
+};
+const FOUNDER_STYLE = {
+  '--founder-nav-height': 'var(--reels-scrolled-h)',
+  scrollMarginTop: '0px',
+  scrollSnapAlign: 'start',
+  scrollSnapStop: 'always',
+} as React.CSSProperties;
+
+/* Overlays, as in the prototype: a dark gradient at the top and bottom, and a soft shade
+   behind the title so it reads on any footage. Bright footage (light) gets white ones. */
+const FILM_GRADIENT =
+  'linear-gradient(rgba(0,0,0,0.34), rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.08) 62%, rgba(0,0,0,0.38))';
+const FILM_GRADIENT_LIGHT =
+  'linear-gradient(rgba(255,255,255,0.3), rgba(255,255,255,0) 30%, rgba(255,255,255,0) 70%, rgba(255,255,255,0.35))';
+const TITLE_SHADE = 'radial-gradient(ellipse 62% 26% at 50% 50%, rgba(0,0,0,0.42), rgba(0,0,0,0) 72%)';
+/* The arrow in the round down button moves gently up and down */
+const REELS_KEYFRAMES = '@keyframes reelsNudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}';
+
+/* Reels timing, as in the prototype */
+const REEL_ZONE = 36; // px: a page counts as "on screen" when its top is this close to the header
+const WHEEL_GAP_MS = 260; // wheel events closer together than this are one gesture
+const WHEEL_LOCK_MS = 850; // after a move, the wheel is held this long (trackpad inertia)
+const TOUCH_LOCK_MS = 700; // after a move, a new swipe waits this long
+const SWIPE_PX = 40; // a swipe this long (or longer) moves one film
+
+/* ---------------------------------------------------------------------------------------------
+   One full-frame film. Memoised: changing the active film re-renders only the films whose
+   props change, not the whole page.
+--------------------------------------------------------------------------------------------- */
+interface FilmSectionProps {
+  film: FilmSlide;
+  idx: number;
+  isOn: boolean; // the film on screen: it plays and its title fades in
+  isPaused: boolean;
+  preload: 'auto' | 'metadata' | 'none';
+  setSectionRef: (idx: number, el: HTMLElement | null) => void;
+  setVideoRef: (idx: number, el: HTMLVideoElement | null) => void;
+  onJump: (idx: number) => void;
+  onNext: (idx: number) => void;
+  onToggle: (idx: number) => void;
+}
+
+const FilmSection: React.FC<FilmSectionProps> = memo(
+  ({ film, idx, isOn, isPaused, preload, setSectionRef, setVideoRef, onJump, onNext, onToggle }) => {
+    const isFirst = idx === 0;
+    const dark = !!film.light; // bright footage: dark text
+    const nextLabel = idx < FILMS.length - 1 ? 'Next film' : 'Continue to About us';
+    const style = React.useMemo(
+      () => ({ ...(isFirst ? FIRST_FILM_STYLE : FILM_STYLE), backgroundColor: film.bg }),
+      [isFirst, film.bg]
+    );
+    const sectionRef = useCallback((el: HTMLElement | null) => setSectionRef(idx, el), [setSectionRef, idx]);
+    const videoRef = useCallback((el: HTMLVideoElement | null) => setVideoRef(idx, el), [setVideoRef, idx]);
+
+    return (
+      <section
+        id={`film-${idx}`}
+        data-film={idx}
+        ref={sectionRef}
+        style={style}
+        /* the vh class is only the fallback for browsers without svh; the inline height wins elsewhere */
+        className={`relative min-h-[520px] w-full overflow-hidden ${
+          isFirst ? 'h-[calc(100vh-var(--reels-first-top))]' : 'h-[calc(100vh-var(--reels-scrolled-h))]'
+        } ${dark ? 'text-[#0b0b0b]' : 'text-white'}`}
+      >
+        {/* Muted and looping; it plays only while it is the film on screen */}
+        <video
+          ref={videoRef}
+          src={film.video}
+          aria-label={film.title}
+          muted
+          loop
+          playsInline
+          disablePictureInPicture
+          preload={preload}
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+
+        {/* Soft shade behind the title (.fshade) */}
+        {!dark && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: TITLE_SHADE }} />
+        )}
+        {/* Top and bottom gradient */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{ background: dark ? FILM_GRADIENT_LIGHT : FILM_GRADIENT }}
+        />
+
+        {/* Overlay UI (.fui) */}
+        <div className="absolute inset-0 z-[2]">
+          {/* Top-left: logo without the wave mark + kicker (.fk). The kicker is hidden on phones. */}
+          <div className="absolute left-4 top-4 flex items-center gap-4 min-[641px]:left-8 min-[641px]:top-[22px]">
+            <img
+              src="/images/home/hydra-wordmark.png"
+              alt="Hydra 24n Professional Beauty"
+              draggable={false}
+              className={`block h-[35px] w-auto flex-none select-none object-contain min-[641px]:h-[45px] ${
+                dark ? 'brightness-0' : ''
+              }`}
+            />
+            <span
+              className={`${DETAIL} hidden h-[45px] flex-col justify-center border-l border-current pl-4 text-[11px] font-medium uppercase leading-[1.3] tracking-[0.06em] min-[641px]:flex`}
+            >
+              <span>Our journey</span>
+              <span>toward radiance</span>
+            </span>
+          </div>
+
+          {/* Top-right chapter list (.fl), desktop and tablet only */}
+          <ul
+            className={`${DETAIL} absolute right-8 top-[26px] m-0 hidden list-none p-0 text-[12px] font-medium uppercase leading-[1.45] tracking-[0.05em] min-[641px]:block`}
+          >
+            {FILMS.map((x, j) => (
+              <li key={x.id}>
+                <button
+                  type="button"
+                  onClick={() => onJump(j)}
+                  aria-current={j === idx ? 'true' : undefined}
+                  className={`flex cursor-pointer items-center gap-2.5 border-0 bg-transparent p-0 uppercase transition-opacity ${
+                    j === idx ? 'opacity-100' : 'opacity-[0.62] hover:opacity-90'
+                  }`}
+                >
+                  <span aria-hidden="true" className={`h-[5px] w-[5px] bg-current ${j === idx ? 'opacity-100' : 'opacity-0'}`} />
+                  {x.short}
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          {/* Middle-left number (.fn) */}
+          <span
+            className={`${HEAD} absolute left-4 top-1/2 w-10 -translate-y-1/2 text-[20px] font-normal min-[641px]:left-8 min-[641px]:w-auto`}
+          >
+            {film.roman}
+          </span>
+
+          {/* Center title (.ftl). It fades in and rises a little when its film comes on screen.
+              Phones: starts 48px from the left (clear of the number) and ends clear of the pause button. */}
+          <h2
+            className={`${HEAD} absolute left-12 top-1/2 m-0 w-[calc(100vw-120px)] text-center text-[clamp(17px,5.2vw,22px)] font-normal uppercase leading-[1.2] tracking-[0.02em] [overflow-wrap:break-word] [text-wrap:balance] min-[641px]:left-1/2 min-[641px]:w-[min(86vw,900px)] min-[641px]:-translate-x-1/2 min-[641px]:text-[clamp(22px,2.4vw,34px)] min-[641px]:leading-[1.15] motion-safe:[transition:opacity_1.3s_ease_.6s,transform_1.6s_cubic-bezier(.2,.7,.2,1)_.6s] motion-reduce:-translate-y-1/2 motion-reduce:opacity-100 ${
+              isOn ? '-translate-y-1/2 opacity-100' : '-translate-y-[34%] opacity-0'
+            } ${dark ? '[text-shadow:0_1px_22px_rgba(255,255,255,0.7)]' : '[text-shadow:0_2px_26px_rgba(0,0,0,0.45)]'}`}
+          >
+            {film.title}
+          </h2>
+
+          {/* Middle-right play / pause (.fpp) */}
+          <button
+            type="button"
+            onClick={() => onToggle(idx)}
+            aria-label={isPaused ? 'Play film' : 'Pause film'}
+            className={`absolute right-4 top-1/2 grid h-11 w-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border bg-transparent p-0 min-[641px]:right-7 ${
+              dark ? 'border-black/45 text-[#0b0b0b]' : 'border-white/70 text-white'
+            }`}
+          >
+            {isPaused ? (
+              <svg viewBox="0 0 12 12" aria-hidden="true" className="h-3 w-3 fill-current">
+                <path d="M3 1.5l7 4.5-7 4.5z" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 12 12" aria-hidden="true" className="h-3 w-3 fill-current">
+                <rect x="2" y="1.5" width="2.6" height="9" />
+                <rect x="7.4" y="1.5" width="2.6" height="9" />
+              </svg>
+            )}
+          </button>
+
+          {/* Round down button (.sdown): next film; after the last film, the founder section */}
+          <button
+            type="button"
+            onClick={() => onNext(idx)}
+            aria-label={nextLabel}
+            title={nextLabel}
+            className={`absolute bottom-[max(24px,env(safe-area-inset-bottom))] left-1/2 z-[3] grid h-11 w-11 -translate-x-1/2 cursor-pointer touch-manipulation place-items-center rounded-full border p-0 backdrop-blur-[8px] transition-colors before:pointer-events-none before:absolute before:-inset-[5px] before:rounded-full before:border before:content-[''] ${
+              dark
+                ? 'border-black/50 bg-white/30 text-[#0b0b0b] before:border-black/20'
+                : 'border-white/80 bg-white/[0.08] text-white before:border-white/[0.28] hover:bg-white/20'
+            }`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="h-[15px] w-[15px] fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.4] motion-safe:animate-[reelsNudge_2.2s_ease-in-out_infinite]"
+            >
+              <path d="M12 5v13M6.5 12.5L12 18l5.5-5.5" />
+            </svg>
+          </button>
+        </div>
+      </section>
+    );
+  }
+);
+FilmSection.displayName = 'FilmSection';
+
 export const AboutPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSectionId = searchParams.get('section');
   const activeSubPage = activeSectionId
     ? ABOUT_PAGES.find((p) => p.id === activeSectionId) || null
     : null;
+  const isReels = !activeSubPage;
 
   const [activeFilm, setActiveFilm] = useState<number>(0);
   const [pausedFilms, setPausedFilms] = useState<Record<number, boolean>>({});
-  const [endedFilms, setEndedFilms] = useState<Record<number, boolean>>({});
 
   const pageRootRef = useRef<HTMLDivElement | null>(null);
   const filmRefs = useRef<(HTMLElement | null)[]>([]);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const founderSectionRef = useRef<HTMLElement | null>(null);
   const activeFilmRef = useRef<number>(0);
-  const lastPlayedRef = useRef<number>(-1);
-  const scrollLockUntilRef = useRef<number>(0);
-  const lastWheelTimeRef = useRef<number>(0);
-  const lastPeakDeltaRef = useRef<number>(0);
-  const headerMetricsRef = useRef<{ topH: number; scrolledH: number }>({
-    topH: typeof window !== 'undefined' ? (window.innerWidth >= 1024 ? 85 : window.innerWidth >= 640 ? 79 : 73) : 85,
-    scrolledH: typeof window !== 'undefined' ? (window.innerWidth >= 1024 ? 73 : window.innerWidth >= 640 ? 69 : 65) : 73,
-  });
+  const pausedFilmsRef = useRef(pausedFilms);
+  const isReelsRef = useRef(isReels);
+  const metricsRef = useRef<HeaderMetrics>(initialMetrics());
+  const settleRafRef = useRef(0);
+  const animatingRef = useRef(false); // a goTo() animation is in progress (suppresses the idle snap backstop)
+  const currentPageRef = useRef(0); // page the reader is on (-1: below the pages, in long content)
+  const reelLockRef = useRef(0); // time of the last reels move (wheel, swipe, button or key)
 
-  useEffect(() => {
-    activeFilmRef.current = activeFilm;
-  }, [activeFilm]);
+  activeFilmRef.current = activeFilm;
+  pausedFilmsRef.current = pausedFilms;
+  isReelsRef.current = isReels;
 
+  const setSectionRef = useCallback((idx: number, el: HTMLElement | null) => {
+    filmRefs.current[idx] = el;
+  }, []);
+  const setVideoRef = useCallback((idx: number, el: HTMLVideoElement | null) => {
+    videoRefs.current[idx] = el;
+  }, []);
+
+  /*
+    A sticky header pushes the page down by its own height. Every frame it shrinks or grows,
+    the first film takes up the difference, so the films below never move. Moving snap points
+    mid-scroll is what made the browser land a few pixels off or spring back to the first film.
+  */
+  const syncShrinkCompensation = useCallback(() => {
+    const root = pageRootRef.current;
+    const bar = document.querySelector('header')?.querySelector('nav')?.firstElementChild as HTMLElement | null | undefined;
+    if (!root) return;
+    const { topH, scrolledH, shift, border } = metricsRef.current;
+    let comp = 0;
+    if (shift > 0 && bar) {
+      // not rounded: films below must not move by even a sub-pixel while the header animates
+      const currentH = bar.getBoundingClientRect().height + border;
+      comp = Math.max(0, Math.min(topH - scrolledH, topH - currentH));
+    }
+    const value = `${Math.round(comp * 1000) / 1000}px`;
+    if (root.style.getPropertyValue('--reels-comp') !== value) root.style.setProperty('--reels-comp', value);
+  }, []);
+
+  /*
+    Measures the header and where the page starts, and publishes it as CSS variables:
+    --reels-first-top   first film's top edge (header at full height)
+    --reels-scrolled-h  header height once scrolled; every later film is 100svh minus this
+    --reels-pad         padding the page needs if the header overlays it (0 in a normal layout)
+    The page's scroll-padding-top is set to the scrolled header, so every snap point lands
+    exactly under the header.
+  */
   const measureHeaderMetrics = useCallback(() => {
     const w = window.innerWidth;
+    const y = window.scrollY;
     const header = document.querySelector('header');
     const nav = header?.querySelector('nav');
-    const primaryBar = nav?.firstElementChild as HTMLElement | null;
-    const borderBottom = nav ? Math.round(parseFloat(getComputedStyle(nav).borderBottomWidth) || 0) : 1;
-    const fallbackTop = (w >= 1024 ? 84 : w >= 640 ? 78 : 72) + borderBottom;
-    const fallbackScrolled = (w >= 1024 ? 72 : w >= 640 ? 68 : 64) + borderBottom;
-    const shrinkDelta = fallbackTop - fallbackScrolled;
+    const primaryBar = nav?.firstElementChild as HTMLElement | null | undefined;
+    const border = nav ? Math.round(parseFloat(getComputedStyle(nav).borderBottomWidth) || 0) : 1;
+    const bars = fallbackBars(w);
+    const shrinkDelta = bars.top - bars.scrolled;
 
-    const measuredBarH = primaryBar ? Math.round(primaryBar.getBoundingClientRect().height) : 0;
-    const currentH = measuredBarH > 0 ? measuredBarH + borderBottom : 0;
-
-    let topH = fallbackTop;
-    let scrolledH = fallbackScrolled;
-    if (currentH > 0) {
-      if (window.scrollY <= 20) {
+    let topH = bars.top + border;
+    let scrolledH = bars.scrolled + border;
+    const barH = primaryBar ? Math.round(primaryBar.getBoundingClientRect().height) : 0;
+    if (barH > 0) {
+      const currentH = barH + border;
+      if (y <= 20) {
         topH = currentH;
         scrolledH = Math.max(40, currentH - shrinkDelta);
       } else {
@@ -286,248 +560,346 @@ export const AboutPage: React.FC = () => {
       }
     }
 
-    headerMetricsRef.current = { topH, scrolledH };
+    // A sticky (in-flow) header pushes the page down by its own height, so the page moves up
+    // when it shrinks. A fixed header overlays the page instead.
+    const headerPosition = header ? getComputedStyle(header).position : 'static';
+    const inFlow = headerPosition !== 'fixed' && headerPosition !== 'absolute';
+    const shift = inFlow ? topH - scrolledH : 0;
+    const root = pageRootRef.current;
+    const rootTopNow = root ? root.getBoundingClientRect().top + y : topH;
+    const rootTop = Math.round(rootTopNow + (y > 20 ? shift : 0));
+    const pad = Math.max(0, topH - rootTop);
+    const firstTop = rootTop + pad;
 
-    const rootEl = pageRootRef.current;
-    if (rootEl) {
-      rootEl.style.setProperty('--reels-top-h', `${topH}px`);
-      rootEl.style.setProperty('--reels-scrolled-h', `${scrolledH}px`);
-      rootEl.style.setProperty('--reels-delta-h', `${Math.max(0, topH - scrolledH)}px`);
+    const prev = metricsRef.current;
+    const next: HeaderMetrics = { topH, scrolledH, firstTop, pad, shift, border };
+    const changed =
+      prev.topH !== topH || prev.scrolledH !== scrolledH || prev.firstTop !== firstTop || prev.pad !== pad || prev.shift !== shift;
+    metricsRef.current = next;
+
+    if (root && (changed || !root.style.getPropertyValue('--reels-first-top'))) {
+      root.style.setProperty('--reels-top-h', `${topH}px`);
+      root.style.setProperty('--reels-scrolled-h', `${scrolledH}px`);
+      root.style.setProperty('--reels-first-top', `${firstTop}px`);
+      root.style.setProperty('--reels-pad', `${pad}px`);
     }
-    if (!activeSubPage) {
-      document.documentElement.style.scrollPaddingTop = `${scrolledH}px`;
+    syncShrinkCompensation();
+    if (isReelsRef.current) {
+      const value = `${scrolledH}px`;
+      if (document.documentElement.style.scrollPaddingTop !== value) {
+        document.documentElement.style.scrollPaddingTop = value;
+      }
     }
-    return { topH, scrolledH };
-  }, [activeSubPage]);
+    return next;
+  }, [syncShrinkCompensation]);
 
-  const getSnapTargetTop = useCallback((el: HTMLElement | null, idx?: number) => {
-    if (idx === 0) return 0;
-    if (!el) return 0;
-    const { topH, scrolledH } = headerMetricsRef.current;
-    const delta = window.scrollY <= 20 ? Math.max(0, topH - scrolledH) : 0;
-    const finalDocTop = el.getBoundingClientRect().top + window.scrollY - delta;
-    return Math.max(0, Math.round(finalDocTop - scrolledH));
-  }, []);
-
-  const scrollElementToViewportFit = useCallback(
-    (el: HTMLElement | null, idx?: number, behavior: ScrollBehavior = 'smooth') => {
-      if (!el && idx !== 0) return;
-      const targetTop = getSnapTargetTop(el, idx);
-      window.scrollTo({ top: targetTop, behavior });
-    },
-    [getSnapTargetTop]
-  );
-
-  // Dynamically measure primary nav bar height (ignoring open mobile/search drawers)
-  // and update CSS variables & snap alignment on resize / orientation change
-  useEffect(() => {
-    if (activeSubPage) return;
-
-    const header = document.querySelector('header');
-    const primaryBar = header?.querySelector('nav')?.firstElementChild as HTMLElement | null;
-
-    let rafId = 0;
-    const syncMetrics = (realign = false) => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        measureHeaderMetrics();
-        if (realign) {
-          const idx = activeFilmRef.current;
-          if (idx >= 0 && idx < FILMS.length) {
-            const el = filmRefs.current[idx];
-            if (el) {
-              const targetTop = getSnapTargetTop(el, idx);
-              if (Math.abs(window.scrollY - targetTop) > 2) {
-                window.scrollTo({ top: targetTop, behavior: 'auto' });
-              }
-            }
-          }
-        }
-      });
+  /*
+    Reels mode on the page scroller, as in the prototype: proximity snapping (the gestures below
+    move one film at a time; snapping only tidies up after ordinary scrolling). Runs before the
+    first paint so nothing jumps, and is undone on leaving the page or opening a sub-page.
+  */
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const prev = {
+      snap: html.style.scrollSnapType,
+      padding: html.style.scrollPaddingTop,
+      anchor: html.style.overflowAnchor,
     };
+    measureHeaderMetrics(); // in reels mode this also sets scroll-padding-top
+    if (!isReels) return;
 
-    syncMetrics(false);
+    html.style.scrollSnapType = REELS_SNAP;
+    // The first film changes height while a sticky header shrinks; don't let scroll anchoring
+    // (Chrome/Firefox) shift the page in response, so all browsers behave the same.
+    html.style.overflowAnchor = 'none';
 
-    const onResize = () => syncMetrics(true);
-    const onOrientationChange = () => {
-      window.setTimeout(() => syncMetrics(true), 120);
+    return () => {
+      cancelAnimationFrame(settleRafRef.current);
+      html.style.scrollSnapType = prev.snap;
+      html.style.scrollPaddingTop = prev.padding;
+      html.style.overflowAnchor = prev.anchor;
+    };
+  }, [isReels, measureHeaderMetrics]);
+
+  // Re-measure on resize / orientation change (resize fires for both) and when the header
+  // finishes its height transition. Film heights use svh, so the mobile address bar needs no JS,
+  // and the browser re-snaps to the same film by itself after a resize.
+  useEffect(() => {
+    const primaryBar = document.querySelector('header')?.querySelector('nav')?.firstElementChild as HTMLElement | null;
+    let rafId = 0;
+    const sync = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(measureHeaderMetrics);
     };
     const onTransitionEnd = (e: TransitionEvent) => {
-      if (e.propertyName === 'height') {
-        syncMetrics(false);
-      }
+      if (e.target === primaryBar && e.propertyName === 'height') sync();
     };
-
-    window.addEventListener('resize', onResize, { passive: true });
-    window.addEventListener('orientationchange', onOrientationChange);
-    window.visualViewport?.addEventListener('resize', onResize);
+    window.addEventListener('resize', sync, { passive: true });
     primaryBar?.addEventListener('transitionend', onTransitionEnd);
-
+    // Runs after layout and before paint on every frame of the header's height change.
+    const ro = primaryBar && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncShrinkCompensation) : null;
+    if (primaryBar) ro?.observe(primaryBar);
+    let alive = true;
+    document.fonts?.ready.then(() => alive && sync());
     return () => {
+      alive = false;
+      ro?.disconnect();
       cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('orientationchange', onOrientationChange);
-      window.visualViewport?.removeEventListener('resize', onResize);
+      window.removeEventListener('resize', sync);
       primaryBar?.removeEventListener('transitionend', onTransitionEnd);
     };
-  }, [activeSubPage, measureHeaderMetrics, getSnapTargetTop]);
+  }, [measureHeaderMetrics, syncShrinkCompensation]);
 
-  // Apply Instagram Reels-style mandatory vertical snap scrolling on the viewport root while in the reels zone
-  useEffect(() => {
-    if (activeSubPage) return;
-    const html = document.documentElement;
-    const prevSnapType = html.style.scrollSnapType;
-    const prevScrollPaddingTop = html.style.scrollPaddingTop;
-    const prevOverflowX = html.style.overflowX;
-    const prevOverscrollX = html.style.overscrollBehaviorX;
+  /*
+    Scroll positions of every "page": the three films, then the founder section. Positions are
+    those the page has with the header in its scrolled state (they don't move when it shrinks).
+  */
+  const getPages = useCallback(() => {
+    const { scrolledH } = metricsRef.current;
+    const y = window.scrollY;
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const at = (el: HTMLElement) => Math.round(el.getBoundingClientRect().top + y - scrolledH);
 
-    const { scrolledH } = measureHeaderMetrics();
-    html.style.scrollPaddingTop = `${scrolledH}px`;
-    html.style.overflowX = 'clip';
-    html.style.overscrollBehaviorX = 'none';
+    const pages = FILMS.map((_, i) => {
+      const el = filmRefs.current[i];
+      return i === 0 || !el ? 0 : at(el);
+    });
+    const founder = founderSectionRef.current;
+    if (founder) pages.push(at(founder));
+    return pages.map((p) => Math.max(0, Math.min(maxY, p)));
+  }, []);
 
-    const syncSnapMode = () => {
-      const founderEl = founderSectionRef.current;
-      if (!founderEl) {
-        html.style.scrollSnapType = 'y mandatory';
+  /*
+    Animated move to one page. Snapping is paused for the length of the animation and switched
+    back on once it lands on the (exact) snap point: otherwise Chrome may re-snap to the film the
+    gesture started on halfway through, when a sticky header changes size under it.
+    Every move also starts the reels lock (see the gestures below).
+  */
+  const goTo = useCallback(
+    (idx: number) => {
+      const pages = getPages();
+      const target = Math.max(0, Math.min(pages.length - 1, idx));
+      const top = pages[target];
+      currentPageRef.current = target;
+      reelLockRef.current = Date.now();
+      if (target < FILMS.length) setActiveFilm(target); // start the next film right away
+
+      const html = document.documentElement;
+      cancelAnimationFrame(settleRafRef.current);
+      if (Math.abs(window.scrollY - top) < 1) {
+        animatingRef.current = false;
+        html.style.scrollSnapType = REELS_SNAP;
         return;
       }
-      const { scrolledH: sH } = headerMetricsRef.current;
-      const founderTop = founderEl.getBoundingClientRect().top + window.scrollY - sH;
-      // Keep mandatory snapping across all reels and the top edge of the founder section;
-      // release snapping once scrolling deeper into the founder/footer area.
-      html.style.scrollSnapType = window.scrollY <= founderTop + 24 ? 'y mandatory' : 'none';
-    };
+      animatingRef.current = true;
+      html.style.scrollSnapType = 'none';
+      window.scrollTo({ top, behavior: scrollBehavior() });
 
-    syncSnapMode();
-    window.addEventListener('scroll', syncSnapMode, { passive: true });
-    window.addEventListener('resize', syncSnapMode, { passive: true });
-
-    return () => {
-      window.removeEventListener('scroll', syncSnapMode);
-      window.removeEventListener('resize', syncSnapMode);
-      html.style.scrollSnapType = prevSnapType;
-      html.style.scrollPaddingTop = prevScrollPaddingTop;
-      html.style.overflowX = prevOverflowX;
-      html.style.overscrollBehaviorX = prevOverscrollX;
-    };
-  }, [activeSubPage, measureHeaderMetrics]);
-
-  // Desktop mouse wheel / trackpad & keyboard one-step reel navigation (with trackpad inertia deduplication)
-  useEffect(() => {
-    if (activeSubPage) return;
-
-    const getNearestReelIndex = () => {
-      const { topH, scrolledH } = headerMetricsRef.current;
-      const headerH = window.scrollY <= 20 ? topH : scrolledH;
-      let bestIdx = 0;
-      let bestDist = Infinity;
-      filmRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const dist = Math.abs(el.getBoundingClientRect().top - headerH);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestIdx = i;
+      let lastY = window.scrollY;
+      let stillFrames = 0;
+      const settle = () => {
+        const y = window.scrollY;
+        stillFrames = Math.abs(y - lastY) < 0.5 ? stillFrames + 1 : 0;
+        lastY = y;
+        if (Math.abs(y - top) < 1) {
+          animatingRef.current = false;
+          html.style.scrollSnapType = REELS_SNAP;
+          return;
         }
+        if (stillFrames >= 6) {
+          // The smooth scroll stalled short of the target: land exactly on it rather than
+          // resting half-way between two films.
+          window.scrollTo({ top, behavior: 'auto' });
+          animatingRef.current = false;
+          html.style.scrollSnapType = REELS_SNAP;
+          return;
+        }
+        settleRafRef.current = requestAnimationFrame(settle);
+      };
+      settleRafRef.current = requestAnimationFrame(settle);
+    },
+    [getPages]
+  );
+
+  /*
+    Reels-style scrolling, as in the prototype: one wheel / trackpad gesture or one swipe moves
+    exactly one full film.
+    - On a film: down goes to the next film (after the last film, to the founder section); up
+      goes to the previous film.
+    - On the founder section: up goes back to the last film; down is ordinary page scrolling
+      (the rest of the founder section and the footer).
+    - wheel / trackpad: wheel events less than 260ms apart are one gesture and move one film;
+      after a move the wheel is held for 850ms, so the trackpad's inertia can't skip a film.
+    - touch: while a film is on screen the finger doesn't drag the page; on release a swipe of
+      40px or more moves one film (a new swipe waits 700ms after a move).
+    - keyboard: arrows and Page Up / Down step one film.
+  */
+  useEffect(() => {
+    if (!isReels) return;
+    const FOUNDER = FILMS.length; // page index of the founder section
+
+    /* The page the reader is on: a film, the founder section, or -1 (somewhere else) */
+    const pageOn = () => {
+      const pages = getPages();
+      const y = window.scrollY;
+      let on = -1;
+      pages.forEach((p, i) => {
+        if (Math.abs(y - p) < REEL_ZONE) on = i;
       });
-      return bestIdx;
+      return on;
     };
-
-    const stepReel = (direction: 1 | -1) => {
-      const { scrolledH } = headerMetricsRef.current;
-      const founderEl = founderSectionRef.current;
-      const founderTop = founderEl ? founderEl.getBoundingClientRect().top - scrolledH : Infinity;
-
-      // Scrolling up from the top of the founder section returns cleanly to the last reel
-      if (founderTop <= 24 && direction < 0) {
-        const lastIdx = FILMS.length - 1;
-        setActiveFilm(lastIdx);
-        scrollElementToViewportFit(filmRefs.current[lastIdx], lastIdx, 'smooth');
-        return;
-      }
-
-      const currentIdx = getNearestReelIndex();
-      if (direction > 0) {
-        if (currentIdx < FILMS.length - 1) {
-          const nextIdx = currentIdx + 1;
-          setActiveFilm(nextIdx);
-          scrollElementToViewportFit(filmRefs.current[nextIdx], nextIdx, 'smooth');
-        } else if (founderEl) {
-          scrollElementToViewportFit(founderEl, undefined, 'smooth');
+    /* One step up or down. Returns false when the page should scroll normally instead. */
+    const step = (dir: number) => {
+      const on = pageOn();
+      if (on < 0) return false;
+      if (on < FOUNDER) {
+        if (dir > 0) {
+          goTo(on + 1);
+          return true;
         }
-      } else if (currentIdx > 0) {
-        const prevIdx = currentIdx - 1;
-        setActiveFilm(prevIdx);
-        scrollElementToViewportFit(filmRefs.current[prevIdx], prevIdx, 'smooth');
+        if (on > 0) {
+          goTo(on - 1);
+          return true;
+        }
+        return false;
       }
+      if (on === FOUNDER && dir < 0 && founderSectionRef.current) {
+        goTo(FOUNDER - 1);
+        return true;
+      }
+      return false;
     };
 
+    // ---- wheel / trackpad ----
+    let lastWheel = 0;
+    let used = false; // this gesture has already moved a film
     const onWheel = (e: WheelEvent) => {
-      // Ignore horizontal trackpad swipes or tiny jitter
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || Math.abs(e.deltaY) < 12) return;
-
-      const { scrolledH } = headerMetricsRef.current;
-      const founderEl = founderSectionRef.current;
-      const founderTop = founderEl ? founderEl.getBoundingClientRect().top - scrolledH : Infinity;
-
-      // If user is already deep inside the founder/footer section, let normal scroll work
-      if (founderTop < -24) return;
-      // If user is at the top of the founder section scrolling down, let normal scroll continue
-      if (founderTop <= 24 && e.deltaY > 0) return;
-
-      e.preventDefault();
+      if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
       const now = Date.now();
-      const absDelta = Math.abs(e.deltaY);
-      const timeSinceLast = now - lastWheelTimeRef.current;
-      lastWheelTimeRef.current = now;
-
-      // Ignore decaying trackpad inertia tail from the same gesture
-      if (now < scrollLockUntilRef.current) {
-        if (absDelta > lastPeakDeltaRef.current) {
-          lastPeakDeltaRef.current = absDelta;
-        }
+      if (now - lastWheel > WHEEL_GAP_MS) used = false;
+      lastWheel = now;
+      const on = pageOn();
+      const inZone = (on >= 0 && on < FOUNDER) || (on === FOUNDER && e.deltaY < 0);
+      const locked = now - reelLockRef.current < WHEEL_LOCK_MS;
+      if (locked || used) {
+        if (inZone || locked) e.preventDefault();
         return;
       }
-      if (timeSinceLast < 140 && absDelta <= lastPeakDeltaRef.current) {
-        return;
+      if (Math.abs(e.deltaY) < 4) return;
+      if (step(e.deltaY > 0 ? 1 : -1)) {
+        e.preventDefault();
+        used = true;
       }
-
-      lastPeakDeltaRef.current = absDelta;
-      scrollLockUntilRef.current = now + 680;
-      stepReel(e.deltaY > 0 ? 1 : -1);
     };
 
+    // ---- touch ----
+    let touchY: number | null = null;
+    let touchX = 0;
+    let touchPage = -2; // film index, -1 at the top of the founder section, -2 anywhere else
+    let touchActive = false; // a finger is down (keeps the idle backstop from moving the page)
+    const onTouchStart = (e: TouchEvent) => {
+      touchActive = true;
+      if (e.touches.length !== 1) {
+        touchY = null;
+        return;
+      }
+      const on = pageOn();
+      touchY = e.touches[0].clientY;
+      touchX = e.touches[0].clientX;
+      touchPage = on >= 0 && on < FOUNDER ? on : on === FOUNDER ? -1 : -2;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchY === null || touchPage === -2 || !e.cancelable) return;
+      const dy = touchY - e.touches[0].clientY; // > 0: finger moves up = next
+      // On a film the page never follows the finger; at the top of the founder section only a
+      // pull down (back to the last film) is held.
+      if (touchPage >= 0 || dy < 0) e.preventDefault();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length === 0) touchActive = false;
+      if (touchY === null) return;
+      const t = e.changedTouches[0];
+      const page = touchPage;
+      const dy = t ? touchY - t.clientY : 0;
+      const dx = t ? touchX - t.clientX : 0;
+      touchY = null;
+      if (page === -2 || Math.abs(dy) < SWIPE_PX || Math.abs(dx) > Math.abs(dy)) return;
+      if (Date.now() - reelLockRef.current < TOUCH_LOCK_MS) return;
+      step(dy > 0 ? 1 : -1);
+    };
+
+    // ---- keyboard ----
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
         return;
       }
-      if (e.key !== 'ArrowDown' && e.key !== 'PageDown' && e.key !== 'ArrowUp' && e.key !== 'PageUp') {
-        return;
-      }
-
-      const { scrolledH } = headerMetricsRef.current;
-      const founderEl = founderSectionRef.current;
-      const founderTop = founderEl ? founderEl.getBoundingClientRect().top - scrolledH : Infinity;
-      const isDown = e.key === 'ArrowDown' || e.key === 'PageDown';
-
-      if (founderTop < -24) return;
-      if (founderTop <= 24 && isDown) return;
-
+      const dir = e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' ? -1 : 0;
+      if (!dir) return;
+      const on = pageOn();
+      const inZone = (on >= 0 && on < FOUNDER) || (on === FOUNDER && dir < 0);
+      if (!inZone) return;
       e.preventDefault();
-      const now = Date.now();
-      if (now < scrollLockUntilRef.current) return;
-      scrollLockUntilRef.current = now + 480;
-      stepReel(isDown ? 1 : -1);
+      if (Date.now() - reelLockRef.current < WHEEL_LOCK_MS) return;
+      step(dir);
     };
 
+    // ---- remember the current page; after a resize or rotation, stay on it ----
+    let scrollIdleTimer = 0;
+    const onScroll = () => {
+      window.clearTimeout(scrollIdleTimer);
+      scrollIdleTimer = window.setTimeout(() => {
+        const pages = getPages();
+        const y = window.scrollY;
+        if (y > pages[pages.length - 1] + 2) {
+          currentPageRef.current = -1; // below the pages, in the founder section or the footer
+          return;
+        }
+        const idx = pages.reduce((best, p, i) => (Math.abs(p - y) < Math.abs(pages[best] - y) ? i : best), 0);
+        currentPageRef.current = idx;
+        // Backstop: if ordinary scrolling left the page resting between two films — and no
+        // finger is down and no move is running — land it on the nearest one.
+        if (!animatingRef.current && !touchActive && Math.abs(y - pages[idx]) > 2) {
+          document.documentElement.style.scrollSnapType = REELS_SNAP;
+          window.scrollTo({ top: pages[idx], behavior: 'auto' });
+        }
+      }, 150);
+    };
+    let realignRaf = 0;
+    const onResize = () => {
+      cancelAnimationFrame(realignRaf);
+      // runs after the header has been re-measured (that rAF was queued first)
+      realignRaf = requestAnimationFrame(() => {
+        const idx = currentPageRef.current;
+        if (idx < 0) return;
+        const pages = getPages();
+        const top = pages[Math.min(idx, pages.length - 1)];
+        if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: 'auto' });
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.clearTimeout(scrollIdleTimer);
+      cancelAnimationFrame(realignRaf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeSubPage, scrollElementToViewportFit]);
+  }, [isReels, getPages, goTo]);
 
   useEffect(() => {
     if (!activeSectionId) {
@@ -536,8 +908,11 @@ export const AboutPage: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeSectionId]);
 
+  // The film on screen is the active one; a film scrolled away stops, so it can't end and pull
+  // the page back. The strip behind the header doesn't count as on screen (otherwise the last
+  // film kept playing, hidden, while the founder section was showing).
   useEffect(() => {
-    if (activeSubPage) return;
+    if (!isReels) return;
     const nodes = filmRefs.current.filter(Boolean) as HTMLElement[];
     if (!nodes.length) return;
 
@@ -547,103 +922,58 @@ export const AboutPage: React.FC = () => {
           const idx = Number(entry.target.getAttribute('data-film'));
           if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
             setActiveFilm(idx);
-          } else if (!entry.isIntersecting) {
-            // Scrolled completely away: stop it so it can't end and pull the page back
+          } else if (!entry.isIntersecting || entry.intersectionRatio < 0.05) {
             setActiveFilm((current) => (current === idx ? -1 : current));
           }
         });
       },
-      { threshold: [0, 0.55] }
+      { threshold: [0, 0.05, 0.55], rootMargin: `-${metricsRef.current.scrolledH}px 0px 0px 0px` }
     );
     nodes.forEach((n) => io.observe(n));
     return () => io.disconnect();
-  }, [activeSubPage]);
+  }, [isReels]);
 
-  // Pause active video when browser tab is hidden and resume when visible again
+  // Pause the active film while the tab is hidden and resume it when visible again.
+  // Reads state through refs, so the listener is added once rather than on every pause/play.
   useEffect(() => {
-    if (activeSubPage) return;
+    if (!isReels) return;
     const onVisibilityChange = () => {
       const idx = activeFilmRef.current;
       const video = idx >= 0 ? videoRefs.current[idx] : null;
       if (!video) return;
       if (document.hidden) {
         video.pause();
-      } else if (!pausedFilms[FILMS[idx].id] && !video.ended) {
+      } else if (!pausedFilmsRef.current[FILMS[idx].id]) {
         video.play().catch(() => {});
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
-  }, [activeSubPage, pausedFilms]);
+  }, [isReels]);
 
-  // Only the film on screen plays; arriving on a film starts it from the beginning
+  // As in the prototype: only the film on screen plays (muted, looping), and coming back to a
+  // film carries on where it was. A film scrolled away pauses.
   useEffect(() => {
-    if (activeSubPage) {
-      lastPlayedRef.current = -1;
-      return;
-    }
+    if (!isReels) return;
     videoRefs.current.forEach((video, idx) => {
       if (!video) return;
-      if (idx !== activeFilm) {
-        video.pause();
-        return;
-      }
-      if (lastPlayedRef.current !== idx) {
-        lastPlayedRef.current = idx;
-        video.currentTime = 0;
-      }
-      if (document.hidden || pausedFilms[FILMS[idx].id] || video.ended) {
+      if (idx !== activeFilm || document.hidden || pausedFilms[FILMS[idx].id]) {
         video.pause();
       } else {
         video.play().catch(() => {});
       }
     });
-  }, [activeFilm, activeSubPage, pausedFilms]);
+  }, [activeFilm, isReels, pausedFilms]);
 
   const togglePause = useCallback((idx: number) => {
     const { id } = FILMS[idx];
-    const video = videoRefs.current[idx];
-    if (video?.ended) {
-      video.currentTime = 0;
-      setEndedFilms((prev) => (prev[id] ? { ...prev, [id]: false } : prev));
-      setPausedFilms((prev) => (prev[id] ? { ...prev, [id]: false } : prev));
-      video.play().catch(() => {});
-      return;
-    }
     setPausedFilms((prev) => ({ ...prev, [id]: !prev[id] }));
   }, []);
 
-  const jumpToFilm = useCallback(
-    (idx: number) => {
-      const el = filmRefs.current[idx];
-      if (!el) return;
-      setActiveFilm(idx);
-      scrollElementToViewportFit(el, idx, 'smooth');
-    },
-    [scrollElementToViewportFit]
-  );
+  const jumpToFilm = goTo;
 
-  const scrollToNextSection = useCallback(
-    (idx: number) => {
-      if (idx < FILMS.length - 1) {
-        jumpToFilm(idx + 1);
-      } else {
-        scrollElementToViewportFit(founderSectionRef.current, undefined, 'smooth');
-      }
-    },
-    [jumpToFilm, scrollElementToViewportFit]
-  );
-
-  const handleFilmEnded = useCallback(
-    (idx: number) => {
-      const filmId = FILMS[idx].id;
-      setEndedFilms((prev) => (prev[filmId] ? prev : { ...prev, [filmId]: true }));
-      if (idx === activeFilmRef.current && idx < FILMS.length - 1) {
-        jumpToFilm(idx + 1);
-      }
-    },
-    [jumpToFilm]
-  );
+  /* next film; after the last one, the founder section */
+  const scrollToNextSection = useCallback((idx: number) => goTo(idx + 1), [goTo]);
 
   const openSubPage = (id: string) => {
     setSearchParams({ section: id });
@@ -653,10 +983,22 @@ export const AboutPage: React.FC = () => {
     setSearchParams({});
   };
 
+  const { topH: initialTopH, scrolledH: initialScrolledH, firstTop, pad } = metricsRef.current;
+  const rootStyle = {
+    '--reels-top-h': `${initialTopH}px`,
+    '--reels-scrolled-h': `${initialScrolledH}px`,
+    '--reels-first-top': `${firstTop}px`,
+    '--reels-pad': `${pad}px`,
+    '--reels-comp': '0px',
+    paddingTop: 'var(--reels-pad)',
+  } as React.CSSProperties;
+
   // ================= 5W2H SUB-PAGE VIEW =================
   if (activeSubPage) {
     return (
       <div
+        ref={pageRootRef}
+        style={rootStyle}
         className={`${DETAIL} w-full bg-[#FAF8F5] text-[#0b0b0b]`}
       >
         {/* Header + Picture (.sh) */}
@@ -844,218 +1186,39 @@ export const AboutPage: React.FC = () => {
   }
 
   // ================= MAIN ABOUT US VIEW (3 FULL-FRAME VIDEO SECTIONS + FOUNDER/5W2H) =================
-  const initialTopH = headerMetricsRef.current.topH;
-  const initialScrolledH = headerMetricsRef.current.scrolledH;
-
   return (
     <div
       ref={pageRootRef}
-      style={
-        {
-          '--reels-top-h': `${initialTopH}px`,
-          '--reels-scrolled-h': `${initialScrolledH}px`,
-          '--reels-delta-h': `${Math.max(0, initialTopH - initialScrolledH)}px`,
-        } as React.CSSProperties
-      }
+      style={rootStyle}
       className={`${DETAIL} w-full overflow-x-clip bg-[#FAF8F5] text-[#0b0b0b]`}
     >
       {/* 1. THREE FULL-FRAME VIDEO SECTIONS (.film), Instagram Reels-style snap scrolling */}
       <div className="overscroll-x-none touch-pan-y">
-        {FILMS.map((film, idx) => {
-          const isFirst = idx === 0;
-          const isPaused = !!pausedFilms[film.id] || !!endedFilms[film.id];
-          const nextLabel =
-            idx < FILMS.length - 1 ? `Next: ${FILMS[idx + 1].short}` : 'About Us';
-          const videoPreload =
-            idx === activeFilm ? 'auto' : idx === activeFilm + 1 || isFirst ? 'metadata' : 'none';
-
-          return (
-            <section
-              key={film.id}
-              id={`film-${idx}`}
-              data-film={idx}
-              ref={(el) => {
-                filmRefs.current[idx] = el;
-              }}
-              style={{
-                backgroundColor: film.bg,
-                height: isFirst
-                  ? 'calc(100dvh - var(--reels-top-h))'
-                  : 'calc(100dvh - var(--reels-scrolled-h))',
-                minHeight: isFirst
-                  ? 'calc(100dvh - var(--reels-top-h))'
-                  : 'calc(100dvh - var(--reels-scrolled-h))',
-                scrollMarginTop: isFirst ? 'var(--reels-delta-h)' : '0px',
-                scrollSnapAlign: 'start',
-                scrollSnapStop: 'always',
-              }}
-              className={`relative w-full overflow-hidden ${film.light ? 'text-[#0b0b0b]' : 'text-white'}`}
-            >
-              <video
-                ref={(el) => {
-                  videoRefs.current[idx] = el;
-                }}
-                src={film.video}
-                aria-label={film.title}
-                autoPlay={isFirst}
-                muted
-                playsInline
-                disablePictureInPicture
-                preload={videoPreload}
-                onPlay={() =>
-                  setEndedFilms((prev) => (prev[film.id] ? { ...prev, [film.id]: false } : prev))
-                }
-                onEnded={() => handleFilmEnded(idx)}
-                className="absolute inset-0 h-full w-full object-cover object-center"
-              />
-
-              {/* Scrim overlay (not needed on bright footage) */}
-              {!film.light && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      'linear-gradient(rgba(0,0,0,0.36), rgba(0,0,0,0.10) 38%, rgba(0,0,0,0.10) 62%, rgba(0,0,0,0.42))',
-                  }}
-                />
-              )}
-
-              {/* Overlay UI (.fui) */}
-              <div className="absolute inset-0 z-10">
-                {/* Top-left brand logo + kicker (.fk) */}
-                <div className="absolute left-4 top-5 flex items-center gap-3.5 sm:left-8 sm:top-6 sm:gap-4">
-                  <img
-                    src="/images/home/hydra-wordmark.png"
-                    alt="Hydra 24n Professional Beauty"
-                    draggable={false}
-                    className={`h-8 w-auto select-none object-contain sm:h-11 ${
-                      film.light ? 'brightness-0' : 'drop-shadow-[0_1px_10px_rgba(0,0,0,0.28)]'
-                    }`}
-                  />
-                  <span className="hidden text-[11px] font-medium uppercase leading-[1.25] tracking-[0.06em] sm:inline">
-                    Our journey
-                    <br />
-                    toward radiance
-                  </span>
-                </div>
-
-                {/* Top-right chapter list (.fl) */}
-                <ul className="absolute right-4 top-5 m-0 list-none p-0 text-[11px] font-medium uppercase leading-[1.6] tracking-[0.06em] sm:right-8 sm:top-6 sm:text-[12px]">
-                  {FILMS.map((x, j) => (
-                    <li key={x.id}>
-                      <button
-                        type="button"
-                        onClick={() => jumpToFilm(j)}
-                        className={`flex items-center gap-2 uppercase transition-opacity sm:gap-2.5 ${
-                          j === idx ? 'opacity-100' : 'opacity-55 hover:opacity-90'
-                        }`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`h-[5px] w-[5px] bg-current ${
-                            j === idx ? 'opacity-100' : 'opacity-0'
-                          }`}
-                        />
-                        {x.short}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Middle-left Roman numeral (.fn) */}
-                <span
-                  className={`${HEAD} absolute left-3.5 top-1/2 -translate-y-1/2 text-[15px] sm:left-8 sm:text-[20px]`}
-                >
-                  {film.roman}
-                </span>
-
-                {/* Center Title (.ftl) */}
-                <h2
-                  className={`${HEAD} absolute left-1/2 top-1/2 m-0 w-[min(64vw,260px)] -translate-x-1/2 -translate-y-1/2 text-center text-[14px] font-normal uppercase leading-[1.3] tracking-[0.03em] [text-wrap:balance] sm:w-[min(82vw,900px)] sm:text-[clamp(22px,2.4vw,34px)] sm:leading-[1.15] sm:tracking-[0.02em] ${
-                    film.light ? '' : '[text-shadow:0_1px_18px_rgba(0,0,0,0.28)]'
-                  }`}
-                >
-                  {film.title}
-                </h2>
-
-                {/* Middle-right Play / Pause (.fpp) */}
-                <button
-                  type="button"
-                  onClick={() => togglePause(idx)}
-                  aria-label={isPaused ? 'Play film' : 'Pause film'}
-                  className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-current bg-transparent transition-colors hover:bg-current/15 sm:right-7 sm:h-11 sm:w-11"
-                >
-                  {isPaused ? (
-                    <svg viewBox="0 0 12 12" className="h-3 w-3 fill-current">
-                      <path d="M3 1.5l7 4.5-7 4.5z" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 12 12" className="h-3 w-3 fill-current">
-                      <rect x="2" y="1.5" width="2.6" height="9" />
-                      <rect x="7.4" y="1.5" width="2.6" height="9" />
-                    </svg>
-                  )}
-                </button>
-
-                {/* attached smooth scroll-down arrow */}
-                <div className="absolute bottom-[max(20px,env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 flex-col items-center">
-                  <button
-                    type="button"
-                    onClick={() => scrollToNextSection(idx)}
-                    aria-label={`Scroll down to ${nextLabel}`}
-                    title={`Scroll down to ${nextLabel}`}
-                    className="group flex touch-manipulation cursor-pointer flex-col items-center gap-2 focus:outline-none"
-                  >
-               
-                    <span
-                      className={`inline-flex items-center justify-center rounded-full border p-[5px] transition-all duration-300 ${
-                        film.light
-                          ? 'border-[#0b0b0b]/20 group-hover:border-[#0b0b0b]/45'
-                          : 'border-white/30 group-hover:border-white/55'
-                      }`}
-                    >
-                      <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] backdrop-blur-sm transition-all duration-300 group-hover:scale-[1.03] ${
-                          film.light
-                            ? 'border-[#0b0b0b]/85 bg-[#0b0b0b]/10 text-[#0b0b0b] group-hover:bg-[#0b0b0b]/15'
-                            : 'border-white/90 bg-white/15 text-white group-hover:bg-white/25'
-                        }`}
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.75"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-y-0.5"
-                          aria-hidden="true"
-                        >
-                          <path d="M12 6v12" />
-                          <path d="m7.5 13.5 4.5 4.5 4.5-4.5" />
-                        </svg>
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              </div>
-            </section>
-          );
-        })}
+        <style>{REELS_KEYFRAMES}</style>
+        {FILMS.map((film, idx) => (
+          <React.Fragment key={film.id}>
+          <FilmSection
+            film={film}
+            idx={idx}
+            isOn={idx === activeFilm}
+            isPaused={!!pausedFilms[film.id]}
+            /* the film on screen loads fully; the next one (and the first) only its metadata */
+            preload={idx === activeFilm ? 'auto' : idx === activeFilm + 1 || idx === 0 ? 'metadata' : 'none'}
+            setSectionRef={setSectionRef}
+            setVideoRef={setVideoRef}
+            onJump={jumpToFilm}
+            onNext={scrollToNextSection}
+            onToggle={togglePause}
+          />
+          {idx === 0 && <span aria-hidden="true" className="-mt-px block h-px" style={FIRST_FILM_SNAP} />}
+          </React.Fragment>
+        ))}
       </div>
 
       {/* 2. FOUNDER PICTURE (LEFT) + 5W2H ABOUT LINKS & BLOG TEASER (RIGHT) (.fs) */}
       <section
         ref={founderSectionRef}
-        style={
-          {
-            '--founder-nav-height': 'var(--reels-scrolled-h)',
-            scrollMarginTop: '0px',
-            scrollSnapAlign: 'start',
-            scrollSnapStop: 'always',
-          } as React.CSSProperties
-        }
+        style={FOUNDER_STYLE}
         className={`${WRAP} grid grid-cols-1 items-stretch gap-[clamp(32px,7vw,140px)] pb-16 pt-20 md:h-[calc(100dvh-var(--founder-nav-height))] md:grid-cols-2 md:py-[clamp(16px,2.5vh,32px)]`}
       >
         <div className="md:flex md:h-full md:min-h-0 md:flex-col">

@@ -8,6 +8,7 @@ import { checkAuth } from './store/authSlice';
 
 import { RootLayout } from './layouts/RootLayout';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { HydraLoader } from './components/common/HydraLoader';
 const AdminLayout = lazy(() => import('./layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })));
 
 // Policy Pages
@@ -64,11 +65,7 @@ const NotFound: React.FC = () => (
   </div>
 );
 
-const PageLoader: React.FC = () => (
-  <div className="min-h-[60vh] flex items-center justify-center">
-    <div className="w-10 h-10 border-4 border-hydra-dark border-t-transparent rounded-full animate-spin" />
-  </div>
-);
+const PageLoader: React.FC = () => <HydraLoader label="Loading page" />;
 
 const App: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
