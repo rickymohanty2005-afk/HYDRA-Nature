@@ -1,5 +1,10 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import {
+  cancelSmoothScroll,
+  scrollToInstant,
+  smoothScrollTo,
+} from '../utils/smoothScroll';
 
 const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
 const DETAIL = "font-['Inter',system-ui,-apple-system,'Segoe_UI',sans-serif]";
@@ -68,47 +73,42 @@ const ABOUT_PAGES: AboutSubPage[] = [
     id: 'brand',
     shortTitle: 'Brand',
     title: 'About Brand',
-    lead: 'Hydra 24n Professional Beauty is fusion skincare made for Indian climate, weather and lifestyle.',
+    lead: 'Korean innovation. Japanese purity. Ayurvedic wisdom. Professional results that last.',
     img: '/images/herosection/launching-dekstop.webp',
     fit: 'cover',
     gallery: [
-      
+
     ],
     rows: [
       {
         k: 'What',
-        h: 'A professional skincare brand',
-        p: 'Hydra 24n Professional Beauty is the first brand of Zulynz Beauty Global Pvt Ltd: daily home-care products and salon facials built around hydration and radiance.',
+        h: 'Professional salon skincare, treatments and products',
+        p: 'Hydra 24n Professional Beauty offers salon-grade skincare treatments and products built around hydration and radiance. Selected products are exclusive to professional salons, complemented by home care essentials.',
       },
       {
         k: 'Why',
         h: 'Radiance, made for Indian skin',
-        p: 'Indian skin lives with heat, humidity and pollution. Hydra 24n brings a Korean formula approach to Indian skin, at a price that stays fair.',
+        p: 'Indian skin faces heat, humidity and pollution every day. Hydra 24n delivers hydration-first, professionally guided skincare that is effective, accessible and designed for Indian skin.',
       },
       {
         k: 'Who',
-        h: 'Made by beauty professionals',
-        p: 'Created by a team of experienced professional-beauty people with 23+ years in beauty and wellness, for every skin type, at home and in the salon.',
+        h: 'Made by beauty professionals, for beauty professionals',
+        p: 'Created by a woman-led team with decades of experience in professional beauty. We partner with salons, therapists and skincare professionals, and serve clients of every skin type, both in the salon and at home.',
       },
       {
         k: 'Where',
-        h: 'Online and in salons',
-        p: 'Born in Bhubaneswar, Odisha. Sold on hydra24n.com and through partner salons across India.',
+        h: 'Salons and online',
+        p: 'Born in Bhubaneswar, Odisha. Professional-exclusive treatments and products are available through partner salons; home care products are available at hydra24n.com and through partner salons.',
       },
       {
         k: 'When',
-        h: 'Launched in 2026',
-        p: 'Hydra 24n launched in Bhubaneswar in November 2026.',
+        h: 'Launched in November 2026',
+        p: 'Hydra 24n launched in Bhubaneswar in November 2026, building on over two decades of industry experience.',
       },
       {
         k: 'How',
-        h: 'Two ranges, one ritual',
-        p: 'Ultra Radiance for daily home care. Brightening for salon facials, including a six-step facial kit.',
-      },
-      {
-        k: 'How much',
-        h: 'Professional care, fair price',
-        p: 'Thoughtfully formulated skincare accessible for daily routines and professional salon treatments alike.',
+        h: 'Treatment, training and home care',
+        p: 'We equip professionals through training workshops, seminars and in-house activities, so every treatment is delivered to a consistent standard. Formulations blend nature-derived botanicals, from Ayurvedic ashwagandha to Japanese matcha, with well-known skincare actives. Salon treatments are then extended with a recommended home care routine, such as Ultra Radiance for hydration and Matcha Face Toner for daily urban skin care.',
       },
     ],
   },
@@ -116,19 +116,19 @@ const ABOUT_PAGES: AboutSubPage[] = [
     id: 'founder',
     shortTitle: 'Founder',
     title: 'About Founder',
-    lead: 'Anussuya Jati founded Zulynz Beauty Global Pvt Ltd and its first brand, Hydra 24n.',
+    lead: 'Anussuya Jati founded and leads Hydra 24n Professional Beauty, a fusion skincare brand inspired by Korean, Japanese and Ayurvedic ingredients.',
     img: '/images/home/Woman.webp',
     fit: 'cover',
     rows: [
       {
         k: 'What',
-        h: 'Founder, Zulynz Beauty Global',
-        p: 'Anussuya Jati leads Zulynz Beauty Global Pvt Ltd, the company behind Hydra 24n Professional Beauty.',
+        h: 'Founder, Hydra 24n',
+        p: 'Anussuya Jati founded and leads Hydra 24n Professional Beauty, a fusion skincare brand inspired by Korean, Japanese and Ayurvedic ingredients.',
       },
       {
         k: 'Why',
-        h: 'Confidence in every drop',
-        p: 'We don’t just manufacture products, we create confidence and serve solutions through innovation, care, quality, and excellence in every drop.',
+        h: 'Why she started Hydra 24n',
+        p: 'After 23 years in beauty and wellness, she set out to create skincare that blends nature-derived ingredients with modern science, so every customer feels confident in their skin.',
       },
       {
         k: 'Who',
@@ -138,17 +138,17 @@ const ABOUT_PAGES: AboutSubPage[] = [
       {
         k: 'Where',
         h: 'Rooted in Odisha',
-        p: 'Building the brand from Bhubaneswar, Odisha, serving customers and salons nationwide.',
+        p: 'Built from Bhubaneswar, Odisha, with pride in our Odia heritage.',
       },
       {
         k: 'When',
-        h: 'Since 2024',
-        p: 'Zulynz Beauty Global was incorporated in 2024. Hydra 24n launched in 2026.',
+        h: 'Founded in 2026',
+        p: 'Anussuya Jati founded Hydra 24n in 2026, drawing on over two decades of industry experience.',
       },
       {
         k: 'How',
-        h: 'Science-led, salon-tested',
-        p: 'Combining 23+ years of beauty and wellness experience with ISO-certified, FDA-approved modern formulations.',
+        h: 'How she leads',
+        p: 'She leads with care, quality and trust, uniting Korean innovation, Japanese purity and Ayurvedic wisdom in every formulation.',
       },
     ],
   },
@@ -256,10 +256,8 @@ const initialMetrics = (): HeaderMetrics => {
   return { topH, scrolledH, firstTop: topH, pad: 0, shift: topH - scrolledH, border: 1 };
 };
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const scrollBehavior = (): ScrollBehavior => (prefersReducedMotion() ? 'auto' : 'smooth');
 const REELS_SNAP = 'y proximity'; // as in the prototype
+const REELS_SCROLL_MS = 640; // deterministic smooth glide duration per film
 
 /* Static parts of the film section styles (kept out of render). Film heights use svh, as in the
    prototype: the height stays the same while the phone's address bar shows or hides. */
@@ -492,7 +490,6 @@ export const AboutPage: React.FC = () => {
   const pausedFilmsRef = useRef(pausedFilms);
   const isReelsRef = useRef(isReels);
   const metricsRef = useRef<HeaderMetrics>(initialMetrics());
-  const settleRafRef = useRef(0);
   const animatingRef = useRef(false); // a goTo() animation is in progress (suppresses the idle snap backstop)
   const currentPageRef = useRef(0); // page the reader is on (-1: below the pages, in long content)
   const reelLockRef = useRef(0); // time of the last reels move (wheel, swipe, button or key)
@@ -614,7 +611,8 @@ export const AboutPage: React.FC = () => {
     html.style.overflowAnchor = 'none';
 
     return () => {
-      cancelAnimationFrame(settleRafRef.current);
+      cancelSmoothScroll();
+      animatingRef.current = false;
       html.style.scrollSnapType = prev.snap;
       html.style.scrollPaddingTop = prev.padding;
       html.style.overflowAnchor = prev.anchor;
@@ -685,7 +683,6 @@ export const AboutPage: React.FC = () => {
       if (target < FILMS.length) setActiveFilm(target); // start the next film right away
 
       const html = document.documentElement;
-      cancelAnimationFrame(settleRafRef.current);
       if (Math.abs(window.scrollY - top) < 1) {
         animatingRef.current = false;
         html.style.scrollSnapType = REELS_SNAP;
@@ -693,30 +690,16 @@ export const AboutPage: React.FC = () => {
       }
       animatingRef.current = true;
       html.style.scrollSnapType = 'none';
-      window.scrollTo({ top, behavior: scrollBehavior() });
-
-      let lastY = window.scrollY;
-      let stillFrames = 0;
-      const settle = () => {
-        const y = window.scrollY;
-        stillFrames = Math.abs(y - lastY) < 0.5 ? stillFrames + 1 : 0;
-        lastY = y;
-        if (Math.abs(y - top) < 1) {
+      smoothScrollTo(top, {
+        duration: REELS_SCROLL_MS,
+        onComplete: () => {
           animatingRef.current = false;
           html.style.scrollSnapType = REELS_SNAP;
-          return;
-        }
-        if (stillFrames >= 6) {
-          // The smooth scroll stalled short of the target: land exactly on it rather than
-          // resting half-way between two films.
-          window.scrollTo({ top, behavior: 'auto' });
+        },
+        onCancel: () => {
           animatingRef.current = false;
-          html.style.scrollSnapType = REELS_SNAP;
-          return;
-        }
-        settleRafRef.current = requestAnimationFrame(settle);
-      };
-      settleRafRef.current = requestAnimationFrame(settle);
+        },
+      });
     },
     [getPages]
   );
@@ -773,14 +756,22 @@ export const AboutPage: React.FC = () => {
     // ---- wheel / trackpad ----
     let lastWheel = 0;
     let used = false; // this gesture has already moved a film
+    let gestureStartedBelowFounder = false;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
       const now = Date.now();
-      if (now - lastWheel > WHEEL_GAP_MS) used = false;
+      const pages = getPages();
+      const founderTop = pages[FOUNDER] ?? 0;
+      if (now - lastWheel > WHEEL_GAP_MS) {
+        used = false;
+        gestureStartedBelowFounder = window.scrollY > founderTop + REEL_ZONE;
+      }
       lastWheel = now;
+      if (gestureStartedBelowFounder) return;
+
       const on = pageOn();
       const inZone = (on >= 0 && on < FOUNDER) || (on === FOUNDER && e.deltaY < 0);
-      const locked = now - reelLockRef.current < WHEEL_LOCK_MS;
+      const locked = animatingRef.current || now - reelLockRef.current < WHEEL_LOCK_MS;
       if (locked || used) {
         if (inZone || locked) e.preventDefault();
         return;
@@ -859,12 +850,22 @@ export const AboutPage: React.FC = () => {
         const idx = pages.reduce((best, p, i) => (Math.abs(p - y) < Math.abs(pages[best] - y) ? i : best), 0);
         currentPageRef.current = idx;
         // Backstop: if ordinary scrolling left the page resting between two films — and no
-        // finger is down and no move is running — land it on the nearest one.
+        // finger is down and no move is running — glide smoothly onto the nearest one.
         if (!animatingRef.current && !touchActive && Math.abs(y - pages[idx]) > 2) {
-          document.documentElement.style.scrollSnapType = REELS_SNAP;
-          window.scrollTo({ top: pages[idx], behavior: 'auto' });
+          animatingRef.current = true;
+          document.documentElement.style.scrollSnapType = 'none';
+          smoothScrollTo(pages[idx], {
+            duration: 360,
+            onComplete: () => {
+              animatingRef.current = false;
+              document.documentElement.style.scrollSnapType = REELS_SNAP;
+            },
+            onCancel: () => {
+              animatingRef.current = false;
+            },
+          });
         }
-      }, 150);
+      }, 160);
     };
     let realignRaf = 0;
     const onResize = () => {
@@ -875,7 +876,7 @@ export const AboutPage: React.FC = () => {
         if (idx < 0) return;
         const pages = getPages();
         const top = pages[Math.min(idx, pages.length - 1)];
-        if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: 'auto' });
+        if (Math.abs(window.scrollY - top) > 1) scrollToInstant(top);
       });
     };
 
@@ -905,7 +906,8 @@ export const AboutPage: React.FC = () => {
     if (!activeSectionId) {
       setActiveFilm(0);
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    cancelSmoothScroll();
+    scrollToInstant(0);
   }, [activeSectionId]);
 
   // The film on screen is the active one; a film scrolled away stops, so it can't end and pull

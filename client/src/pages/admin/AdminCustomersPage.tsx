@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { adminService, AdminCustomer } from '../../services/adminService';
-import { HydraLoader } from '../../components/common/HydraLoader';
+import { HydraHaloLoader } from '../../components/common/HydraHaloLoader';
 
 const AdminCustomersPage: React.FC = () => {
   const [customers, setCustomers] = useState<AdminCustomer[]>([]);
@@ -59,7 +59,7 @@ const AdminCustomersPage: React.FC = () => {
       {/* Table */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         {loading ? (
-          <HydraLoader label="Loading customers" />
+          <HydraHaloLoader label="Loading customers" />
         ) : error ? (
           <div className="flex items-center justify-center h-64 text-red-600">
             <p>{error}</p>

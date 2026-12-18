@@ -179,6 +179,13 @@ function startWater(cv: HTMLCanvasElement) {
       gl.uniform2f(uRes, cv.width, cv.height);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
+    dispose() {
+      if (gl.isContextLost()) return;
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(pr);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+    },
   };
 }
 
@@ -339,6 +346,8 @@ export const HydraLoader: React.FC<HydraLoaderProps> = ({
       cancelAnimationFrame(raf);
       if (ro) ro.disconnect();
       else window.removeEventListener('resize', resize);
+      water?.dispose();
+      wcv.classList.remove('hl-on');
     };
   }, [playOnce]);
 
@@ -361,6 +370,9 @@ export const HydraLoader: React.FC<HydraLoaderProps> = ({
 
 /* ============================ OPENING INTRO ============================ */
 
+/* Shared sessionStorage key so App.tsx and HydraIntro stay in sync */
+export const HYDRA_INTRO_SEEN_KEY = 'hydra-intro-seen';
+
 /* Crossfade timing: the intro starts fading at the peak of the wave's glow,
    the site fades in 0.15 s later and rises 14 px into place. */
 const INTRO_EXIT_AT = 6.25; // seconds after the site opens (= BUILD_END + half the glow)
@@ -368,7 +380,7 @@ const INTRO_FADE_MS = 1100; // how long the intro takes to fade out
 const INTRO_SITE_MS = 1250; // how long the site takes to fade in and settle
 
 const INTRO_STYLE = `
-.hl-intro{position:fixed;inset:0;z-index:60;cursor:pointer;
+.hl-intro{position:fixed;inset:0;z-index:100;cursor:pointer;
   transition:opacity ${INTRO_FADE_MS}ms cubic-bezier(.4,0,.2,1);}
 .hl-intro .hl-lines{transition:transform 1.2s cubic-bezier(.22,.61,.36,1);}
 .hl-intro .hl-tag{transition:opacity .6s ease;}
@@ -396,7 +408,7 @@ interface HydraIntroProps {
 export const HydraIntro: React.FC<HydraIntroProps> = ({ children, oncePerSession = false }) => {
   const [phase, setPhase] = useState<'intro' | 'exit' | 'done'>(() => {
     try {
-      if (oncePerSession && sessionStorage.getItem('hydra-intro-seen')) return 'done';
+      if (oncePerSession && sessionStorage.getItem(HYDRA_INTRO_SEEN_KEY) === '1') return 'done';
     } catch {
       /* storage blocked: just play the intro */
     }
@@ -415,7 +427,7 @@ export const HydraIntro: React.FC<HydraIntroProps> = ({ children, oncePerSession
   useEffect(() => {
     if (phase !== 'exit') return;
     try {
-      sessionStorage.setItem('hydra-intro-seen', '1');
+      sessionStorage.setItem(HYDRA_INTRO_SEEN_KEY, '1');
     } catch {
       /* ignore */
     }
@@ -423,15 +435,26 @@ export const HydraIntro: React.FC<HydraIntroProps> = ({ children, oncePerSession
     return () => window.clearTimeout(t);
   }, [phase]);
 
-  /* no page scrolling under the intro */
+  /* no page scrolling under the intro (single lock across intro + exit, no 1-frame flicker) */
+  const isLocked = phase !== 'done';
   useEffect(() => {
-    if (phase === 'done') return;
+    if (!isLocked) return;
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = 'hidden';
     return () => {
       html.style.overflow = before;
     };
+  }, [isLocked]);
+
+  /* allow Escape key to skip alongside tap/click */
+  useEffect(() => {
+    if (phase !== 'intro') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPhase('exit');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [phase]);
 
   const skip = () => setPhase((p) => (p === 'intro' ? 'exit' : p));
@@ -440,7 +463,11 @@ export const HydraIntro: React.FC<HydraIntroProps> = ({ children, oncePerSession
     <>
       <div className={phase === 'intro' ? 'hl-site-intro' : phase === 'exit' ? 'hl-site-exit' : undefined}>{children}</div>
       {phase !== 'done' ? (
-        <div className={`hl-intro${phase === 'exit' ? ' hl-intro-out' : ''}`} onClick={skip}>
+        <div
+          className={`hl-intro${phase === 'exit' ? ' hl-intro-out' : ''}`}
+          aria-hidden={phase === 'exit'}
+          onClick={skip}
+        >
           <style>{INTRO_STYLE}</style>
           <HydraLoader fullscreen playOnce />
         </div>

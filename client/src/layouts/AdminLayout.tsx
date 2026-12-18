@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -7,11 +7,8 @@ import {
   Users,
   AlertTriangle,
   MessageSquare,
-  BookOpen,
   Briefcase,
-  Mail,
   Tag,
-  AtSign,
   ArrowLeft,
   LogOut,
   Menu,
@@ -25,12 +22,13 @@ import {
 import { useAppDispatch, useAppSelector } from '../store';
 import { logoutUser } from '../store/authSlice';
 import { useTheme } from '../utils/theme';
+import { RouteFallback } from '../components/common/RouteFallback';
 
 export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const { user, isAuthenticated, loading } = useAppSelector((state) => state.auth);
+  const { user, isAuthenticated, loading, isInitialized } = useAppSelector((state) => state.auth);
   const { isDark, toggle: toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -38,7 +36,7 @@ export const AdminLayout: React.FC = () => {
   const isStaff = user?.role === 'admin' || user?.role === 'sales_manager';
   const isSalesManager = user?.role === 'sales_manager';
 
-  if (!loading && (!isAuthenticated || !isStaff)) {
+  if (isInitialized && !loading && (!isAuthenticated || !isStaff)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5] p-4">
         <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full text-center border border-[#EDE8E1]">
@@ -227,7 +225,9 @@ export const AdminLayout: React.FC = () => {
         </header>
 
         <main className="flex-1 overflow-x-hidden p-4 sm:p-8">
-          <Outlet />
+          <Suspense fallback={<RouteFallback label="Loading page" />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

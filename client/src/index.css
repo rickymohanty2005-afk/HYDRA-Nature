@@ -8,6 +8,12 @@
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
   h1, h2, h3, .font-serif {
     font-family: 'Playfair Display', Georgia, serif;
   }

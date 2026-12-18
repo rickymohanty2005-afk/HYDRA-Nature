@@ -13,7 +13,7 @@ import {
   Percent,
 } from 'lucide-react';
 import { couponService } from '../../services/couponService';
-import { HydraLoader } from '../../components/common/HydraLoader';
+import { HydraHaloLoader } from '../../components/common/HydraHaloLoader';
 
 interface Coupon {
   _id: string;
@@ -407,7 +407,7 @@ const AdminCouponsPage: React.FC = () => {
 
       {/* Coupons Grid */}
       {loading ? (
-        <HydraLoader label="Loading coupons" />
+        <HydraHaloLoader label="Loading coupons" />
       ) : coupons.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-64 bg-white rounded-2xl border border-gray-100 text-hydra-muted text-center p-6">
           <div className="w-12 h-12 rounded-full bg-hydra-cream flex items-center justify-center text-hydra-dark mb-3">

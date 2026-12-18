@@ -1,24 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import { HydraLoader } from './HydraLoader';
+import { HydraHaloLoader } from './HydraHaloLoader';
 
 /**
- * Fallback for route transitions and auth checks.
- *
- * The goal: the Hydra wave animation should appear on the first website open
- * and on slow page loads — but never flash on quick navigation.
+ * Fallback for route transitions (NavLink navigation) and auth checks.
  *
  *  - Fast / cached navigation: the lazy chunk resolves within `delay` ms, so
  *    nothing is ever shown — the switch feels instant, with no loader.
- *  - Slow network: once `delay` passes and the page is still loading, the full
- *    Hydra wave loading animation is shown, just like the first-open splash.
+ *  - Slow network: once `delay` passes and the page is still loading, the
+ *    lightweight HydraHaloLoader ("Aqua halo") animation is shown.
  */
 interface RouteFallbackProps {
   /** ms to wait before showing the animation; fast loads finish first and show nothing */
   delay?: number;
   label?: string;
+  /** use full-screen overlay (e.g. outside a layout shell); defaults to in-page */
+  fullscreen?: boolean;
 }
 
-export const RouteFallback: React.FC<RouteFallbackProps> = ({ delay = 400, label = 'Loading' }) => {
+export const RouteFallback: React.FC<RouteFallbackProps> = ({
+  delay = 400,
+  label = 'Loading',
+  fullscreen = false,
+}) => {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -28,7 +31,12 @@ export const RouteFallback: React.FC<RouteFallbackProps> = ({ delay = 400, label
 
   if (!show) return null;
 
-  return <HydraLoader fullscreen label={label} />;
+  return (
+    <div style={{ animation: 'rfFadeIn 220ms ease-out both' }}>
+      <style>{'@keyframes rfFadeIn{from{opacity:0}to{opacity:1}}'}</style>
+      <HydraHaloLoader fullscreen={fullscreen} label={label} />
+    </div>
+  );
 };
 
 export default RouteFallback;

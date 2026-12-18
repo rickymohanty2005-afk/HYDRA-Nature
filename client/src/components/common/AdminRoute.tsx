@@ -9,7 +9,7 @@ const AdminRoute: React.FC = () => {
   const location = useLocation();
 
   if (!isInitialized) {
-    return <RouteFallback label="Loading" />;
+    return <RouteFallback fullscreen label="Loading" />;
   }
 
   if (!user) {

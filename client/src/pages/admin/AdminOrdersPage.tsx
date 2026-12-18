@@ -27,7 +27,7 @@ import {
 import { adminService } from '../../services/adminService';
 import { orderService } from '../../services/orderService';
 import { downloadOrderInvoicePdf } from '../../utils/invoiceGenerator';
-import { HydraLoader } from '../../components/common/HydraLoader';
+import { HydraHaloLoader } from '../../components/common/HydraHaloLoader';
 import { Order } from '../../types';
 
 const STATUS_PIPELINE = ['placed', 'confirmed', 'processing', 'shipped', 'delivered'];
@@ -487,7 +487,7 @@ export const AdminOrdersPage: React.FC = () => {
         {/* Orders Table (Left 7 cols) */}
         <div className="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
           {loading ? (
-            <HydraLoader label="Loading orders" />
+            <HydraHaloLoader label="Loading orders" />
           ) : filteredOrders.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-80 text-gray-400 text-xs">
               <Package className="w-12 h-12 mb-2 opacity-30 text-gray-500" />

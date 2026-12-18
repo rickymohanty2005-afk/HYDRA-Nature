@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { getImageUrl } from '../../utils/imageUrl';
-import { HydraLoader } from '../../components/common/HydraLoader';
+import { HydraHaloLoader } from '../../components/common/HydraHaloLoader';
 
 interface ReviewItem {
   _id: string;
@@ -387,7 +387,7 @@ export const AdminReviewsPage: React.FC = () => {
 
       {/* Main Content Area */}
       {loading ? (
-        <HydraLoader label="Loading customer reviews" />
+        <HydraHaloLoader label="Loading customer reviews" />
       ) : filteredReviews.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-[#EDE8E1] text-center px-4">
           <div className="w-12 h-12 rounded-full bg-[#FAF8F5] flex items-center justify-center text-gray-400 mb-3">

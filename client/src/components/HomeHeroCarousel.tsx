@@ -1,5 +1,11 @@
 ﻿import React, { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  cancelSmoothScroll,
+  prefersReducedMotion,
+  scrollToInstant,
+  smoothScrollTo,
+} from '../utils/smoothScroll';
 
 export const NIGHT_INGREDIENTS = ['Retinol', 'Peptides', 'Ceramide', 'Ylang Ylang Oil'];
 
@@ -98,9 +104,13 @@ const fallbackHeader = (w: number) => {
 /* Hoisted so sections don't get fresh style objects on every render. */
 const FIRST_SECTION_STYLE: React.CSSProperties = { paddingTop: 'var(--hero-top-h)', height: '100dvh' };
 const SECTION_STYLE: React.CSSProperties = { height: 'calc(100dvh - var(--hero-scrolled-h))' };
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HERO_SNAP = 'y proximity';
+const HERO_SCROLL_MS = 640;
+const HERO_ZONE = 36;
+const HERO_WHEEL_GAP_MS = 240;
+const HERO_WHEEL_LOCK_MS = 740;
+const HERO_TOUCH_LOCK_MS = 680;
+const HERO_SWIPE_PX = 40;
 
 /* One shared observer plays a clip only while its banner is mostly on screen. */
 let videoObserver: IntersectionObserver | null = null;
@@ -163,6 +173,9 @@ export const HomeHeroCarousel: React.FC = memo(() => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
   const headerMetricsRef = useRef(fallbackHeader(typeof window !== 'undefined' ? window.innerWidth : 1024));
+  const animatingRef = useRef(false);
+  const currentPageRef = useRef(0);
+  const pagerLockRef = useRef(0);
 
   /*
     Reads the real header height. The header shrinks once the page is scrolled, so we
@@ -215,7 +228,7 @@ export const HomeHeroCarousel: React.FC = memo(() => {
     const prevPadding = html.style.scrollPaddingTop;
 
     measureHeader();
-    html.style.scrollSnapType = 'y mandatory';
+    html.style.scrollSnapType = HERO_SNAP;
 
     const tail: HTMLElement[] = [];
     for (let node: HTMLElement | null = rootRef.current; node && node !== document.body; node = node.parentElement) {
@@ -228,6 +241,8 @@ export const HomeHeroCarousel: React.FC = memo(() => {
     }
 
     return () => {
+      cancelSmoothScroll();
+      animatingRef.current = false;
       html.style.scrollSnapType = prevSnapType;
       html.style.scrollPaddingTop = prevPadding;
       tail.forEach((el) => el.style.removeProperty('scroll-snap-align'));
@@ -280,9 +295,31 @@ export const HomeHeroCarousel: React.FC = memo(() => {
   const goTo = useCallback(
     (idx: number) => {
       const pages = getPages();
-      const top = pages[Math.max(0, Math.min(pages.length - 1, idx))];
+      const target = Math.max(0, Math.min(pages.length - 1, idx));
+      const top = pages[target];
       if (top === undefined) return;
-      window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      currentPageRef.current = target;
+      pagerLockRef.current = Date.now();
+
+      const html = document.documentElement;
+      if (Math.abs(window.scrollY - top) < 1) {
+        animatingRef.current = false;
+        html.style.scrollSnapType = HERO_SNAP;
+        return;
+      }
+
+      animatingRef.current = true;
+      html.style.scrollSnapType = 'none';
+      smoothScrollTo(top, {
+        duration: HERO_SCROLL_MS,
+        onComplete: () => {
+          animatingRef.current = false;
+          html.style.scrollSnapType = HERO_SNAP;
+        },
+        onCancel: () => {
+          animatingRef.current = false;
+        },
+      });
     },
     [getPages],
   );
@@ -291,104 +328,206 @@ export const HomeHeroCarousel: React.FC = memo(() => {
   const scrollToBanner = goTo;
 
   /*
-    One gesture = one banner. CSS snapping alone lets a short swipe spring back and lets a
-    mouse-wheel step or trackpad swipe settle on the same banner, so the direction of each
-    gesture picks the page. Below the banners (long content after them) the page scrolls normally.
+    One gesture = one smooth banner transition. Below the banners (the footer)
+    the page scrolls normally; scrolling back up from the footer smoothly
+    re-enters the banners without yanking mid-gesture.
   */
   useEffect(() => {
-    const nearest = (pages: number[], y: number) =>
-      pages.reduce((best, p, i) => (Math.abs(p - y) < Math.abs(pages[best] - y) ? i : best), 0);
-    /* Inside the banner pages (not deeper in content that follows them)? */
-    const inPager = (pages: number[], y: number) => y <= pages[pages.length - 1] + 2;
+    const FOOTER_IDX = BANNERS.length;
 
-    /* ---- touch: the finger scrolls natively; on release we finish the move ---- */
-    let touchStartY = 0;
-    let touchStartT = 0;
-    let touchStartIdx = -1;
-    let touchStartX = 0;
-    const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length !== 1) {
-        touchStartIdx = -1;
-        return;
-      }
+    const pageOn = () => {
       const pages = getPages();
       const y = window.scrollY;
-      touchStartIdx = inPager(pages, y) ? nearest(pages, y) : -1;
-      touchStartY = e.touches[0].clientY;
-      touchStartX = e.touches[0].clientX;
-      touchStartT = e.timeStamp;
+      let on = -1;
+      pages.forEach((p, i) => {
+        if (Math.abs(y - p) < HERO_ZONE) on = i;
+      });
+      return on;
+    };
+
+    const step = (dir: number) => {
+      const on = pageOn();
+      if (on < 0) return false;
+      if (on < FOOTER_IDX) {
+        if (dir > 0) {
+          goTo(on + 1);
+          return true;
+        }
+        if (on > 0) {
+          goTo(on - 1);
+          return true;
+        }
+        return false;
+      }
+      if (on === FOOTER_IDX && dir < 0) {
+        goTo(FOOTER_IDX - 1);
+        return true;
+      }
+      return false;
+    };
+
+    /* ---- wheel / trackpad: one smooth banner per gesture, inertia swallowed ---- */
+    let lastWheel = 0;
+    let used = false;
+    let gestureStartedBelowFooter = false;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      const now = Date.now();
+      const pages = getPages();
+      const footerTop = pages[pages.length - 1] ?? 0;
+      if (now - lastWheel > HERO_WHEEL_GAP_MS) {
+        used = false;
+        gestureStartedBelowFooter = window.scrollY > footerTop + HERO_ZONE;
+      }
+      lastWheel = now;
+
+      if (gestureStartedBelowFooter) return;
+
+      const on = pageOn();
+      const inZone = (on >= 0 && on < FOOTER_IDX) || (on === FOOTER_IDX && e.deltaY < 0);
+      const locked = animatingRef.current || now - pagerLockRef.current < HERO_WHEEL_LOCK_MS;
+      if (locked || used) {
+        if (inZone || locked) e.preventDefault();
+        return;
+      }
+      if (Math.abs(e.deltaY) < 4) return;
+      if (step(e.deltaY > 0 ? 1 : -1)) {
+        e.preventDefault();
+        used = true;
+      }
+    };
+
+    /* ---- touch: crisp one-swipe = one smooth banner (no bounce against snap) ---- */
+    let touchY: number | null = null;
+    let touchX = 0;
+    let touchPage = -2;
+    let touchActive = false;
+    const onTouchStart = (e: TouchEvent) => {
+      touchActive = true;
+      if (e.touches.length !== 1) {
+        touchY = null;
+        return;
+      }
+      const on = pageOn();
+      touchY = e.touches[0].clientY;
+      touchX = e.touches[0].clientX;
+      touchPage = on >= 0 && on < FOOTER_IDX ? on : on === FOOTER_IDX ? -1 : -2;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchY === null || touchPage === -2 || !e.cancelable) return;
+      const dy = touchY - e.touches[0].clientY;
+      if (touchPage >= 0 || dy < 0) e.preventDefault();
     };
     const onTouchEnd = (e: TouchEvent) => {
-      if (touchStartIdx < 0 || e.touches.length > 0) return;
+      if (e.touches.length === 0) touchActive = false;
+      if (touchY === null) return;
       const t = e.changedTouches[0];
-      const dy = touchStartY - t.clientY; // > 0: swipe up (next)
-      const dx = touchStartX - t.clientX;
-      const startIdx = touchStartIdx;
-      touchStartIdx = -1;
-      if (Math.abs(dx) > Math.abs(dy)) return; // horizontal gesture: not ours
-      const velocity = Math.abs(dy) / Math.max(1, e.timeStamp - touchStartT); // px/ms
-      const pages = getPages();
-      const deliberate = Math.abs(dy) >= 40 || (Math.abs(dy) >= 12 && velocity > 0.35);
-      const target = deliberate ? startIdx + Math.sign(dy) : startIdx;
-      const top = pages[Math.max(0, Math.min(pages.length - 1, target))];
-      if (Math.abs(window.scrollY - top) > 1) {
-        window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-      }
+      const page = touchPage;
+      const dy = t ? touchY - t.clientY : 0;
+      const dx = t ? touchX - t.clientX : 0;
+      touchY = null;
+      if (page === -2 || Math.abs(dy) < HERO_SWIPE_PX || Math.abs(dx) > Math.abs(dy)) return;
+      if (animatingRef.current || Date.now() - pagerLockRef.current < HERO_TOUCH_LOCK_MS) return;
+      step(dy > 0 ? 1 : -1);
     };
 
-    /* ---- wheel / trackpad: one page per gesture, inertia tail swallowed ---- */
-    let acc = 0;
-    let locked = false;
-    let lastWheelT = 0;
-    let unlockTimer = 0;
-    const scheduleUnlock = () => {
-      window.clearTimeout(unlockTimer);
-      // unlock once the wheel has been quiet for a moment (trackpad inertia has stopped)
-      unlockTimer = window.setTimeout(() => {
-        locked = false;
-        acc = 0;
-      }, 180);
-    };
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // pinch zoom / sideways
-      const pages = getPages();
-      const y = window.scrollY;
-      if (!inPager(pages, y)) return;
-      const idx = nearest(pages, y);
-      const dir = Math.sign(e.deltaY);
-      // scrolling down from the last page into long content after the banners: let it through
-      if (dir > 0 && idx === pages.length - 1 && pages[idx] < document.documentElement.scrollHeight - window.innerHeight - 2) {
+    /* ---- keyboard: arrows and Page Up / Down glide smoothly one banner ---- */
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
         return;
       }
+      const dir =
+        e.key === 'ArrowDown' || e.key === 'PageDown'
+          ? 1
+          : e.key === 'ArrowUp' || e.key === 'PageUp'
+            ? -1
+            : 0;
+      if (!dir) return;
+      const on = pageOn();
+      const inZone = (on >= 0 && on < FOOTER_IDX) || (on === FOOTER_IDX && dir < 0);
+      if (!inZone) return;
       e.preventDefault();
-      if (locked) {
-        scheduleUnlock();
-        return;
-      }
-      const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1;
-      if (e.timeStamp - lastWheelT > 200 || Math.sign(acc) !== dir) acc = 0;
-      lastWheelT = e.timeStamp;
-      acc += e.deltaY * unit;
-      if (Math.abs(acc) < 24) return;
-      locked = true;
-      acc = 0;
-      const top = pages[Math.max(0, Math.min(pages.length - 1, idx + dir))];
-      window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-      scheduleUnlock();
+      if (animatingRef.current || Date.now() - pagerLockRef.current < HERO_WHEEL_LOCK_MS) return;
+      step(dir);
     };
 
+    /* ---- smooth idle backstop for manual scrollbar drags + resize realign ---- */
+    let scrollIdleTimer = 0;
+    const onScroll = () => {
+      window.clearTimeout(scrollIdleTimer);
+      scrollIdleTimer = window.setTimeout(() => {
+        const pages = getPages();
+        const y = window.scrollY;
+        const footerTop = pages[pages.length - 1] ?? 0;
+        if (y > footerTop + 2) {
+          currentPageRef.current = -1;
+          return;
+        }
+        const idx = pages.reduce(
+          (best, p, i) => (Math.abs(p - y) < Math.abs(pages[best] - y) ? i : best),
+          0,
+        );
+        currentPageRef.current = idx;
+        if (!animatingRef.current && !touchActive && Math.abs(y - pages[idx]) > 2) {
+          animatingRef.current = true;
+          document.documentElement.style.scrollSnapType = 'none';
+          smoothScrollTo(pages[idx], {
+            duration: 360,
+            onComplete: () => {
+              animatingRef.current = false;
+              document.documentElement.style.scrollSnapType = HERO_SNAP;
+            },
+            onCancel: () => {
+              animatingRef.current = false;
+            },
+          });
+        }
+      }, 160);
+    };
+
+    let realignRaf = 0;
+    const onResize = () => {
+      cancelAnimationFrame(realignRaf);
+      realignRaf = requestAnimationFrame(() => {
+        const idx = currentPageRef.current;
+        if (idx < 0) return;
+        const pages = getPages();
+        const top = pages[Math.min(idx, pages.length - 1)];
+        if (top !== undefined && Math.abs(window.scrollY - top) > 1) {
+          scrollToInstant(top);
+        }
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.clearTimeout(unlockTimer);
+      window.clearTimeout(scrollIdleTimer);
+      cancelAnimationFrame(realignRaf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [getPages]);
+  }, [getPages, goTo]);
 
   const { topH: initialTopH, scrolledH: initialScrolledH } = headerMetricsRef.current;
 

@@ -23,7 +23,7 @@ import {
 import { productService } from '../../services/productService';
 import { Product, KeyActive } from '../../types';
 import { getImageUrl, isVideoUrl } from '../../utils/imageUrl';
-import { HydraLoader } from '../../components/common/HydraLoader';
+import { HydraHaloLoader } from '../../components/common/HydraHaloLoader';
 import {
   getMergedWarehouseCatalog,
   getOfflineStockByProductMap,
@@ -947,7 +947,7 @@ export const AdminProductsPage: React.FC = () => {
               {loading ? (
                 <tr>
                   <td colSpan={7}>
-                    <HydraLoader label="Loading products" />
+                    <HydraHaloLoader label="Loading products" />
                   </td>
                 </tr>
               ) : filteredProducts.length > 0 ? (
