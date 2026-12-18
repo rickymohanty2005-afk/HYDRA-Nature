@@ -71,8 +71,8 @@ const ICONS = {
 
 const socialLinks: { href: string; label: string; icon: keyof typeof ICONS }[] = [
   { href: 'https://www.instagram.com/hydra24n?xtok=ZDB5MHNxZm9pdmEz', label: 'Instagram', icon: 'instagram' },
-  { href: 'https://linkedin.com', label: 'LinkedIn', icon: 'linkedin' }, // PLACEHOLDER: add the Hydra 24n LinkedIn page link
-  { href: 'https://x.com', label: 'X', icon: 'x' }, // PLACEHOLDER: add the Hydra 24n X (Twitter) profile link
+  { href: 'https://www.linkedin.com/company/hydra24n/', label: 'LinkedIn', icon: 'linkedin' }, // PLACEHOLDER: add the Hydra 24n LinkedIn page link
+  { href: 'https://x.com/HYDRA24n', label: 'X', icon: 'x' }, // PLACEHOLDER: add the Hydra 24n X (Twitter) profile link
   { href: 'https://wa.me/918117969889', label: 'WhatsApp', icon: 'whatsapp' },
 ];
 

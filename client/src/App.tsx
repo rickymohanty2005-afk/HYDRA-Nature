@@ -9,6 +9,7 @@ import { checkAuth } from './store/authSlice';
 import { RootLayout } from './layouts/RootLayout';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HydraLoader } from './components/common/HydraLoader';
+import { RouteFallback } from './components/common/RouteFallback';
 const AdminLayout = lazy(() => import('./layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })));
 
 // Policy Pages
@@ -65,23 +66,43 @@ const NotFound: React.FC = () => (
   </div>
 );
 
-const PageLoader: React.FC = () => <HydraLoader label="Loading page" />;
+// Route transitions use a lightweight, delayed spinner (not the heavy water/wave
+// animation) so fast navigation shows nothing and only slow loads show a loader.
+const PageLoader: React.FC = () => <RouteFallback label="Loading page" />;
+
+// Show the full-screen Hydra intro animation only on the first open of the site
+// in this browser session. Subsequent reloads/navigation skip it.
+const hasBootedThisSession = (): boolean => {
+  try {
+    return sessionStorage.getItem('hydra_booted') === '1';
+  } catch {
+    return false;
+  }
+};
 
 const App: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
 
-  // Intro splash: show the Hydra loading animation for 5s on first open,
-  // then reveal the site.
-  const [booting, setBooting] = useState(true);
+  // Intro splash: show the Hydra loading animation once on first open, then
+  // reveal the site. Already shown this session -> skip straight to the app.
+  const [booting, setBooting] = useState(() => !hasBootedThisSession());
 
   useEffect(() => {
     dispatch(checkAuth());
   }, [dispatch]);
 
   useEffect(() => {
-    const timer = setTimeout(() => setBooting(false), 5000);
+    if (!booting) return;
+    const timer = setTimeout(() => {
+      setBooting(false);
+      try {
+        sessionStorage.setItem('hydra_booted', '1');
+      } catch {
+        // Ignore storage errors (private mode) — splash just won't be remembered
+      }
+    }, 5000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [booting]);
 
   if (booting) {
     return <HydraLoader fullscreen label="Loading" />;

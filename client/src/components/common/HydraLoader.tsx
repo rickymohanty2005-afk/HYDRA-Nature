@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 /**
  * HydraLoader — the brand loading screen (same in light and dark theme).
@@ -15,9 +15,17 @@ import React, { useEffect, useRef } from 'react';
  *
  * Pass `fullscreen` for a centered overlay that fills the viewport, or leave it
  * off for the default in-flow block used as a Suspense fallback.
+ *
+ * OPENING INTRO (HydraIntro, at the bottom of this file): wrap the site once,
+ *   <HydraIntro><App /></HydraIntro>
+ * When the site opens, the wave draws itself, and at the peak of its glow the
+ * intro fades out while the site fades in and rises gently into place
+ * (a 1.1 s crossfade). A tap or click skips straight to the crossfade.
  */
 interface HydraLoaderProps {
   fullscreen?: boolean;
+  /** play the wave once and stay on the finished, glowing wave (used by HydraIntro) */
+  playOnce?: boolean;
   label?: string;
   /** line shown under the wave on the fullscreen loader; pass '' to hide it */
   tagline?: string;
@@ -176,6 +184,7 @@ function startWater(cv: HTMLCanvasElement) {
 
 export const HydraLoader: React.FC<HydraLoaderProps> = ({
   fullscreen = false,
+  playOnce = false,
   label = 'Loading',
   tagline = 'Where Hydration Meets Radiance',
 }) => {
@@ -307,7 +316,21 @@ export const HydraLoader: React.FC<HydraLoaderProps> = ({
     if (!reduce) {
       const t0 = performance.now();
       const loop = (now: number) => {
-        frame((now - t0) / 1000);
+        const t = (now - t0) / 1000;
+        if (playOnce) {
+          /* the wave stays finished at the peak of its glow; the water keeps moving */
+          if (water) {
+            water.draw(t);
+            if (!shown) {
+              shown = true;
+              wcv.classList.add('hl-on');
+            }
+          }
+          drawLines(Math.min(t, STILL));
+          raf = requestAnimationFrame(loop);
+          return;
+        }
+        frame(t);
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
@@ -317,7 +340,7 @@ export const HydraLoader: React.FC<HydraLoaderProps> = ({
       if (ro) ro.disconnect();
       else window.removeEventListener('resize', resize);
     };
-  }, []);
+  }, [playOnce]);
 
   return (
     <div
@@ -333,6 +356,96 @@ export const HydraLoader: React.FC<HydraLoaderProps> = ({
       {fullscreen && tagline ? <span className="hl-tag" aria-hidden="true">{tagline}</span> : null}
       <span className="sr-only">{label}…</span>
     </div>
+  );
+};
+
+/* ============================ OPENING INTRO ============================ */
+
+/* Crossfade timing: the intro starts fading at the peak of the wave's glow,
+   the site fades in 0.15 s later and rises 14 px into place. */
+const INTRO_EXIT_AT = 6.25; // seconds after the site opens (= BUILD_END + half the glow)
+const INTRO_FADE_MS = 1100; // how long the intro takes to fade out
+const INTRO_SITE_MS = 1250; // how long the site takes to fade in and settle
+
+const INTRO_STYLE = `
+.hl-intro{position:fixed;inset:0;z-index:60;cursor:pointer;
+  transition:opacity ${INTRO_FADE_MS}ms cubic-bezier(.4,0,.2,1);}
+.hl-intro .hl-lines{transition:transform 1.2s cubic-bezier(.22,.61,.36,1);}
+.hl-intro .hl-tag{transition:opacity .6s ease;}
+.hl-intro.hl-intro-out{opacity:0;pointer-events:none;}
+.hl-intro.hl-intro-out .hl-lines{transform:scale(1.06);}
+.hl-intro.hl-intro-out .hl-tag{opacity:0;}
+/* the site waits, hidden, behind the intro, then fades in and rises into place */
+.hl-site-intro{opacity:0;transform:translateY(14px);}
+.hl-site-exit{opacity:1;transform:none;
+  transition:opacity ${INTRO_FADE_MS}ms cubic-bezier(.4,0,.2,1) .15s,transform ${INTRO_SITE_MS}ms cubic-bezier(.22,.61,.36,1) .15s;}
+`;
+
+interface HydraIntroProps {
+  children: React.ReactNode;
+  /** play the intro only on the first open in a browser tab (not on reloads); default: every open */
+  oncePerSession?: boolean;
+}
+
+/**
+ * HydraIntro — wrap the whole site once (for example in main.tsx):
+ *   <HydraIntro><App /></HydraIntro>
+ * Phases: 'intro' (wave draws, site hidden) → 'exit' (crossfade) → 'done'
+ * (intro removed, site exactly as normal: no wrapper styles left behind).
+ */
+export const HydraIntro: React.FC<HydraIntroProps> = ({ children, oncePerSession = false }) => {
+  const [phase, setPhase] = useState<'intro' | 'exit' | 'done'>(() => {
+    try {
+      if (oncePerSession && sessionStorage.getItem('hydra-intro-seen')) return 'done';
+    } catch {
+      /* storage blocked: just play the intro */
+    }
+    return 'intro';
+  });
+
+  /* start the crossfade at the peak of the glow (or straight away for reduced motion) */
+  useEffect(() => {
+    if (phase !== 'intro') return;
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = window.setTimeout(() => setPhase('exit'), reduce ? 1200 : INTRO_EXIT_AT * 1000);
+    return () => window.clearTimeout(t);
+  }, [phase]);
+
+  /* when the crossfade has finished, remove the intro completely */
+  useEffect(() => {
+    if (phase !== 'exit') return;
+    try {
+      sessionStorage.setItem('hydra-intro-seen', '1');
+    } catch {
+      /* ignore */
+    }
+    const t = window.setTimeout(() => setPhase('done'), Math.max(INTRO_FADE_MS, INTRO_SITE_MS) + 250);
+    return () => window.clearTimeout(t);
+  }, [phase]);
+
+  /* no page scrolling under the intro */
+  useEffect(() => {
+    if (phase === 'done') return;
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = 'hidden';
+    return () => {
+      html.style.overflow = before;
+    };
+  }, [phase]);
+
+  const skip = () => setPhase((p) => (p === 'intro' ? 'exit' : p));
+
+  return (
+    <>
+      <div className={phase === 'intro' ? 'hl-site-intro' : phase === 'exit' ? 'hl-site-exit' : undefined}>{children}</div>
+      {phase !== 'done' ? (
+        <div className={`hl-intro${phase === 'exit' ? ' hl-intro-out' : ''}`} onClick={skip}>
+          <style>{INTRO_STYLE}</style>
+          <HydraLoader fullscreen playOnce />
+        </div>
+      ) : null}
+    </>
   );
 };
 
