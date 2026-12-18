@@ -84,29 +84,34 @@ const App: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
 
   // Intro splash: show the Hydra loading animation once on first open, then
-  // reveal the site. Already shown this session -> skip straight to the app.
-  const [booting, setBooting] = useState(() => !hasBootedThisSession());
+  // smoothly crossfade into the site. Already shown this session -> skip it.
+  // The site stays mounted behind the splash the whole time, so when the splash
+  // fades out the home page is already painted underneath — no hard cut.
+  const firstOpen = !hasBootedThisSession();
+  const [splashVisible, setSplashVisible] = useState(firstOpen); // splash in the DOM
+  const [splashFading, setSplashFading] = useState(false); // opacity 1 -> 0
+
+  const SPLASH_HOLD = 5000; // wave animation runs
+  const SPLASH_FADE = 900; // crossfade duration (keep in sync with transition below)
 
   useEffect(() => {
     dispatch(checkAuth());
   }, [dispatch]);
 
   useEffect(() => {
-    if (!booting) return;
-    const timer = setTimeout(() => {
-      setBooting(false);
-      try {
-        sessionStorage.setItem('hydra_booted', '1');
-      } catch {
-        // Ignore storage errors (private mode) — splash just won't be remembered
-      }
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [booting]);
-
-  if (booting) {
-    return <HydraLoader fullscreen label="Loading" />;
-  }
+    if (!firstOpen) return;
+    try {
+      sessionStorage.setItem('hydra_booted', '1');
+    } catch {
+      // Ignore storage errors (private mode) — splash just won't be remembered
+    }
+    const fadeTimer = window.setTimeout(() => setSplashFading(true), SPLASH_HOLD);
+    const doneTimer = window.setTimeout(() => setSplashVisible(false), SPLASH_HOLD + SPLASH_FADE);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(doneTimer);
+    };
+  }, [firstOpen]);
 
   return (
     <ErrorBoundary>
@@ -164,6 +169,24 @@ const App: React.FC = () => {
       </Routes>
       </Suspense>
     </BrowserRouter>
+
+    {/* First-open intro: the wave animation plays over the already-mounted site,
+        then fades out to reveal the home page smoothly. */}
+    {splashVisible && (
+      <div
+        aria-hidden={splashFading}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 100,
+          opacity: splashFading ? 0 : 1,
+          transition: `opacity ${SPLASH_FADE}ms ease`,
+          pointerEvents: splashFading ? 'none' : 'auto',
+        }}
+      >
+        <HydraLoader fullscreen label="Loading" />
+      </div>
+    )}
     </ErrorBoundary>
   );
 };
