@@ -63,12 +63,17 @@ const sections: LegalSection[] = [
             { icon: <UserCheck className="w-4 h-4" />, label: 'Correction', desc: 'Correction of your personal information.' },
             { icon: <Ban className="w-4 h-4" />, label: 'Deletion', desc: 'Deletion of your personal data.' },
           ].map(({ icon, label, desc }) => (
-            <div key={label} className="bg-[#FAF8F5] border border-[#EDE8E1] rounded-xl p-4">
-              <div className="w-8 h-8 rounded-full bg-[#EAF1EB] text-[#13382B] flex items-center justify-center mb-2">
+            <div
+              key={label}
+              className="rounded-[4px] border border-[#e6e6e6] bg-[#f3f3f1] p-4 dark:border-[#262626] dark:bg-[#171717]"
+            >
+              <div className="mb-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-[#0b0b0b] bg-white text-[#0b0b0b] dark:border-[#f2f2f2] dark:bg-[#0b0b0b] dark:text-[#f2f2f2]">
                 {icon}
               </div>
-              <p className="font-semibold text-[#13382B] text-sm">{label}</p>
-              <p className="text-xs text-gray-500">{desc}</p>
+              <p className="font-['Marcellus',Georgia,'Times_New_Roman',serif] text-sm uppercase text-[#0b0b0b] dark:text-[#f2f2f2]">
+                {label}
+              </p>
+              <p className="mt-1 text-xs text-[#6b6b6b] dark:text-[#9a9a9a]">{desc}</p>
             </div>
           ))}
         </div>

@@ -4,7 +4,10 @@ import { Truck, Clock, MapPin, Package, AlertTriangle, Phone, Receipt, KeyRound,
 import { LegalLayout, LegalSection, Callout, BulletList, CheckList, ContactCard } from './legal/LegalLayout';
 
 const returnsLink = (
-  <Link to="/returns" className="text-[#13382B] font-medium underline decoration-[#C5A880] underline-offset-2">
+  <Link
+    to="/returns"
+    className="font-medium text-[#0b0b0b] underline decoration-[#0b0b0b]/40 underline-offset-4 transition-colors hover:decoration-[#0b0b0b] dark:text-[#f2f2f2] dark:decoration-[#f2f2f2]/40 dark:hover:decoration-[#f2f2f2]"
+  >
     Return and Refund Policy
   </Link>
 );
@@ -23,13 +26,13 @@ const sections: LegalSection[] = [
     content: (
       <>
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-[#FAF8F5] border border-[#EDE8E1] rounded-xl p-4 text-center">
-            <p className="font-serif text-2xl font-semibold text-[#13382B]">5–7</p>
-            <p className="text-xs text-gray-500">working days, usually</p>
+          <div className="rounded-[4px] border border-[#e6e6e6] bg-[#f3f3f1] p-4 text-center dark:border-[#262626] dark:bg-[#171717]">
+            <p className="font-['Marcellus',Georgia,'Times_New_Roman',serif] text-2xl text-[#0b0b0b] dark:text-[#f2f2f2]">5–7</p>
+            <p className="mt-1 text-xs text-[#6b6b6b] dark:text-[#9a9a9a]">working days, usually</p>
           </div>
-          <div className="bg-[#FAF8F5] border border-[#EDE8E1] rounded-xl p-4 text-center">
-            <p className="font-serif text-2xl font-semibold text-[#13382B]">15</p>
-            <p className="text-xs text-gray-500">days, at the latest</p>
+          <div className="rounded-[4px] border border-[#e6e6e6] bg-[#f3f3f1] p-4 text-center dark:border-[#262626] dark:bg-[#171717]">
+            <p className="font-['Marcellus',Georgia,'Times_New_Roman',serif] text-2xl text-[#0b0b0b] dark:text-[#f2f2f2]">15</p>
+            <p className="mt-1 text-xs text-[#6b6b6b] dark:text-[#9a9a9a]">days, at the latest</p>
           </div>
         </div>
         <p>These timelines are estimates.</p>
@@ -71,7 +74,7 @@ const sections: LegalSection[] = [
         </div>
         <Callout tone="sage">
           <p className="flex items-start gap-2">
-            <Video className="w-4 h-4 text-[#3F6352] flex-shrink-0 mt-0.5" />
+            <Video className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#0b0b0b] dark:text-[#f2f2f2]" />
             <span>
               We strongly recommend recording a <strong>continuous, unedited unboxing video</strong> from the sealed
               parcel to the Products, as this will be needed for any claim under our {returnsLink}.

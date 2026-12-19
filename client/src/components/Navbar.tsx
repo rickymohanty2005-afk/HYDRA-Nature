@@ -365,7 +365,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className={`${iconButtonClass} hidden sm:flex`}
+              className={`${iconButtonClass} flex`}
               aria-label={
                 isDark ? "Switch to light mode" : "Switch to dark mode"
               }

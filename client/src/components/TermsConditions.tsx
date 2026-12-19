@@ -9,7 +9,10 @@ import {
 } from './legal/LegalLayout';
 
 const privacyLink = (
-  <Link to="/privacy" className="text-[#13382B] font-medium underline decoration-[#C5A880] underline-offset-2">
+  <Link
+    to="/privacy"
+    className="font-medium text-[#0b0b0b] underline decoration-[#0b0b0b]/40 underline-offset-4 transition-colors hover:decoration-[#0b0b0b] dark:text-[#f2f2f2] dark:decoration-[#f2f2f2]/40 dark:hover:decoration-[#f2f2f2]"
+  >
     Privacy Policy
   </Link>
 );
@@ -242,7 +245,7 @@ const sections: LegalSection[] = [
             />
           </div>
           <p className="mt-3">
-            <strong className="text-[#13382B]">Return without a reason.</strong> You may also return a Product without
+            <strong className="text-[#0b0b0b] dark:text-[#f2f2f2]">Return without a reason.</strong> You may also return a Product without
             giving any reason within the same 3-day window, provided it is unopened, unused and in its original sealed
             packaging. In this case, the Product price will be refunded, but shipping charges will not.
           </p>
@@ -291,7 +294,7 @@ const sections: LegalSection[] = [
           defective goods.
         </Clause>
         <Callout>
-          <strong className="text-[#13382B]">Need help?</strong> For any questions or to raise a valid return request,
+          <strong className="text-[#0b0b0b] dark:text-[#f2f2f2]">Need help?</strong> For any questions or to raise a valid return request,
           contact our support team at <EmailLink /> or <PhoneLink />.
         </Callout>
       </>
@@ -472,7 +475,7 @@ const sections: LegalSection[] = [
             href="https://consumerhelpline.gov.in"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#13382B] font-medium underline decoration-[#C5A880] underline-offset-2"
+            className="font-medium text-[#0b0b0b] underline decoration-[#0b0b0b]/40 underline-offset-4 transition-colors hover:decoration-[#0b0b0b] dark:text-[#f2f2f2] dark:decoration-[#f2f2f2]/40 dark:hover:decoration-[#f2f2f2]"
           >
             consumerhelpline.gov.in
           </a>

@@ -39,7 +39,7 @@ const sections: LegalSection[] = [
         <Panel title="Return without giving a reason">
           <p className="text-gray-600 mb-3">Within the same 3-day window, provided the Product is:</p>
           <CheckList items={['Unopened.', 'Unused.', 'In its original sealed packaging.']} />
-          <p className="text-xs text-gray-500 mt-4 pt-3 border-t border-[#EDE8E1]">
+          <p className="mt-4 border-t border-[#e6e6e6] pt-3 text-xs text-[#6b6b6b] dark:border-[#262626] dark:text-[#9a9a9a]">
             The Product price will be refunded, but shipping charges will not.
           </p>
         </Panel>
@@ -69,12 +69,17 @@ const sections: LegalSection[] = [
             ['Share details', 'Include your Order number.'],
             ['Attach proof', 'Add the required photographs or unboxing video.'],
           ].map(([title, desc], i) => (
-            <div key={i} className="bg-[#FAF8F5] border border-[#EDE8E1] rounded-xl p-4">
-              <span className="w-7 h-7 rounded-full bg-[#85CED1] text-[#0C241B] text-xs font-bold flex items-center justify-center mb-3">
-                {i + 1}
+            <div
+              key={i}
+              className="rounded-[4px] border border-[#e6e6e6] bg-[#f3f3f1] p-4 dark:border-[#262626] dark:bg-[#171717]"
+            >
+              <span className="mb-3 flex h-7 w-7 items-center justify-center rounded-full border border-[#0b0b0b] bg-[#0b0b0b] font-['Chakra_Petch','Segoe_UI',system-ui,sans-serif] text-xs font-semibold text-white dark:border-[#f2f2f2] dark:bg-[#f2f2f2] dark:text-[#0b0b0b]">
+                {String(i + 1).padStart(2, '0')}
               </span>
-              <p className="font-semibold text-[#13382B] mb-1">{title}</p>
-              <p className="text-xs text-gray-600">{desc}</p>
+              <p className="mb-1 font-['Marcellus',Georgia,'Times_New_Roman',serif] text-base uppercase text-[#0b0b0b] dark:text-[#f2f2f2]">
+                {title}
+              </p>
+              <p className="text-xs text-[#6b6b6b] dark:text-[#9a9a9a]">{desc}</p>
             </div>
           ))}
         </div>

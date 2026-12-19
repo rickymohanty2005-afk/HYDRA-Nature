@@ -20,6 +20,16 @@ import { authService } from '../services/authService';
 
 type Mode = 'login' | 'register' | 'forgot';
 
+/* Innovation design tokens (day / night) */
+const HEAD = "font-['Marcellus',Georgia,'Times_New_Roman',serif]";
+const DETAIL = "font-['Inter',system-ui,-apple-system,'Segoe_UI',sans-serif]";
+const TECH = "font-['Chakra_Petch','Segoe_UI',system-ui,sans-serif]";
+const INK = 'text-[#0b0b0b] dark:text-[#f2f2f2]';
+const MUTE = 'text-[#6b6b6b] dark:text-[#9a9a9a]';
+const LINE = 'border-[#e6e6e6] dark:border-[#262626]';
+const INKB = 'border-[#0b0b0b] dark:border-[#f2f2f2]';
+const BG = 'bg-white dark:bg-[#0b0b0b]';
+
 /* ------------------------------------------------------------------ */
 /*  Text for each screen                                               */
 /* ------------------------------------------------------------------ */
@@ -76,7 +86,7 @@ interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
 const Field: React.FC<FieldProps> = ({ id, label, icon: Icon, labelAction, trailing, ...inputProps }) => (
   <div>
     <div className="mb-1.5 flex items-center justify-between">
-      <label htmlFor={id} className="text-[13px] font-semibold text-[#13382B]">
+      <label htmlFor={id} className={`${TECH} text-[11px] font-semibold uppercase tracking-[0.09em] ${INK}`}>
         {label}
       </label>
       {labelAction}
@@ -84,14 +94,14 @@ const Field: React.FC<FieldProps> = ({ id, label, icon: Icon, labelAction, trail
     <div className="group relative">
       <Icon
         aria-hidden="true"
-        className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9AA8A1] transition-colors group-focus-within:text-[#13382B]"
+        className={`pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 ${MUTE} transition-colors group-focus-within:text-[#0b0b0b] dark:group-focus-within:text-[#f2f2f2]`}
       />
       <input
         id={id}
         {...inputProps}
-        className={`h-12 w-full rounded-xl border border-[#E4DED5] bg-[#FCFBF9] pl-11 ${
+        className={`h-12 w-full rounded-[4px] border ${LINE} bg-[#fafafa] dark:bg-[#141414] pl-11 ${
           trailing ? 'pr-12' : 'pr-4'
-        } text-base text-[#13382B] placeholder:text-[#A9B3AE] transition focus:border-[#13382B] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#85CED1]/30 sm:text-sm`}
+        } text-base ${INK} placeholder:text-[#9a9a9a] transition focus:border-[#0b0b0b] focus:bg-white focus:outline-none dark:focus:border-[#f2f2f2] dark:focus:bg-[#0b0b0b] sm:text-sm`}
       />
       {trailing}
     </div>
@@ -196,39 +206,21 @@ export const AuthPage: React.FC = () => {
   const panel = PANEL_COPY[mode];
   const form = FORM_COPY[mode];
 
-  const primaryButton =
-    'flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#85CED1] text-[13px] font-bold uppercase tracking-[0.14em] text-[#0C241B] shadow-lg shadow-[#13382B]/15 transition-all hover:bg-[#6FBEC2] hover:shadow-xl active:scale-[0.99] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#85CED1]/40 disabled:cursor-not-allowed disabled:opacity-60';
+  const primaryButton = `${TECH} flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border ${INKB} bg-[#0b0b0b] text-[13px] font-semibold uppercase tracking-[0.08em] text-white transition-colors hover:bg-transparent hover:text-[#0b0b0b] dark:bg-[#f2f2f2] dark:text-[#0b0b0b] dark:hover:bg-transparent dark:hover:text-[#f2f2f2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0b0b] dark:focus-visible:ring-[#f2f2f2] disabled:cursor-not-allowed disabled:opacity-60`;
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#FAF8F5] px-4 py-10 sm:px-6 sm:py-14">
-      {/* Soft background glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-40 -top-40 h-[480px] w-[480px] rounded-full bg-[#85CED1]/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-48 -right-32 h-[520px] w-[520px] rounded-full bg-[#C5A880]/15 blur-3xl"
-      />
-
-    
+    <div className={`${DETAIL} ${BG} ${INK} relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6 sm:py-14`}>
       {/* Card */}
-      <div className="relative w-full max-w-5xl overflow-hidden rounded-[28px] border border-[#ECE6DD] bg-white shadow-[0_40px_90px_-40px_rgba(19,56,43,0.45)] lg:grid lg:min-h-[620px] lg:grid-cols-12">
+      <div className={`relative w-full max-w-5xl overflow-hidden rounded-[4px] border ${LINE} ${BG} lg:grid lg:min-h-[620px] lg:grid-cols-12`}>
         {/* ---------------- Left brand panel (desktop) ---------------- */}
-        <aside
-          className="relative hidden overflow-hidden p-10 text-white lg:col-span-5 lg:flex lg:flex-col lg:justify-between xl:p-12"
-          style={{
-            background:
-              'radial-gradient(120% 90% at 0% 0%, #1F5A45 0%, #13382B 48%, #0C2A1F 100%)',
-          }}
-        >
-          {/* Water-ripple rings */}
+        <aside className="relative hidden overflow-hidden bg-[#0b0b0b] p-10 text-white dark:border-r dark:border-[#262626] dark:bg-[#171717] lg:col-span-5 lg:flex lg:flex-col lg:justify-between xl:p-12">
+          {/* Concentric dial rings (matching Innovation orb geometry) */}
           <svg
             aria-hidden="true"
             viewBox="0 0 400 400"
-            className="pointer-events-none absolute -bottom-60 -right-60 h-[560px] w-[560px] text-[#85CED1]"
+            className="pointer-events-none absolute -bottom-56 -right-56 h-[540px] w-[540px] text-white"
           >
-            {[36, 72, 108, 144, 180].map((r, i) => (
+            {[40, 80, 120, 160, 195].map((r, i) => (
               <circle
                 key={r}
                 cx="200"
@@ -237,37 +229,35 @@ export const AuthPage: React.FC = () => {
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1"
-                strokeOpacity={0.34 - i * 0.055}
+                strokeOpacity={0.18 - i * 0.03}
               />
             ))}
           </svg>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-16 top-1/3 h-56 w-56 rounded-full bg-[#85CED1]/10 blur-3xl"
-          />
 
           <div className="relative z-10">
-            <span className="text-[11px] font-semibold tracking-[0.28em] text-[#C5A880]">
+            <span className={`${TECH} text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60`}>
               HYDRA 24n · PROFESSIONAL BEAUTY
             </span>
-            <h2 className="mt-5 font-serif text-[34px] font-medium leading-[1.15] xl:text-[38px]">
+            <h2 className={`${HEAD} mt-5 text-[32px] font-normal uppercase leading-[1.12] xl:text-[36px]`}>
               {panel.title}
             </h2>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#CCDED2]">{panel.text}</p>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/70">{panel.text}</p>
           </div>
 
           <ul className="relative z-10 my-10 space-y-3.5">
             {BENEFITS.map((b) => (
               <li key={b} className="flex items-center gap-3 text-sm text-white/90">
-                <CheckCircle2 aria-hidden="true" className="h-[18px] w-[18px] flex-shrink-0 text-[#85CED1]" />
+                <CheckCircle2 aria-hidden="true" className="h-[18px] w-[18px] flex-shrink-0 text-white" />
                 {b}
               </li>
             ))}
           </ul>
 
           <div className="relative z-10">
-            <div className="mb-3 h-px w-10 bg-[#C5A880]" />
-            <p className="font-serif text-xl italic text-white/90">Where Hydration Meets Radiance.</p>
+            <div className="mb-3 h-px w-10 bg-white/40" />
+            <p className={`${HEAD} text-lg uppercase tracking-[0.04em] text-white/90`}>
+              Where Hydration Meets Radiance.
+            </p>
           </div>
         </aside>
 
@@ -280,16 +270,16 @@ export const AuthPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setMode('login')}
-                  className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#2E6B48] hover:text-[#13382B]"
+                  className={`${TECH} mb-5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] ${MUTE} transition-colors hover:text-[#0b0b0b] dark:hover:text-[#f2f2f2]`}
                 >
                   <ArrowLeft aria-hidden="true" className="h-4 w-4" />
                   Back to sign in
                 </button>
               )}
-              <h1 className="font-serif text-[30px] font-semibold leading-tight text-[#13382B] sm:text-[34px]">
+              <h1 className={`${HEAD} text-[30px] font-normal uppercase leading-tight ${INK} sm:text-[36px]`}>
                 {form.title}
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-[#6B7A73]">{form.text}</p>
+              <p className={`mt-2 text-sm leading-relaxed ${MUTE}`}>{form.text}</p>
             </div>
 
             {mode === 'forgot' ? (
@@ -310,10 +300,10 @@ export const AuthPage: React.FC = () => {
                 {forgotMsg && (
                   <div
                     role={forgotStatus === 'error' ? 'alert' : 'status'}
-                    className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] font-medium ${
+                    className={`flex items-start gap-2.5 rounded-[4px] border px-4 py-3 text-[13px] font-medium ${
                       forgotStatus === 'error'
-                        ? 'border-red-100 bg-red-50 text-red-700'
-                        : 'border-[#D5E8DA] bg-[#EAF1EB] text-[#2E6B48]'
+                        ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300'
+                        : `${INKB} bg-[#f3f3f1] text-[#0b0b0b] dark:bg-[#171717] dark:text-[#f2f2f2]`
                     }`}
                   >
                     {forgotStatus !== 'error' && (
@@ -341,7 +331,11 @@ export const AuthPage: React.FC = () => {
               /* ---------------- Sign in / Create account ---------------- */
               <>
                 {/* Tabs */}
-                <div role="tablist" aria-label="Account" className="mb-7 grid grid-cols-2 rounded-full bg-[#F3EFE9] p-1">
+                <div
+                  role="tablist"
+                  aria-label="Account"
+                  className={`mb-7 grid grid-cols-2 rounded-full border ${LINE} bg-[#f3f3f1] p-1 dark:bg-[#171717]`}
+                >
                   {(['login', 'register'] as const).map((m) => (
                     <button
                       key={m}
@@ -349,10 +343,10 @@ export const AuthPage: React.FC = () => {
                       role="tab"
                       aria-selected={mode === m}
                       onClick={() => setMode(m)}
-                      className={`rounded-full py-2.5 text-[13px] font-semibold transition-all ${
+                      className={`${TECH} rounded-full py-2.5 text-xs font-semibold uppercase tracking-[0.08em] transition-all ${
                         mode === m
-                          ? 'bg-white text-[#13382B] shadow-[0_2px_10px_-2px_rgba(19,56,43,0.18)]'
-                          : 'text-[#7A8781] hover:text-[#13382B]'
+                          ? 'bg-[#0b0b0b] text-white dark:bg-[#f2f2f2] dark:text-[#0b0b0b]'
+                          : `${MUTE} hover:text-[#0b0b0b] dark:hover:text-[#f2f2f2]`
                       }`}
                     >
                       {m === 'login' ? 'Sign in' : 'Create account'}
@@ -416,7 +410,7 @@ export const AuthPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={openForgot}
-                          className="text-[12px] font-semibold text-[#2E6B48] hover:text-[#13382B] hover:underline"
+                          className={`${TECH} text-[11px] font-semibold uppercase tracking-[0.06em] ${MUTE} underline-offset-4 hover:text-[#0b0b0b] hover:underline dark:hover:text-[#f2f2f2]`}
                         >
                           Forgot password?
                         </button>
@@ -427,7 +421,7 @@ export const AuthPage: React.FC = () => {
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#9AA8A1] transition hover:bg-[#F3EFE9] hover:text-[#13382B]"
+                        className={`absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[4px] ${MUTE} transition hover:bg-[#f3f3f1] hover:text-[#0b0b0b] dark:hover:bg-[#171717] dark:hover:text-[#f2f2f2]`}
                       >
                         {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
                       </button>
@@ -437,7 +431,7 @@ export const AuthPage: React.FC = () => {
                   {error && (
                     <div
                       role="alert"
-                      className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[13px] font-medium text-red-700"
+                      className="rounded-[4px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
                     >
                       {error}
                     </div>
@@ -458,12 +452,12 @@ export const AuthPage: React.FC = () => {
                   </button>
                 </form>
 
-                <p className="mt-6 text-center text-[13px] text-[#6B7A73]">
+                <p className={`mt-6 text-center text-[13px] ${MUTE}`}>
                   {mode === 'login' ? 'New to Hydra 24n? ' : 'Already have an account? '}
                   <button
                     type="button"
                     onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-                    className="font-semibold text-[#13382B] underline-offset-4 hover:underline"
+                    className={`font-semibold ${INK} underline-offset-4 hover:underline`}
                   >
                     {mode === 'login' ? 'Create an account' : 'Sign in'}
                   </button>
@@ -477,7 +471,7 @@ export const AuthPage: React.FC = () => {
       {/* Back to shop */}
       <Link
         to="/"
-        className="relative mt-8 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#6B7A73] hover:text-[#13382B]"
+        className={`${TECH} relative mt-8 inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] ${MUTE} transition-colors hover:text-[#0b0b0b] dark:hover:text-[#f2f2f2]`}
       >
         <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         Continue shopping
