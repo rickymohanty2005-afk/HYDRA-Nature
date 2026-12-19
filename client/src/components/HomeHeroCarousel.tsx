@@ -54,8 +54,8 @@ const BANNERS: Banner[] = [
   },
   {
     id: 2,
-    src: `${HERO}/Christmas-dekstop.png`,
-    mobileSrc: `${HERO}/Christmas-mob.png`,
+    src: `${HERO}/Christmas-dekstop.jpeg`,
+    mobileSrc: `${HERO}/Christmas-mob.jpeg`,
     alt: 'Hydra 24n Christmas offer, 25% off',
     caption: 'Christmas offer: 25% off',
     linkLabel: 'Shop the offer',
