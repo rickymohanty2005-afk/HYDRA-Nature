@@ -15,6 +15,7 @@ import {
   X,
   Receipt,
   Boxes,
+  Wallet,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -91,6 +92,7 @@ export const AdminLayout: React.FC = () => {
         { name: 'Product Reviews', path: '/admin/reviews', icon: MessageSquare },
         { name: 'Careers & Hiring', path: '/admin/careers', icon: Briefcase },
         { name: 'Coupons & Promos', path: '/admin/coupons', icon: Tag },
+        { name: 'Finance & Accounting', path: '/admin/finance', icon: Wallet },
       ];
 
   const activeItem =

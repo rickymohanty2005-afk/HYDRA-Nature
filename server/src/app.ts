@@ -29,6 +29,7 @@ import contactRoutes from './routes/contactRoutes';
 import couponRoutes from './routes/couponRoutes';
 import adminRoutes from './routes/adminRoutes';
 import salesPortalRoutes from './routes/salesPortalRoutes';
+import financeRoutes from './routes/financeRoutes';
 
 const app: Application = express();
 
@@ -188,6 +189,7 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/sales-portal', salesPortalRoutes);
+app.use('/api/finance', financeRoutes);
 
 // Error Handlers
 app.use(notFoundHandler);

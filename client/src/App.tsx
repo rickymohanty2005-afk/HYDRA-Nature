@@ -52,6 +52,7 @@ const AdminReviewsPage = lazy(() => import('./pages/admin/AdminReviewsPage'));
 const Adminvisitinvoice = lazy(() => import('./pages/admin/Adminvisitinvoice'));
 const Stockmanagment = lazy(() => import('./pages/admin/Stockmanagment'));
 const SalesManagerPortal = lazy(() => import('./pages/admin/SalesManagerPortal'));
+const FinancePage = lazy(() => import('./pages/admin/FinancePage'));
 
 // Route Guards
 import ProtectedRoute from './components/common/ProtectedRoute';
@@ -189,6 +190,7 @@ const App: React.FC = () => {
                   <Route path="careers" element={<AdminCareersPage />} />
                   <Route path="coupons" element={<AdminCouponsPage />} />
                   <Route path="reviews" element={<AdminReviewsPage />} />
+                  <Route path="finance" element={<FinancePage />} />
                 </Route>
               </Route>
 
