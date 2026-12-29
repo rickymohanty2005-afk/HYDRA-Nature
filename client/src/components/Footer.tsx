@@ -123,17 +123,16 @@ const IconBadge: React.FC<{ icon: keyof typeof ICONS }> = ({ icon }) => (
   right:  right-aligned on phone (the support column).
   mirror: icon on the right of the text on desktop (the shipping column).
 */
-const Heading: React.FC<{ icon: keyof typeof ICONS; title: string; subtitle: string; right?: boolean; mirror?: boolean }> = ({
+const Heading: React.FC<{ icon: keyof typeof ICONS; title: string; subtitle: string; mirror?: boolean }> = ({
   icon,
   title,
   subtitle,
-  right = false,
   mirror = false,
 }) => (
   <div
-    className={`mb-4 flex items-center gap-2.5 max-[760px]:mb-3.5 max-[760px]:flex-col max-[760px]:gap-1.5 ${
-      right ? 'max-[760px]:items-end' : 'max-[760px]:items-start'
-    } ${mirror ? 'min-[761px]:flex-row-reverse' : ''}`}
+    className={`mb-4 flex items-center gap-2.5 max-[760px]:mb-3 max-[760px]:flex-col max-[760px]:items-center max-[760px]:gap-1.5 ${
+      mirror ? 'min-[761px]:flex-row-reverse' : ''
+    }`}
   >
     <IconBadge icon={icon} />
     <div>
@@ -230,20 +229,20 @@ export const Footer: React.FC = () => {
       {/* Unified container width so all three bands align cleanly on left, center, and right axes */}
       <div className="relative z-10 mx-auto max-w-[1216px] [text-shadow:0_1px_6px_rgba(2,14,28,0.45)]">
         {/* Three columns: shipping and payments | social | support, contact and careers */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-[clamp(20px,4.5vw,64px)] min-[761px]:items-center max-[760px]:gap-x-3">
+        <div className="flex flex-col items-center gap-8 min-[761px]:grid min-[761px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[761px]:items-start min-[761px]:gap-x-[clamp(20px,4.5vw,64px)]">
           {/* Left: shipping, We accept (mirrored on desktop) */}
-          <div className="w-full min-[761px]:max-w-[490px] min-[761px]:justify-self-end min-[761px]:text-right">
+          <div className="w-full max-[760px]:order-1 max-[760px]:text-center min-[761px]:max-w-[490px] min-[761px]:justify-self-end min-[761px]:text-right">
             <Heading icon="truck" title="Shipping" subtitle="Across India" mirror />
             <h4 className={`${COL_TITLE} m-0`}>We Accept</h4>
             <small
-              className={`${TECH} mb-3 mt-1 flex items-center gap-1.5 text-[12px] font-medium text-white/80 max-[760px]:text-[10.5px] min-[761px]:flex-row-reverse min-[761px]:justify-start`}
+              className={`${TECH} mb-3 mt-1 flex items-center gap-1.5 text-[12px] font-medium text-white/80 max-[760px]:justify-center max-[760px]:text-[10.5px] min-[761px]:flex-row-reverse min-[761px]:justify-start`}
             >
               <Icon className="h-[12px] w-[12px] flex-none" strokeWidth={2}>
                 {ICONS.shield}
               </Icon>
               100% secure payments
             </small>
-            <div className="flex flex-wrap gap-2 max-[760px]:flex-col max-[760px]:gap-1.5 min-[761px]:justify-end">
+            <div className="flex flex-wrap gap-2 max-[760px]:mx-auto max-[760px]:max-w-[228px] max-[760px]:justify-center min-[761px]:justify-end">
               {paymentMethods.map(({ name, image, alt, phoneOrder }) => (
                 <span
                   key={name}
@@ -262,7 +261,7 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Centre: round social icons, dead-centred to align with logo and copyright */}
-          <div className="flex flex-col items-center gap-2.5">
+          <div className="flex items-center justify-center gap-2.5 max-[760px]:order-3 min-[761px]:flex-col min-[761px]:self-center">
             {socialLinks.map(({ href, label, icon }) => (
               <a
                 key={label}
@@ -278,8 +277,8 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Right: dedicated support, Get in touch, Careers */}
-          <div className="w-full max-[760px]:text-right min-[761px]:max-w-[490px] min-[761px]:justify-self-start">
-            <Heading icon="headset" title="Dedicated support" subtitle="Help with orders, products and returns" right />
+          <div className="w-full max-[760px]:order-2 max-[760px]:text-center min-[761px]:max-w-[490px] min-[761px]:justify-self-start">
+            <Heading icon="headset" title="Dedicated support" subtitle="Help with orders, products and returns" />
             <h4 className={`${COL_TITLE} m-0 mb-1.5`}>Get In Touch</h4>
             <dl className="m-0">
               <div className="border-b border-white/20 py-2">

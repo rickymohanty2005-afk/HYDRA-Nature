@@ -48,6 +48,8 @@ export const SalesStorePanel: React.FC<SalesStorePanelProps> = ({
 
   // Add Store / Sales Manager Modal
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [unitType, setUnitType] = useState<'Store' | 'Sales Person'>('Store');
+  const [typeFilter, setTypeFilter] = useState<'ALL' | 'Store' | 'Sales Person'>('ALL');
   const [storeNo, setStoreNo] = useState('');
   const [storeName, setStoreName] = useState('');
   const [location, setLocation] = useState('');
@@ -94,6 +96,7 @@ export const SalesStorePanel: React.FC<SalesStorePanelProps> = ({
 
   const openAddStoreModal = () => {
     const nextNum = stores.length + 1;
+    setUnitType('Store');
     setStoreNo(`STR-${String(nextNum).padStart(3, '0')}`);
     setStoreName('');
     setLocation('');
@@ -105,11 +108,22 @@ export const SalesStorePanel: React.FC<SalesStorePanelProps> = ({
     setAddModalOpen(true);
   };
 
+  const handleSelectUnitType = (nextType: 'Store' | 'Sales Person') => {
+    setUnitType(nextType);
+    const nextNum = stores.length + 1;
+    if (nextType === 'Sales Person' && storeNo.startsWith('STR-')) {
+      setStoreNo(`SLS-${String(nextNum).padStart(3, '0')}`);
+    } else if (nextType === 'Store' && storeNo.startsWith('SLS-')) {
+      setStoreNo(`STR-${String(nextNum).padStart(3, '0')}`);
+    }
+  };
+
   const handleCreateStore = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       setCreating(true);
       await salesStoreService.createStore({
+        unitType,
         storeNo: storeNo.trim().toUpperCase(),
         storeName: storeName.trim(),
         location: location.trim(),
@@ -120,7 +134,7 @@ export const SalesStorePanel: React.FC<SalesStorePanelProps> = ({
       });
       setAddModalOpen(false);
       showToast(
-        `Store ${storeNo.trim().toUpperCase()} created! Sales Manager can now log in at /auth with ${managerEmail.trim().toLowerCase()}`
+        `${unitType} ${storeNo.trim().toUpperCase()} created! Sales Manager can now log in at /auth with ${managerEmail.trim().toLowerCase()}`
       );
       await fetchStores();
     } catch (err: any) {
@@ -366,7 +380,31 @@ export const SalesStorePanel: React.FC<SalesStorePanelProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
-          {stores.map((st) => (
+          <div className="flex flex-wrap items-center gap-2">
+            {(['ALL', 'Store', 'Sales Person'] as const).map((tab) => {
+              const count =
+                tab === 'ALL'
+                  ? stores.length
+                  : stores.filter((s) => (s.unitType || 'Store') === tab).length;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setTypeFilter(tab)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    typeFilter === tab
+                      ? 'bg-[#13382B] text-white'
+                      : 'bg-white border border-[#EDE8E1] text-[#687770] hover:border-[#85CED1]'
+                  }`}
+                >
+                  {tab === 'ALL' ? `All (${count})` : `${tab} (${count})`}
+                </button>
+              );
+            })}
+          </div>
+          {stores
+            .filter((st) => typeFilter === 'ALL' || (st.unitType || 'Store') === typeFilter)
+            .map((st) => (
             <div
               key={st._id}
               className="bg-white rounded-2xl border border-[#EDE8E1] shadow-sm overflow-hidden"
@@ -377,6 +415,15 @@ export const SalesStorePanel: React.FC<SalesStorePanelProps> = ({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="px-2.5 py-1 rounded-lg bg-[#13382B] text-white font-mono font-bold text-xs">
                       {st.storeNo}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        st.unitType === 'Sales Person'
+                          ? 'bg-purple-50 text-purple-700 border-purple-200'
+                          : 'bg-sky-50 text-sky-700 border-sky-200'
+                      }`}
+                    >
+                      {st.unitType || 'Store'}
                     </span>
                     <h3 className="font-serif text-lg font-bold text-[#13382B]">{st.storeName}</h3>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EAF1EB] text-[#2E6B48] border border-[#CFE2D4]">
@@ -555,17 +602,50 @@ export const SalesStorePanel: React.FC<SalesStorePanelProps> = ({
             </div>
 
             <form onSubmit={handleCreateStore} className="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+              {/* Two-Type Division: Store vs Sales Person */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#13382B] mb-1.5">
+                  Select Type *
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectUnitType('Store')}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
+                      unitType === 'Store'
+                        ? 'bg-[#13382B] text-white border-[#13382B] shadow-xs'
+                        : 'bg-[#FAF8F5] text-[#687770] border-[#EDE8E1] hover:border-[#85CED1]'
+                    }`}
+                  >
+                    <Store className="w-4 h-4" />
+                    Store
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectUnitType('Sales Person')}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
+                      unitType === 'Sales Person'
+                        ? 'bg-[#13382B] text-white border-[#13382B] shadow-xs'
+                        : 'bg-[#FAF8F5] text-[#687770] border-[#EDE8E1] hover:border-[#85CED1]'
+                    }`}
+                  >
+                    <User className="w-4 h-4" />
+                    Sales Person
+                  </button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-[#13382B] mb-1">
-                    Sale No / Store No *
+                    {unitType === 'Sales Person' ? 'Sales Person No / ID *' : 'Sale No / Store No *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={storeNo}
                     onChange={(e) => setStoreNo(e.target.value.toUpperCase())}
-                    placeholder="e.g. STR-001"
+                    placeholder={unitType === 'Sales Person' ? 'e.g. SLS-001' : 'e.g. STR-001'}
                     className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-[#85CED1] bg-[#85CED1]/10 focus:bg-white focus:outline-none text-[#0C241B]"
                   />
                 </div>
@@ -585,20 +665,26 @@ export const SalesStorePanel: React.FC<SalesStorePanelProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-[#687770] mb-1">
-                    Store / Sales Counter Name *
+                    {unitType === 'Sales Person'
+                      ? 'Sales Person / Territory Name *'
+                      : 'Store / Sales Counter Name *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={storeName}
                     onChange={(e) => setStoreName(e.target.value)}
-                    placeholder="e.g. Hydra Bhubaneswar Store"
+                    placeholder={
+                      unitType === 'Sales Person'
+                        ? 'e.g. Field Sales - West Zone'
+                        : 'e.g. Hydra Bhubaneswar Store'
+                    }
                     className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDE8E1] focus:border-[#85CED1] focus:outline-none text-[#13382B]"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-[#687770] mb-1">
-                    Location / City
+                    {unitType === 'Sales Person' ? 'Territory / City' : 'Location / City'}
                   </label>
                   <input
                     type="text"

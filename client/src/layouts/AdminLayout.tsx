@@ -18,6 +18,8 @@ import {
   Wallet,
   Sun,
   Moon,
+  Contact,
+  UserCheck,
 } from 'lucide-react';
 
 import { useAppDispatch, useAppSelector } from '../store';
@@ -80,7 +82,13 @@ export const AdminLayout: React.FC = () => {
             : 'Sales Manager Dashboard',
           path: '/admin/sales-portal',
           icon: Receipt,
-          exact: false,
+          exact: true,
+        },
+        {
+          name: 'CRM & Leads',
+          path: '/admin/sales-portal?tab=crm',
+          icon: Contact,
+          exact: true,
         },
       ]
     : [
@@ -89,14 +97,23 @@ export const AdminLayout: React.FC = () => {
         { name: 'Stock Management', path: '/admin/stock', icon: Boxes },
         { name: 'Orders', path: '/admin/orders', icon: ShoppingBag },
         { name: 'Customers', path: '/admin/customers', icon: Users },
+        { name: 'CRM System', path: '/admin/crm', icon: Contact },
+        { name: 'Employee Lifecycle', path: '/admin/employees', icon: UserCheck },
         { name: 'Product Reviews', path: '/admin/reviews', icon: MessageSquare },
         { name: 'Careers & Hiring', path: '/admin/careers', icon: Briefcase },
         { name: 'Coupons & Promos', path: '/admin/coupons', icon: Tag },
         { name: 'Finance & Accounting', path: '/admin/finance', icon: Wallet },
       ];
 
+  const currentFullUrl = `${location.pathname}${location.search}`;
   const activeItem =
-    navItems.find((n) => !n.exact && location.pathname.startsWith(n.path)) || navItems[0];
+    navItems.find((n) =>
+      n.path.includes('?')
+        ? currentFullUrl === n.path
+        : n.exact
+        ? location.pathname === n.path && !location.search.includes('tab=crm')
+        : location.pathname.startsWith(n.path)
+    ) || navItems[0];
   const initial = (user?.name || 'A').trim().charAt(0).toUpperCase();
 
   return (
@@ -139,8 +156,10 @@ export const AdminLayout: React.FC = () => {
             <p className="admin-label px-3 pb-2 pt-1 text-[10px] text-[#9aa5a5]">Menu</p>
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = item.exact
-                ? location.pathname === item.path
+              const isActive = item.path.includes('?')
+                ? currentFullUrl === item.path
+                : item.exact
+                ? location.pathname === item.path && !location.search.includes('tab=crm')
                 : location.pathname.startsWith(item.path);
 
               return (

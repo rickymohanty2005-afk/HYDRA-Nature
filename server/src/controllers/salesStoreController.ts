@@ -83,6 +83,7 @@ export const createSalesStore = async (
 ): Promise<void> => {
   try {
     const {
+      unitType = 'Store',
       storeNo,
       storeName,
       location = '',
@@ -91,6 +92,8 @@ export const createSalesStore = async (
       password,
       managerPhone = '',
     } = req.body;
+
+    const cleanUnitType = unitType === 'Sales Person' ? 'Sales Person' : 'Store';
 
     if (!storeNo || !String(storeNo).trim()) {
       return next(new ApiError('Sale No / Store No is required', 400));
@@ -131,6 +134,7 @@ export const createSalesStore = async (
     });
 
     const store = await SalesStoreModel.create({
+      unitType: cleanUnitType,
       storeNo: cleanStoreNo,
       storeName: String(storeName).trim(),
       location: String(location).trim(),

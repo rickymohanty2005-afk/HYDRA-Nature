@@ -27,6 +27,23 @@ import {
   dispatchWarehouseToStore,
   deleteSalesStore,
 } from '../controllers/salesStoreController';
+import {
+  getAdminAllCrmLeads,
+  createAdminCrmLead,
+  updateAdminCrmLead,
+  addAdminCrmFollowUp,
+  deleteAdminCrmLead,
+} from '../controllers/crmController';
+import {
+  getAllEmployees,
+  createEmployee,
+  updateEmployee,
+  deleteEmployee,
+  getAllLeaves,
+  createLeave,
+  updateLeave,
+  deleteLeave,
+} from '../controllers/employeeController';
 import { protect, authorize } from '../middleware/auth';
 
 const router = Router();
@@ -59,5 +76,23 @@ router.get('/sales-stores', getAllSalesStores);
 router.post('/sales-stores', createSalesStore);
 router.post('/sales-stores/:id/dispatch', dispatchWarehouseToStore);
 router.delete('/sales-stores/:id', deleteSalesStore);
+
+// Admin-Only CRM System (All Sale No / Store No * Wise CRM View & Management)
+router.get('/crm/leads', getAdminAllCrmLeads);
+router.post('/crm/leads', createAdminCrmLead);
+router.put('/crm/leads/:id', updateAdminCrmLead);
+router.post('/crm/leads/:id/follow-up', addAdminCrmFollowUp);
+router.delete('/crm/leads/:id', deleteAdminCrmLead);
+
+// Admin-Only Employee Lifecycle (Onboarding with Custom empId + Calendar-Wise Leave Management)
+router.get('/employees/leaves', getAllLeaves);
+router.post('/employees/leaves', createLeave);
+router.put('/employees/leaves/:id', updateLeave);
+router.delete('/employees/leaves/:id', deleteLeave);
+
+router.get('/employees', getAllEmployees);
+router.post('/employees', createEmployee);
+router.put('/employees/:id', updateEmployee);
+router.delete('/employees/:id', deleteEmployee);
 
 export default router;

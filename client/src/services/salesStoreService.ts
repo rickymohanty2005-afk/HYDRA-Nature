@@ -17,6 +17,7 @@ export interface SalesStoreInventoryItem {
 
 export interface SalesStore {
   _id: string;
+  unitType?: 'Store' | 'Sales Person';
   storeNo: string;
   storeName: string;
   location: string;
@@ -82,6 +83,7 @@ export const salesStoreService = {
   },
 
   createStore: async (payload: {
+    unitType?: 'Store' | 'Sales Person';
     storeNo: string;
     storeName: string;
     location?: string;

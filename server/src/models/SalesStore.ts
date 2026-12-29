@@ -16,6 +16,7 @@ export interface ISalesStoreInventoryItem {
 }
 
 export interface ISalesStore extends Document {
+  unitType: 'Store' | 'Sales Person';
   storeNo: string;
   storeName: string;
   location: string;
@@ -49,6 +50,12 @@ const SalesStoreInventoryItemSchema = new Schema<ISalesStoreInventoryItem>(
 
 const SalesStoreSchema = new Schema<ISalesStore>(
   {
+    unitType: {
+      type: String,
+      enum: ['Store', 'Sales Person'],
+      default: 'Store',
+      index: true,
+    },
     storeNo: {
       type: String,
       required: [true, 'Sale No / Store No is required'],

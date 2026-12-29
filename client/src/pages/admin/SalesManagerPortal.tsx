@@ -17,7 +17,9 @@ import {
   AlertCircle,
   Sparkles,
   CreditCard,
+  Users,
 } from 'lucide-react';
+import { CrmWorkspace } from '../../components/admin/CrmWorkspace';
 import {
   salesStoreService,
   SalesStore,
@@ -40,10 +42,26 @@ interface InvoiceLineDraft {
 }
 
 export const SalesManagerPortal: React.FC = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryStoreId = searchParams.get('storeId') || undefined;
+  const tabParam = searchParams.get('tab');
 
-  const [activeTab, setActiveTab] = useState<'invoice' | 'stock' | 'history'>('invoice');
+  const [activeTab, setActiveTab] = useState<'invoice' | 'stock' | 'history' | 'crm'>(
+    tabParam === 'crm' || tabParam === 'stock' || tabParam === 'history' ? tabParam : 'invoice'
+  );
+
+  useEffect(() => {
+    if (tabParam === 'crm' || tabParam === 'stock' || tabParam === 'history' || tabParam === 'invoice') {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
+  const handleTabChange = (tab: 'invoice' | 'stock' | 'history' | 'crm') => {
+    setActiveTab(tab);
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', tab);
+    setSearchParams(next, { replace: true });
+  };
   const [store, setStore] = useState<SalesStore | null>(null);
   const [invoices, setInvoices] = useState<SalesStoreInvoice[]>([]);
   const [stats, setStats] = useState({
@@ -381,10 +399,10 @@ export const SalesManagerPortal: React.FC = () => {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
-          <div className="inline-flex bg-[#FAF8F5] p-1 rounded-2xl border border-[#EDE8E1]">
+          <div className="inline-flex flex-wrap bg-[#FAF8F5] p-1 rounded-2xl border border-[#EDE8E1]">
             <button
               type="button"
-              onClick={() => setActiveTab('invoice')}
+              onClick={() => handleTabChange('invoice')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                 activeTab === 'invoice' ? 'bg-[#85CED1] text-[#0C241B] shadow-xs' : 'text-gray-600'
               }`}
@@ -394,7 +412,7 @@ export const SalesManagerPortal: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('stock')}
+              onClick={() => handleTabChange('stock')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                 activeTab === 'stock' ? 'bg-[#85CED1] text-[#0C241B] shadow-xs' : 'text-gray-600'
               }`}
@@ -404,13 +422,23 @@ export const SalesManagerPortal: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('history')}
+              onClick={() => handleTabChange('history')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                 activeTab === 'history' ? 'bg-[#85CED1] text-[#0C241B] shadow-xs' : 'text-gray-600'
               }`}
             >
               <Receipt className="w-3.5 h-3.5" />
               Invoices ({stats.totalInvoices})
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTabChange('crm')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                activeTab === 'crm' ? 'bg-[#85CED1] text-[#0C241B] shadow-xs' : 'text-gray-600'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              CRM &amp; Leads
             </button>
           </div>
         </div>
@@ -1089,6 +1117,11 @@ export const SalesManagerPortal: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+
+      {/* TAB 4: CRM & LEADS (Per-Store Scoped) */}
+      {activeTab === 'crm' && (
+        <CrmWorkspace mode="sales_manager" storeIdQuery={queryStoreId} />
       )}
     </div>
   );
